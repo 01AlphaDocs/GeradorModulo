@@ -47,7 +47,8 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
 /* horizontal scroll locked by default; unlocked when user toggles */
 .ed-canvas-wrap{overflow-x:hidden}
 .ed-canvas-wrap.unlock-x{overflow-x:auto}
-.canvas-scroll-inner{display:inline-block}
+/* centralização horizontal: o inner ocupa toda a largura e centraliza o canvas */
+.canvas-scroll-inner{display:flex;justify-content:center;min-width:100%;width:max-content}
 .canvas-container{position:relative;display:inline-block;box-shadow:0 4px 40px #0009;border-radius:2px}
 #pdf-canvas{display:block;border-radius:2px}
 /* overlay: touch-action pan-y by default so vertical scroll still works; set to none only during drag (via JS) */
@@ -223,8 +224,9 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
       <button class="tool-btn" data-t="photo" onclick="setTool('photo')" title="Foto 3x4 (F)">📷</button>
       <button class="tool-btn" data-t="sig"   onclick="setTool('sig')"   title="Assinatura (A)">✍</button>
       <div class="tool-sep"></div>
-      <button class="tool-btn" data-t="erase" onclick="setTool('erase')" title="Apagar Área (E)">◻</button>
-      <button class="tool-btn" data-t="draw"  onclick="setTool('draw')"  title="Desenhar (D)">✏</button>
+      <button class="tool-btn" data-t="erase"   onclick="setTool('erase')"   title="Apagar Área (E)">◻</button>
+      <button class="tool-btn" data-t="inpaint" onclick="setTool('inpaint')" title="Cobrir Texto — arraste ou clique sobre o texto para criar um campo editável com fundo automático (I)" style="font-size:11px;line-height:1.1">🪄</button>
+      <button class="tool-btn" data-t="draw"    onclick="setTool('draw')"    title="Desenhar (D)">✏</button>
       <div class="tool-sep"></div>
       <button class="tool-btn" data-t="eye"   onclick="setTool('eye')"   title="Conta-Gotas (C)">💉</button>
       <div class="tool-sep"></div>
@@ -458,6 +460,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
             <input type="color" id="p-ec" value="#ffffff" onchange="ap('eraseColor',this.value);redraw()" oninput="ap('eraseColor',this.value);redraw()" style="height:36px;flex:1;padding:2px">
             <button class="btn-autofill" onclick="setEraseTransparent()" style="flex:1;margin:0;font-size:11px;padding:4px 6px">🔲 Transparente</button>
           </div>
+          <button class="btn-autofill" onclick="resampleFieldBg()" style="margin-top:4px" title="Reamostrar a cor de fundo do PDF sob o campo">🔍 Reamostrar fundo do PDF</button>
           <button class="btn-autofill" onclick="autoFontColor()" style="margin-top:4px">🎨 Auto cor por contraste</button>
         </div>
         <div class="prop-sec">
@@ -659,7 +662,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-const FC={text:'#4a9eff',photo:'#50c878',sig:'#a070ff',erase:'#e05050',draw:'#ff9020',state:'#4ecdc4',select:'#ff6b9d',static:'#555555'};
+const FC={text:'#4a9eff',photo:'#50c878',sig:'#a070ff',erase:'#e05050',draw:'#ff9020',state:'#4ecdc4',select:'#ff6b9d',static:'#555555',inpaint:'#c8a84b'};
 const CAT_COLORS=['#4a9eff','#50c878','#a070ff','#ff9020','#c8a84b','#e05050','#4ecdc4','#ff6b9d'];
 const A={
   authed:false,pdf:null,pdfJs:null,pdfName:'template',page:null,vp:null,sc:1.5,pw:0,ph:0,
@@ -668,7 +671,9 @@ const A={
   multiSel:new Set(),groupMode:false,
   // image mode
   mode:'pdf', // 'pdf' | 'image'
-  imgB64:'',imgMime:'image/jpeg',imgEl:null
+  imgB64:'',imgMime:'image/jpeg',imgEl:null,
+  // background snapshot cache for inpaint fields
+  _bgCache:new Map()
 };
 
 // ── AUTH ──
@@ -803,21 +808,38 @@ async function loadImgFile(file){
 
 async function renderPage(){
   const c=document.getElementById('pdf-canvas');
+  const ov=document.getElementById('overlay-canvas');
+  const dpr=window.devicePixelRatio||1;
+
   if(A.mode==='image'){
-    c.width=Math.round(A.pw*A.sc);c.height=Math.round(A.ph*A.sc);
-    const ctx=c.getContext('2d');
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
-    if(A.imgEl)ctx.drawImage(A.imgEl,0,0,c.width,c.height);
-    const ov=document.getElementById('overlay-canvas');
-    ov.width=c.width;ov.height=c.height;
+    // Imagem: canvas físico = lógico * dpr; ctx.scale para desenhar em coords lógicas
+    const lw=Math.round(A.pw*A.sc),lh=Math.round(A.ph*A.sc);
+    c.width=Math.round(lw*dpr);c.height=Math.round(lh*dpr);
+    c.style.width=lw+'px';c.style.height=lh+'px';
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,lw,lh);
+    if(A.imgEl)ctx.drawImage(A.imgEl,0,0,lw,lh);
+    ov.width=Math.round(lw*dpr);ov.height=Math.round(lh*dpr);
+    ov.style.width=lw+'px';ov.style.height=lh+'px';
+    A._logW=lw;A._logH=lh;A._dpr=dpr;
     return;
   }
-  c.width=A.vp.width;c.height=A.vp.height;
-  const ctx=c.getContext('2d');
+
+  // PDF: PDF.js já escala pelo viewport. Passamos scale*dpr para renderizar
+  // em resolução alta. canvas físico = vp.width*dpr × vp.height*dpr.
+  // NÃO aplicamos ctx.scale — o viewport cuida disso.
+  const lw=A.vp.width,lh=A.vp.height;
+  c.width=Math.round(lw*dpr);c.height=Math.round(lh*dpr);
+  c.style.width=lw+'px';c.style.height=lh+'px';
+  const ctx=c.getContext('2d',{willReadFrequently:true});
+  ctx.setTransform(1,0,0,1,0,0); // reset — PDF.js usa seu próprio transform
   ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
-  await A.page.render({canvasContext:ctx,viewport:A.vp}).promise;
-  const ov=document.getElementById('overlay-canvas');
-  ov.width=c.width;ov.height=c.height;
+  const vp2=A.page.getViewport({scale:A.sc*dpr});
+  await A.page.render({canvasContext:ctx,viewport:vp2}).promise;
+  ov.width=Math.round(lw*dpr);ov.height=Math.round(lh*dpr);
+  ov.style.width=lw+'px';ov.style.height=lh+'px';
+  A._logW=lw;A._logH=lh;A._dpr=dpr;
 }
 
 function autoFitScale(){
@@ -954,7 +976,10 @@ function redraw(){
   const ov=document.getElementById('overlay-canvas');
   if(!ov.width)return;
   const ctx=ov.getContext('2d');
+  const dpr=A._dpr||window.devicePixelRatio||1;
+  ctx.setTransform(1,0,0,1,0,0); // reset before clear
   ctx.clearRect(0,0,ov.width,ov.height);
+  ctx.setTransform(dpr,0,0,dpr,0,0); // scale to logical coords
   // Pass A: erase fields drawn FIRST (behind all other fields)
   for(const f of A.fields){
     if(f.type!=='erase')continue;
@@ -997,9 +1022,22 @@ function redraw(){
       ctx.strokeStyle=sel?'#4a9eff':inGrp?'#50c878':col;ctx.setLineDash([3,3]);
       ctx.strokeRect(-cw/2+0.5,-ch/2+0.5,cw,ch);ctx.setLineDash([]);
     } else {
-      const ec=f.eraseColor||'#ffffff';
-      if(ec==='transparent'){ctx.globalAlpha=sel?0.9:0.6;ctx.fillStyle=col+'10';ctx.fillRect(-cw/2,-ch/2,cw,ch);}
-      else{ctx.globalAlpha=1;ctx.fillStyle=ec;ctx.fillRect(-cw/2,-ch/2,cw,ch);}
+      if(f.bgSnapshot){
+        // draw actual captured background pixels — pixel-perfect, no flat colour
+        let bimg=A._bgCache.get(f.id);
+        if(!bimg||bimg._snap!==f.bgSnapshot){
+          bimg=new Image();bimg._snap=f.bgSnapshot;bimg.src=f.bgSnapshot;
+          bimg.onload=()=>redraw();
+          A._bgCache.set(f.id,bimg);
+        }
+        ctx.globalAlpha=1;
+        if(bimg.complete&&bimg.naturalWidth){ctx.drawImage(bimg,-cw/2,-ch/2,cw,ch);}
+        else{ctx.fillStyle=f.eraseColor||'#ffffff';ctx.fillRect(-cw/2,-ch/2,cw,ch);}
+      } else {
+        const ec=f.eraseColor||'#ffffff';
+        if(ec==='transparent'){ctx.globalAlpha=sel?0.9:0.6;ctx.fillStyle=col+'10';ctx.fillRect(-cw/2,-ch/2,cw,ch);}
+        else{ctx.globalAlpha=1;ctx.fillStyle=ec;ctx.fillRect(-cw/2,-ch/2,cw,ch);}
+      }
       ctx.globalAlpha=sel?1:0.7;
       ctx.strokeStyle=sel?'#4a9eff':inGrp?'#50c878':col;
       ctx.setLineDash([]);
@@ -1124,6 +1162,20 @@ function omDown(e){
   const cp=gcp(e);
   if(A.tool==='eye'){eyedrop(cp);return;}
   if(A.tool==='draw'){A.dpts=[cp];A.drag={dr:true};lockScroll(true);return;}
+  if(A.tool==='inpaint'){
+    const hid=hitTest(cp);
+    if(hid){
+      // campo existente sob o cursor → permite mover/redimensionar com a ferramenta mágica
+      const f=A.fields.find(x=>x.id===hid);
+      const h=hdlHit(cp,f);
+      selF(hid);
+      if(h){A.drag={rsz:true,hdl:h,fid:hid,sx:cp.x,sy:cp.y,ox:f.x,oy:f.y,ow:f.w,oh:f.h};}
+      else if(!f.locked){A.drag={mv:true,fid:hid,sx:cp.x,sy:cp.y,ox:f.x,oy:f.y};}
+      else{A.drag=null;}
+      lockScroll(true);return;
+    }
+    A.drag={cr:true,inp:true,x0:cp.x,y0:cp.y,x1:cp.x,y1:cp.y};lockScroll(true);return;
+  }
   if(A.tool==='select'){
     const hid=hitTest(cp);
     if(hid){
@@ -1230,12 +1282,29 @@ function omUp(e){
   if(A.drag.mv||A.drag.rsz||A.drag.mvmulti){saveH();updFL();}
   if(A.drag.cr){
     const d=A.drag;
-    const rx=Math.min(d.x0,d.x1),ry=Math.min(d.y0,d.y1);
-    const pw=Math.abs(d.x1-d.x0)/A.sc,ph=Math.abs(d.y1-d.y0)/A.sc;
-    if(pw>5&&ph>3){
-      const tmap={text:'text',photo:'photo',sig:'sig',erase:'erase'};
-      const f=nF(tmap[A.tool]||'text',rx/A.sc,ry/A.sc,pw,ph);
-      A.fields.push(f);selF(f.id);saveH();updFL();
+    // usa posição real do pointerup, não só a do último pointermove
+    d.x1=cp.x;d.y1=cp.y;
+    const lx=Math.min(d.x0,d.x1),ly=Math.min(d.y0,d.y1);
+    const lw=Math.abs(d.x1-d.x0),lh=Math.abs(d.y1-d.y0);
+    if(d.inp){
+      if(lw>10&&lh>8){
+        // arraste real → usa a área selecionada
+        runCover(lx,ly,lw,lh);
+      } else {
+        // clique simples → hit-test nos campos de texto detectados automaticamente
+        // só cria se o clique caiu em cima de um texto existente no PDF
+        const cpx=d.x0/A.sc,cpy=d.y0/A.sc;
+        const hit=A.fields.find(x=>x.type==='text'&&x.defaultValue&&
+          cpx>=x.x&&cpx<=x.x+x.w&&cpy>=x.y&&cpy<=x.y+x.h);
+        if(hit){runCover(hit.x*A.sc,hit.y*A.sc,hit.w*A.sc,hit.h*A.sc);}
+      }
+    } else {
+      const pw=lw/A.sc,ph=lh/A.sc;
+      if(pw>5&&ph>3){
+        const tmap={text:'text',photo:'photo',sig:'sig',erase:'erase'};
+        const f=nF(tmap[A.tool]||'text',lx/A.sc,ly/A.sc,pw,ph);
+        A.fields.push(f);selF(f.id);saveH();updFL();
+      }
     }
   }
   A.drag=null;redraw();
@@ -1541,6 +1610,183 @@ function setEraseTransparent(){
   const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
   f.eraseColor='transparent';
   document.getElementById('p-ec').value='#ffffff';
+  redraw();saveH();
+}
+// ── COBERTURA DE TEXTO ──
+// captureRegionSnapshot: captura os pixels reais do pdf-canvas na região lógica
+// e devolve um dataURL PNG com aquela imagem exata — sem cor única, sem interpolação.
+function captureRegionSnapshot(lx,ly,lw,lh){
+  const c=document.getElementById('pdf-canvas');
+  const dpr=A._dpr||window.devicePixelRatio||1;
+  if(!c.width||!c.height)return null;
+  const px=Math.max(0,Math.round(lx*dpr));
+  const py=Math.max(0,Math.round(ly*dpr));
+  const pw=Math.min(c.width-px,Math.max(1,Math.round(lw*dpr)));
+  const ph=Math.min(c.height-py,Math.max(1,Math.round(lh*dpr)));
+  if(pw<1||ph<1)return null;
+  try{
+    const id=c.getContext('2d').getImageData(px,py,pw,ph);
+    const sc2=document.createElement('canvas');sc2.width=pw;sc2.height=ph;
+    sc2.getContext('2d').putImageData(id,0,0);
+    return sc2.toDataURL('image/png');
+  }catch(_){return null;}
+}
+
+// sampleBgColor: cor dominante na região (usado como eraseColor fallback)
+function sampleBgColor(lx,ly,lw,lh){
+  const c=document.getElementById('pdf-canvas');
+  const dpr=A._dpr||window.devicePixelRatio||1;
+  if(!c.width||!c.height)return'#ffffff';
+  const px=Math.max(0,Math.round(lx*dpr));
+  const py=Math.max(0,Math.round(ly*dpr));
+  const pw=Math.min(c.width-px,Math.max(1,Math.round(lw*dpr)));
+  const ph=Math.min(c.height-py,Math.max(1,Math.round(lh*dpr)));
+  if(pw<1||ph<1)return'#ffffff';
+  try{
+    const d=c.getContext('2d').getImageData(px,py,pw,ph).data;
+    const stride=Math.max(1,Math.round(Math.sqrt(pw*ph)/150));
+    const bins=new Map();
+    for(let i=0;i<d.length;i+=4*stride){
+      const r=(d[i]>>2)<<2,g=(d[i+1]>>2)<<2,b=(d[i+2]>>2)<<2;
+      const key=(r<<16)|(g<<8)|b;bins.set(key,(bins.get(key)||0)+1);
+    }
+    let bestKey=0xfcfcfc,bestCnt=0;
+    for(const[k,cnt]of bins){if(cnt>bestCnt){bestCnt=cnt;bestKey=k;}}
+    const bq_r=(bestKey>>16)&0xfc,bq_g=(bestKey>>8)&0xfc,bq_b=bestKey&0xfc;
+    let sumR=0,sumG=0,sumB=0,sumN=0;
+    for(let i=0;i<d.length;i+=4*stride){
+      if((d[i]>>2)<<2===bq_r&&(d[i+1]>>2)<<2===bq_g&&(d[i+2]>>2)<<2===bq_b){
+        sumR+=d[i];sumG+=d[i+1];sumB+=d[i+2];sumN++;
+      }
+    }
+    const r=sumN?Math.round(sumR/sumN):bq_r;
+    const g=sumN?Math.round(sumG/sumN):bq_g;
+    const b=sumN?Math.round(sumB/sumN):bq_b;
+    return'#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+  }catch(_){return'#ffffff';}
+}
+
+// captureRegionClean: captura pixels do pdf-canvas na região e apaga pixels de texto.
+// Usa A._dpr diretamente (evita getBoundingClientRect que pode variar em scroll).
+// Dois passes: (1) detecta texto por distância de cor do fundo, (2) dilata 1 px para
+// pegar antialiasing nas bordas das letras — resultado: fundo pixel-fiel, texto invisível.
+function captureRegionClean(lx,ly,lw,lh){
+  const c=document.getElementById('pdf-canvas');
+  const dpr=A._dpr||window.devicePixelRatio||1;
+  if(!c.width||!c.height)return null;
+  const px=Math.max(0,Math.round(lx*dpr));
+  const py=Math.max(0,Math.round(ly*dpr));
+  const pw=Math.min(c.width-px,Math.max(1,Math.round(lw*dpr)));
+  const ph=Math.min(c.height-py,Math.max(1,Math.round(lh*dpr)));
+  if(pw<1||ph<1)return null;
+  try{
+    const id=c.getContext('2d').getImageData(px,py,pw,ph);
+    const d=id.data;
+    // cor dominante → fundo (quantização fina >>2 = bins de 4 tons para precisão)
+    const stride=Math.max(1,Math.round(Math.sqrt(pw*ph)/150));
+    const bins=new Map();
+    for(let i=0;i<d.length;i+=4*stride){
+      const r=(d[i]>>2)<<2,g=(d[i+1]>>2)<<2,b=(d[i+2]>>2)<<2;
+      const key=(r<<16)|(g<<8)|b;bins.set(key,(bins.get(key)||0)+1);
+    }
+    let bestKey=0xfcfcfc,bestCnt=0;
+    for(const[k,cnt]of bins){if(cnt>bestCnt){bestCnt=cnt;bestKey=k;}}
+    // média precisa dos pixels do bin vencedor → cor exata do fundo
+    const bq_r=(bestKey>>16)&0xfc,bq_g=(bestKey>>8)&0xfc,bq_b=bestKey&0xfc;
+    let sumR=0,sumG=0,sumB=0,sumN=0;
+    for(let i=0;i<d.length;i+=4*stride){
+      if((d[i]>>2)<<2===bq_r&&(d[i+1]>>2)<<2===bq_g&&(d[i+2]>>2)<<2===bq_b){
+        sumR+=d[i];sumG+=d[i+1];sumB+=d[i+2];sumN++;
+      }
+    }
+    const br=sumN?Math.round(sumR/sumN):bq_r;
+    const bg_=sumN?Math.round(sumG/sumN):bq_g;
+    const bb=sumN?Math.round(sumB/sumN):bq_b;
+    // passo 1: marcar pixels de texto (distância > limiar do fundo)
+    const thr=75;
+    const mask=new Uint8Array(pw*ph);
+    for(let y=0;y<ph;y++){
+      for(let x=0;x<pw;x++){
+        const i=(y*pw+x)*4;
+        const dr=d[i]-br,dg=d[i+1]-bg_,db=d[i+2]-bb;
+        if(dr*dr+dg*dg+db*db>thr*thr)mask[y*pw+x]=1;
+      }
+    }
+    // passo 2: dilatar 1 px em 4 direções → captura antialiasing nas bordas
+    const mask2=new Uint8Array(pw*ph);
+    for(let y=0;y<ph;y++){
+      for(let x=0;x<pw;x++){
+        if(mask[y*pw+x]){
+          mask2[y*pw+x]=1;
+          if(x>0)mask2[y*pw+(x-1)]=1;
+          if(x<pw-1)mask2[y*pw+(x+1)]=1;
+          if(y>0)mask2[(y-1)*pw+x]=1;
+          if(y<ph-1)mask2[(y+1)*pw+x]=1;
+        }
+      }
+    }
+    // substituir pixels de texto pela cor de fundo
+    for(let idx=0;idx<pw*ph;idx++){
+      if(mask2[idx]){const i=idx*4;d[i]=br;d[i+1]=bg_;d[i+2]=bb;d[i+3]=255;}
+    }
+    const sc2=document.createElement('canvas');sc2.width=pw;sc2.height=ph;
+    sc2.getContext('2d').putImageData(id,0,0);
+    return sc2.toDataURL('image/png');
+  }catch(_){return null;}
+}
+
+// runCover: cria campo de texto sobre a área arrastada, copiando tipografia do texto
+// detectado naquela região e capturando o fundo pixel-a-pixel (não cor única).
+function runCover(lx,ly,lw,lh){
+  const flw=Math.max(lw,40),flh=Math.max(lh,16);
+  const flx=lx-(flw-lw)/2,fly=ly-(flh-lh)/2;
+  // captura fundo limpo — pixels reais com texto original apagado
+  const snap=captureRegionClean(flx,fly,flw,flh);
+  // cor dominante como fallback para eraseColor (PDF export usa isso)
+  const bg=sampleBgColor(flx,fly,flw,flh);
+  const rv=parseInt(bg.slice(1,3),16),gv=parseInt(bg.slice(3,5),16),bv=parseInt(bg.slice(5,7),16);
+  const lum=(0.299*rv+0.587*gv+0.114*bv)/255;
+  const textCol=lum<0.5?'#ffffff':'#000000';
+  const fpw=flw/A.sc,fph=flh/A.sc;
+  const f=nF('text',flx/A.sc,fly/A.sc,fpw,fph);
+  f.eraseColor=bg;
+  f.color=textCol;
+  f.defaultValue='';f.placeholder='Texto...';
+  if(snap)f.bgSnapshot=snap;
+  // copia tipografia do campo detectado que mais se sobrepõe à região
+  const flxPdf=flx/A.sc,flyPdf=fly/A.sc,flwPdf=flw/A.sc,flhPdf=flh/A.sc;
+  const over=A.fields.filter(x=>x.type==='text'&&x.defaultValue&&
+    x.x<flxPdf+flwPdf&&x.x+x.w>flxPdf&&x.y<flyPdf+flhPdf&&x.y+x.h>flyPdf);
+  if(over.length){
+    const src=over[0];
+    f.fontSize=src.fontSize;
+    f.fontFamily=src.fontFamily||'Arial';
+    f.textAlign=src.textAlign||'left';
+    f.bold=src.bold||false;
+  }
+  A.fields.push(f);selF(f.id);saveH();updFL();
+  setTimeout(()=>{const el=document.getElementById('p-dv');if(el){el.focus();el.select();}},80);
+}
+
+// resampleFieldBg: recaptura o fundo real (pixels) do PDF sob o campo selecionado.
+// Substitui bgSnapshot e eraseColor — o campo volta a mostrar o fundo original completo.
+function resampleFieldBg(){
+  if(!A.sel)return;
+  const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
+  const margin=2;
+  const lx=(f.x-margin)*A.sc,ly=(f.y-margin)*A.sc;
+  const lw=(f.w+margin*2)*A.sc,lh=(f.h+margin*2)*A.sc;
+  // captura fundo limpo: pixels reais do PDF com texto apagado (substituído pela cor dominante)
+  const snap=captureRegionClean(lx,ly,lw,lh);
+  if(snap){f.bgSnapshot=snap;A._bgCache.delete(f.id);}
+  // atualiza eraseColor (fallback / exportação PDF)
+  const bg=sampleBgColor(lx,ly,lw,lh);
+  f.eraseColor=bg;
+  const r=parseInt(bg.slice(1,3),16),g=parseInt(bg.slice(3,5),16),b=parseInt(bg.slice(5,7),16);
+  const lum=(0.299*r+0.587*g+0.114*b)/255;
+  f.color=lum<0.5?'#ffffff':'#000000';
+  const ec=document.getElementById('p-ec');if(ec)ec.value=bg;
+  const pc=document.getElementById('p-col');if(pc)pc.value=f.color;
   redraw();saveH();
 }
 // ── AUTO FONT COLOR — contraste automático sobre eraseColor ──
@@ -3507,7 +3753,7 @@ document.addEventListener('keydown',e=>{
     redraw();saveH();
   }
   else if(ae!=='INPUT'&&ae!=='SELECT'&&ae!=='TEXTAREA'&&!e.ctrlKey){
-    const km={v:'select',t:'text',f:'photo',a:'sig',e:'erase',d:'draw',c:'eye'};
+    const km={v:'select',t:'text',f:'photo',a:'sig',e:'erase',d:'draw',c:'eye',i:'inpaint'};
     if(km[e.key])setTool(km[e.key]);
     if(e.key==='Escape'){clearSel();clearGroup();}
     if(e.key==='+'||e.key==='=')changeScale(0.25);
