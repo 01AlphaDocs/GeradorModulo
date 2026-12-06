@@ -47,9 +47,11 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
 /* horizontal scroll locked by default; unlocked when user toggles */
 .ed-canvas-wrap{overflow-x:hidden}
 .ed-canvas-wrap.unlock-x{overflow-x:auto}
-/* centralização horizontal: o inner ocupa toda a largura e centraliza o canvas */
-.canvas-scroll-inner{display:flex;justify-content:center;min-width:100%;width:max-content}
-.canvas-container{position:relative;display:inline-block;box-shadow:0 4px 40px #0009;border-radius:2px}
+/* centralização horizontal: cross-browser — funciona em Chrome, Firefox, Safari, Edge */
+.canvas-scroll-inner{display:flex;justify-content:center;align-items:flex-start;
+  width:100%;min-width:-webkit-fit-content;min-width:fit-content;min-height:100%}
+.canvas-container{position:relative;display:inline-block;flex-shrink:0;
+  box-shadow:0 4px 40px #0009;border-radius:2px;margin:0 auto}
 #pdf-canvas{display:block;border-radius:2px}
 /* overlay: touch-action pan-y by default so vertical scroll still works; set to none only during drag (via JS) */
 #overlay-canvas{position:absolute;top:0;left:0;touch-action:pan-y}
@@ -115,6 +117,25 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
   .ed-toolbar{padding:3px 0;gap:2px}.tool-btn{width:32px;height:32px;font-size:12px}
   .prop-row input,.prop-row select{padding:4px 6px;font-size:11px}#fl{max-height:160px}
 }
+/* Help modal */
+.help-modal{width:min(96vw,900px);max-height:92vh}
+.help-tabs{display:flex;gap:0;border-bottom:1px solid var(--p3);flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+.help-tabs::-webkit-scrollbar{display:none}
+.help-tab{padding:9px 16px;background:transparent;border:none;border-bottom:2px solid transparent;color:var(--txt2);cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;transition:all .15s}
+.help-tab.on{color:var(--acc);border-bottom-color:var(--acc)}
+.help-panel{display:none;padding:18px;overflow-y:auto;flex:1}
+.help-panel.on{display:block}
+.hg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:16px}
+.hcard{background:var(--p2);border:1px solid var(--p3);border-radius:9px;padding:12px 14px}
+.hcard-top{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.hcard-icon{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.hcard h3{font-size:12px;font-weight:700;color:var(--txt)}
+.hcard p{font-size:11px;color:var(--txt2);line-height:1.6}
+.hcard code{background:var(--p3);border-radius:3px;padding:1px 4px;font-family:monospace;font-size:10px;color:var(--acc)}
+.hsec{font-size:10px;font-weight:700;color:var(--txt2);letter-spacing:1.5px;text-transform:uppercase;margin:16px 0 8px;border-bottom:1px solid var(--p3);padding-bottom:4px}
+.hkb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.hk{background:var(--p2);border:1px solid var(--p3);border-radius:5px;padding:4px 9px;font-size:11px;display:flex;align-items:center;gap:5px}
+.hk kbd{background:var(--p3);border-radius:3px;padding:2px 5px;font-size:10px;font-family:monospace;color:var(--acc);border:1px solid #444}
 /* Generate button config */
 .pv-gen-cfg{background:var(--p2);border-radius:8px;padding:11px;margin-top:4px;display:none}
 .pv-gen-cfg h4{font-size:10px;color:var(--txt2);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:9px}
@@ -149,148 +170,9 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
 .tmpl-preview .tmpl-fixed{color:#666}
 .tmpl-preview .tmpl-editable{color:var(--acc);border-bottom:1px dashed var(--acc);padding:0 2px}
 .tmpl-hint{font-size:9px;color:#555;margin-top:3px;line-height:1.5}
-
-/* ══════════════════════════════════════════
-   PDF EDITOR EMBED — namespace pe-*
-   ══════════════════════════════════════════ */
-#s-pdf-editor{display:none;height:100vh;flex-direction:column}
-#s-pdf-editor.active{display:flex}
-.pe-topbar{
-  height:48px;background:#111318;border-bottom:1px solid #1e2535;
-  display:flex;align-items:center;padding:0 8px;gap:4px;
-  flex-shrink:0;z-index:30;overflow-x:auto;overflow-y:hidden;
-}
-.pe-topbar::-webkit-scrollbar{height:3px}
-.pe-topbar::-webkit-scrollbar-thumb{background:#252d3f;border-radius:2px}
-.pe-fname{font-size:11px;color:#7a85a0;min-width:40px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pe-sep{width:1px;height:22px;background:#1e2535;flex-shrink:0;margin:0 1px}
-.pe-tool-grp{display:flex;align-items:center;gap:1px;background:#181c24;border:1px solid #1e2535;border-radius:7px;padding:2px;flex-shrink:0}
-.pe-tbtn{padding:4px 10px;border-radius:5px;border:none;cursor:pointer;font-size:11px;font-weight:600;transition:background .12s,color .12s;white-space:nowrap;flex-shrink:0;line-height:1.4}
-.pe-tbtn-sec{background:transparent;color:#7a85a0;border:none}
-.pe-tbtn-sec:hover{background:#1f2430;color:#cdd5e8}
-.pe-tbtn-nav{background:#1f2430;color:#cdd5e8;border:1px solid #252d3f}
-.pe-tbtn-nav:hover{background:#272e3d}
-.pe-tbtn-acc{background:#4f8ef7;color:#fff}
-.pe-tbtn-acc:hover{background:#3b7de8}
-.pe-tbtn-sav{background:#4cd98a;color:#000;font-weight:700}
-.pe-tbtn-sav:hover{background:#35c070}
-.pe-tbtn-tool{background:transparent;color:#7a85a0;border:none;border-radius:5px}
-.pe-tbtn-tool:hover{background:#1f2430;color:#cdd5e8}
-.pe-tbtn-tool.on{background:#4f8ef7;color:#fff}
-.pe-tbtn-era.on{background:#f06b6b22;color:#f06b6b;border:1px solid #f06b6b40}
-.pe-tbtn-add.on{background:#4cd98a22;color:#4cd98a;border:1px solid #4cd98a40}
-.pe-zoom-grp{display:flex;align-items:center;background:#181c24;border:1px solid #1e2535;border-radius:7px;overflow:hidden;flex-shrink:0}
-.pe-zbtn{background:none;border:none;color:#7a85a0;cursor:pointer;font-size:13px;padding:4px 8px;line-height:1;transition:all .12s}
-.pe-zbtn:hover{color:#cdd5e8;background:#1f2430}
-.pe-zlbl{font-size:11px;font-weight:700;color:#4f8ef7;min-width:40px;text-align:center;padding:0 3px;cursor:pointer;user-select:none}
-.pe-pgctrl{display:flex;align-items:center;gap:2px;background:#181c24;border:1px solid #1e2535;border-radius:7px;padding:2px 6px;flex-shrink:0}
-.pe-pgctrl span{font-size:11px;color:#7a85a0;min-width:38px;text-align:center}
-.pe-pgctrl button{background:none;border:none;color:#7a85a0;cursor:pointer;font-size:13px;padding:0 3px;line-height:1;transition:color .12s;border-radius:3px}
-.pe-pgctrl button:hover{color:#cdd5e8;background:#1f2430}
-.pe-pgctrl button:disabled{color:#3d4560;cursor:default;background:none}
-.pe-tb-spacer{flex:1;min-width:4px}
-.pe-editor-layout{display:flex;flex:1;overflow:hidden;position:relative}
-.pe-canvas-wrap{flex:1;overflow:auto;background:#07090e;display:flex;position:relative;user-select:none;touch-action:pan-x pan-y}
-.pe-canvas-wrap::-webkit-scrollbar{width:7px;height:7px}
-.pe-canvas-wrap::-webkit-scrollbar-track{background:#07090e}
-.pe-canvas-wrap::-webkit-scrollbar-thumb{background:#1f2430;border-radius:4px}
-.pe-canvas-wrap.era{cursor:crosshair;touch-action:none}
-.pe-canvas-wrap.addtxt{cursor:crosshair;touch-action:none}
-.pe-zoom-scaler{display:flex;justify-content:center;align-items:center;padding:32px;flex-shrink:0;min-width:100%;min-height:100%}
-.pe-cc{position:relative;display:block;flex-shrink:0;overflow:visible}
-#pe-cd{display:block;position:absolute;top:0;left:0;border-radius:2px;box-shadow:0 12px 60px #000000b0;transform-origin:top left}
-#pe-ov{position:absolute;top:0;left:0;pointer-events:none;overflow:visible;transform-origin:top left;touch-action:none}
-.pe-tb{position:absolute;cursor:pointer;border:1.5px solid transparent;border-radius:2px;pointer-events:all;min-width:6px;min-height:6px;transition:border-color .1s,background .1s;touch-action:none}
-.pe-tb:hover{border-color:rgba(79,142,247,.5)!important;background:#4f8ef712!important}
-.pe-tb.sel{border-color:#4f8ef7!important;background:#4f8ef720!important;box-shadow:0 0 0 2px #4f8ef730}
-.pe-tb.dragging{cursor:grabbing!important;border-color:#f5a623!important;background:#f5a62320!important;box-shadow:0 0 0 2px #f5a62330}
-.pe-sidebar{width:0;overflow:hidden;background:#111318;border-left:1px solid #1e2535;transition:width .18s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;flex-shrink:0}
-.pe-sidebar.open{width:272px}
-.pe-sb-inner{width:272px;overflow-y:auto;overflow-x:hidden;height:100%;display:flex;flex-direction:column}
-.pe-sb-inner::-webkit-scrollbar{width:4px}
-.pe-sb-inner::-webkit-scrollbar-thumb{background:#252d3f;border-radius:2px}
-.pe-sb-head{padding:9px 11px;border-bottom:1px solid #1e2535;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-.pe-sb-head h3{font-size:11.5px;font-weight:600;letter-spacing:-.1px;color:#cdd5e8}
-.pe-sb-x{background:none;border:none;color:#7a85a0;cursor:pointer;font-size:17px;line-height:1;border-radius:4px;padding:1px 4px}
-.pe-sb-x:hover{color:#cdd5e8;background:#1f2430}
-.pe-sb-body{padding:10px;display:flex;flex-direction:column;gap:7px;flex:1}
-.pe-sec{background:#181c24;border-radius:8px;padding:10px;border:1px solid #1e2535}
-.pe-sec h4{font-size:9.5px;color:#3d4560;letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px;font-weight:600}
-.pe-row{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
-.pe-row:last-child{margin-bottom:0}
-.pe-row label{font-size:10px;color:#7a85a0;font-weight:500}
-.pe-row input[type=text],.pe-row textarea,.pe-row select,.pe-row input[type=number]{background:#1f2430;border:1px solid #252d3f;border-radius:5px;color:#cdd5e8;padding:5px 8px;font-size:12px;width:100%;outline:none;transition:border-color .12s;font-family:inherit}
-.pe-row input:focus,.pe-row textarea:focus,.pe-row select:focus{border-color:#4f8ef7}
-.pe-row textarea{resize:vertical;min-height:52px;line-height:1.5}
-.pe-g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.pe-crow{display:flex;align-items:center;gap:6px}
-.pe-crow input[type=color]{width:32px;height:32px;border-radius:5px;border:1px solid #252d3f;background:#1f2430;cursor:pointer;padding:2px;flex-shrink:0}
-.pe-crow input[type=text]{flex:1}
-.pe-abtn{width:100%;padding:8px;border-radius:6px;border:none;cursor:pointer;font-size:11px;font-weight:700;transition:all .12s;display:flex;align-items:center;justify-content:center;gap:5px}
-.pe-del{background:#f06b6b18;color:#f06b6b;border:1px solid #f06b6b30}
-.pe-del:hover{background:#f06b6b28}
-.pe-rst{background:#1f2430;color:#cdd5e8;border:1px solid #252d3f}
-.pe-rst:hover{background:#272e3d}
-.pe-badge{display:inline-flex;align-items:center;gap:4px;background:#1f2430;border:1px solid #252d3f;border-radius:4px;padding:3px 7px;font-size:10px;color:#7a85a0}
-.pe-badge span{color:#4f8ef7;font-weight:600}
-.pe-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;gap:10px}
-.pe-empty .pe-ei{font-size:36px;opacity:.2}
-.pe-empty p{color:#7a85a0;font-size:12px;line-height:1.65}
-.pe-empty code{font-size:10px;background:#1f2430;border:1px solid #252d3f;border-radius:4px;padding:2px 6px;color:#4f8ef7}
-.pe-arrows{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:106px;margin:4px auto 0}
-.pe-arw{background:#1f2430;border:1px solid #252d3f;color:#cdd5e8;border-radius:5px;cursor:pointer;font-size:14px;padding:6px;display:flex;align-items:center;justify-content:center;transition:all .12s;line-height:1}
-.pe-arw:hover{background:#4f8ef7;border-color:#4f8ef7;color:#fff}
-.pe-arc{background:#181c24;border:1px solid #1e2535;border-radius:5px;padding:5px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#3d4560}
-.pe-steprow{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:5px}
-.pe-steprow label{font-size:10px;color:#7a85a0}
-.pe-steprow select{background:#1f2430;border:1px solid #252d3f;border-radius:4px;color:#cdd5e8;padding:3px 5px;font-size:11px;outline:none}
-#pe-era-hint{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#f06b6b18;border:1px solid #f06b6b40;border-radius:6px;padding:5px 14px;font-size:11px;color:#f06b6b;z-index:50;pointer-events:none;display:none;white-space:nowrap;backdrop-filter:blur(6px)}
-#pe-era-hint.vis{display:block}
-#pe-addtxt-hint{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#4cd98a18;border:1px solid #4cd98a40;border-radius:6px;padding:5px 14px;font-size:11px;color:#4cd98a;z-index:50;pointer-events:none;display:none;white-space:nowrap;backdrop-filter:blur(6px)}
-#pe-addtxt-hint.vis{display:block}
-#pe-selrect{position:fixed;border:1.5px dashed #f06b6b;background:#f06b6b10;pointer-events:none;display:none;z-index:40;border-radius:2px}
-#pe-toast{position:fixed;bottom:60px;left:50%;transform:translateX(-50%) translateY(6px);background:#111318;border:1px solid #252d3f;border-radius:7px;padding:7px 16px;font-size:12px;color:#cdd5e8;z-index:300;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;white-space:nowrap;box-shadow:0 2px 16px #00000060}
-#pe-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.pe-pg-dirty{display:inline-block;width:5px;height:5px;border-radius:50%;background:#f5a623;margin-left:3px;vertical-align:middle;flex-shrink:0}
-/* Switch editor badge na topbar do builder */
-.pe-switch-btn{background:#4f8ef718;border:1px solid #4f8ef740;color:#4f8ef7;border-radius:6px;padding:5px 11px;cursor:pointer;font-size:11px;font-weight:700;transition:all .15s;white-space:nowrap;flex-shrink:0}
-.pe-switch-btn:hover{background:#4f8ef730}
-.pe-switch-btn:disabled{opacity:.4;cursor:default}
-/* Save badge na sessão */
-.pe-save-badge{display:inline-flex;align-items:center;gap:5px;background:#4cd98a18;border:1px solid #4cd98a40;border-radius:6px;padding:4px 10px;font-size:11px;color:#4cd98a;cursor:default}
-@media(max-width:640px){
-  .pe-sidebar{width:100%!important;position:absolute;bottom:-100%;left:0;right:0;height:65%;border-left:none;border-top:1px solid #1e2535;border-radius:16px 16px 0 0;transition:bottom .22s cubic-bezier(.4,0,.2,1),width 0s;z-index:60}
-  .pe-sidebar.open{bottom:0;width:100%!important}
-  .pe-sb-inner{width:100%}
-}
-
-/* ── PAGE STRIP — barra de navegação de páginas do editor ── */
-#pe-page-strip{
-  display:none;flex-shrink:0;
-  background:#0d0f14;border-bottom:1px solid #1a1f2e;
-  padding:5px 10px;gap:5px;align-items:center;overflow-x:auto;
-}
-#pe-page-strip.vis{display:flex}
-#pe-page-strip::-webkit-scrollbar{height:3px}
-#pe-page-strip::-webkit-scrollbar-thumb{background:#252d3f;border-radius:2px}
-.pe-pg-tab{
-  position:relative;min-width:52px;padding:4px 10px;
-  background:#181c24;border:1px solid #1e2535;border-radius:6px;
-  color:#7a85a0;font-size:11px;font-weight:600;cursor:pointer;
-  transition:all .15s;text-align:center;flex-shrink:0;user-select:none;
-}
-.pe-pg-tab:hover{background:#1f2430;color:#cdd5e8;border-color:#252d3f}
-.pe-pg-tab.active{background:#4f8ef718;border-color:#4f8ef7;color:#4f8ef7}
-.pe-pg-tab .pe-pg-dirty-dot{
-  position:absolute;top:3px;right:4px;
-  width:5px;height:5px;border-radius:50%;
-  background:#f5a623;display:none;
-}
-.pe-pg-tab.dirty .pe-pg-dirty-dot{display:block}
-.pe-pg-strip-label{font-size:10px;color:#3d4560;white-space:nowrap;flex-shrink:0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;700&family=Open+Sans:wght@300;400;700&family=Montserrat:wght@100;300;400;700&family=Lato:wght@100;300;400;700&family=Raleway:wght@100;300;400;700&family=Nunito:wght@200;300;400;700&family=Poppins:wght@100;200;300;400;700&family=Ubuntu:wght@300;400;700&family=Josefin+Sans:wght@100;300;400;700&family=Quicksand:wght@300;400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;700&family=Open+Sans:wght@300;400;700&family=Montserrat:wght@100;300;400;700&family=Lato:wght@100;300;400;700&family=Raleway:wght@100;300;400;700&family=Nunito:wght@200;300;400;700&family=Poppins:wght@100;200;300;400;700&family=Ubuntu:wght@300;400;700&family=Josefin+Sans:wght@100;300;400;700&family=Quicksand:wght@300;400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -337,7 +219,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
 
 <div id="s-editor" class="screen">
   <div class="ed-topbar">
-    <button class="btn btn-sec btn-icon" onclick="goHome()" title="Voltar ao início">←</button>
+    <button class="btn btn-sec btn-icon" onclick="showScreen('s-home')" title="Voltar ao início">←</button>
     <button class="btn btn-sec btn-icon" onclick="toggleToolbar()" title="Mostrar/ocultar ferramentas" id="btn-tb">☰</button>
     <span class="ed-fname" id="ed-fname">template.pdf</span>
     <button class="btn btn-sec btn-icon" onclick="undoA()" title="Desfazer Ctrl+Z">↩</button>
@@ -349,8 +231,14 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
     <button class="btn btn-sec" onclick="dlEditedPdf()" title="Baixar PDF com campos aplicados">⬇ PDF</button>
     <button class="btn btn-sec" id="btn-img2pdf" onclick="showImg2Pdf()" title="Converter imagem para PDF de alta qualidade" style="display:none;background:#50c87820;border-color:#50c87860;color:#50c878">🖼 → PDF</button>
     <button class="btn btn-sec" onclick="reloadPdfBase()" title="Recarregar PDF base (use se prévia parar de funcionar)" style="font-size:11px">🔄 PDF</button>
-    <button class="pe-switch-btn" id="btn-open-pe" onclick="openPdfEditor()" title="Abrir editor direto de texto/pixel do PDF" disabled>✏ Editar PDF</button>
-    <button class="btn btn-sec" onclick="showCoordsExport()" title="Exportar só as coordenadas dos campos (JSON)">📐</button>
+<button class="btn btn-sec" onclick="showCoordsExport()" title="Exportar só as coordenadas dos campos (JSON)">📐</button>
+    <!-- PAGE NAV: só visível em PDFs com > 1 página -->
+    <div id="page-nav" style="display:none;align-items:center;gap:3px;border-left:1px solid var(--p3);margin-left:2px;padding-left:7px">
+      <button class="btn btn-sec btn-icon" onclick="goPage(-1)" title="Página anterior">‹</button>
+      <span id="page-label" style="font-size:11px;color:var(--acc);min-width:52px;text-align:center;white-space:nowrap">Pág 1/1</span>
+      <button class="btn btn-sec btn-icon" onclick="goPage(1)" title="Próxima página">›</button>
+    </div>
+    <button class="btn btn-sec btn-icon" onclick="showHelp()" title="Ajuda — guia de funcionalidades" style="color:var(--acc);font-weight:700;font-size:15px">?</button>
     <button class="btn btn-acc" onclick="showExport()">⚡ Módulo</button>
     <button class="btn btn-sec btn-icon" onclick="toggleProps()" title="Mostrar/ocultar propriedades" id="btn-pr">▶</button>
     <button class="btn btn-sec btn-icon" onclick="doLogout()" title="Sair / Trocar senha" style="font-size:13px;color:var(--txt2)">⏻</button>
@@ -432,6 +320,10 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
         <div class="prop-sec" id="pv-text">
           <h4>Texto</h4>
           <div class="prop-row"><label>Valor padrão</label><input type="text" id="p-dv" oninput="ap('defaultValue',this.value)" onblur="apBlur('defaultValue',this.value)"></div>
+          <div class="prop-row" title="Só visual — aparece no canvas enquanto edita. NÃO vai para o módulo gerado.">
+            <label style="color:var(--acc);font-weight:600">👁 Exemplo visual</label>
+            <input type="text" id="p-prev" placeholder="ex: João da Silva" oninput="ap('previewText',this.value);redraw()" style="border-color:#c8a84b55">
+          </div>
           <div class="prop-row"><label>Placeholder</label><input type="text" id="p-ph" oninput="ap('placeholder',this.value)" onblur="apBlur('placeholder',this.value)"></div>
           <div class="tog-row"><span style="font-size:11px;color:var(--txt2)" title="Campo gravado no PDF mas invisível no formulário">🙈 Oculto no formulário</span><div class="tog" id="t-fh" onclick="togP('formHidden','t-fh');updFHBtn()"></div></div>
           <div class="prop-2col">
@@ -450,48 +342,62 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
               </optgroup>
               <optgroup label="— Roboto">
                 <option value="Roboto, sans-serif" style="font-family:Roboto,sans-serif">Roboto Regular</option>
-                <option value="Roboto Thin, Roboto, sans-serif" style="font-family:'Roboto',sans-serif;font-weight:100">Roboto Thin</option>
+                <option value="Roboto Bold, Roboto, sans-serif" style="font-family:'Roboto',sans-serif;font-weight:700">Roboto Bold</option>
                 <option value="Roboto Light, Roboto, sans-serif" style="font-family:'Roboto',sans-serif;font-weight:300">Roboto Light</option>
+                <option value="Roboto Thin, Roboto, sans-serif" style="font-family:'Roboto',sans-serif;font-weight:100">Roboto Thin</option>
               </optgroup>
               <optgroup label="— Open Sans">
                 <option value="Open Sans, sans-serif" style="font-family:'Open Sans',sans-serif">Open Sans Regular</option>
+                <option value="Open Sans Bold, Open Sans, sans-serif" style="font-family:'Open Sans',sans-serif;font-weight:700">Open Sans Bold</option>
                 <option value="Open Sans Light, Open Sans, sans-serif" style="font-family:'Open Sans',sans-serif;font-weight:300">Open Sans Light</option>
               </optgroup>
               <optgroup label="— Montserrat">
                 <option value="Montserrat, sans-serif" style="font-family:Montserrat,sans-serif">Montserrat Regular</option>
-                <option value="Montserrat Thin, Montserrat, sans-serif" style="font-family:Montserrat,sans-serif;font-weight:100">Montserrat Thin</option>
+                <option value="Montserrat Bold, Montserrat, sans-serif" style="font-family:Montserrat,sans-serif;font-weight:700">Montserrat Bold</option>
                 <option value="Montserrat Light, Montserrat, sans-serif" style="font-family:Montserrat,sans-serif;font-weight:300">Montserrat Light</option>
+                <option value="Montserrat Thin, Montserrat, sans-serif" style="font-family:Montserrat,sans-serif;font-weight:100">Montserrat Thin</option>
               </optgroup>
               <optgroup label="— Lato">
                 <option value="Lato, sans-serif" style="font-family:Lato,sans-serif">Lato Regular</option>
-                <option value="Lato Thin, Lato, sans-serif" style="font-family:Lato,sans-serif;font-weight:100">Lato Thin</option>
+                <option value="Lato Bold, Lato, sans-serif" style="font-family:Lato,sans-serif;font-weight:700">Lato Bold</option>
                 <option value="Lato Light, Lato, sans-serif" style="font-family:Lato,sans-serif;font-weight:300">Lato Light</option>
+                <option value="Lato Thin, Lato, sans-serif" style="font-family:Lato,sans-serif;font-weight:100">Lato Thin</option>
               </optgroup>
               <optgroup label="— Poppins">
                 <option value="Poppins, sans-serif" style="font-family:Poppins,sans-serif">Poppins Regular</option>
-                <option value="Poppins Thin, Poppins, sans-serif" style="font-family:Poppins,sans-serif;font-weight:100">Poppins Thin</option>
+                <option value="Poppins Bold, Poppins, sans-serif" style="font-family:Poppins,sans-serif;font-weight:700">Poppins Bold</option>
                 <option value="Poppins Light, Poppins, sans-serif" style="font-family:Poppins,sans-serif;font-weight:300">Poppins Light</option>
+                <option value="Poppins Thin, Poppins, sans-serif" style="font-family:Poppins,sans-serif;font-weight:100">Poppins Thin</option>
               </optgroup>
               <optgroup label="— Raleway">
                 <option value="Raleway, sans-serif" style="font-family:Raleway,sans-serif">Raleway Regular</option>
-                <option value="Raleway Thin, Raleway, sans-serif" style="font-family:Raleway,sans-serif;font-weight:100">Raleway Thin</option>
+                <option value="Raleway Bold, Raleway, sans-serif" style="font-family:Raleway,sans-serif;font-weight:700">Raleway Bold</option>
                 <option value="Raleway Light, Raleway, sans-serif" style="font-family:Raleway,sans-serif;font-weight:300">Raleway Light</option>
+                <option value="Raleway Thin, Raleway, sans-serif" style="font-family:Raleway,sans-serif;font-weight:100">Raleway Thin</option>
               </optgroup>
               <optgroup label="— Nunito">
                 <option value="Nunito, sans-serif" style="font-family:Nunito,sans-serif">Nunito Regular</option>
+                <option value="Nunito Bold, Nunito, sans-serif" style="font-family:Nunito,sans-serif;font-weight:700">Nunito Bold</option>
                 <option value="Nunito Light, Nunito, sans-serif" style="font-family:Nunito,sans-serif;font-weight:300">Nunito Light</option>
               </optgroup>
               <optgroup label="— Josefin Sans">
-                <option value="Josefin Sans, sans-serif" style="font-family:'Josefin Sans',sans-serif">Josefin Sans</option>
+                <option value="Josefin Sans, sans-serif" style="font-family:'Josefin Sans',sans-serif">Josefin Sans Regular</option>
+                <option value="Josefin Sans Bold, 'Josefin Sans', sans-serif" style="font-family:'Josefin Sans',sans-serif;font-weight:700">Josefin Sans Bold</option>
                 <option value="Josefin Sans Thin, 'Josefin Sans', sans-serif" style="font-family:'Josefin Sans',sans-serif;font-weight:100">Josefin Sans Thin</option>
               </optgroup>
               <optgroup label="— Quicksand">
-                <option value="Quicksand, sans-serif" style="font-family:Quicksand,sans-serif">Quicksand</option>
+                <option value="Quicksand, sans-serif" style="font-family:Quicksand,sans-serif">Quicksand Regular</option>
+                <option value="Quicksand Bold, Quicksand, sans-serif" style="font-family:Quicksand,sans-serif;font-weight:700">Quicksand Bold</option>
                 <option value="Quicksand Light, Quicksand, sans-serif" style="font-family:Quicksand,sans-serif;font-weight:300">Quicksand Light</option>
               </optgroup>
               <optgroup label="— Ubuntu">
                 <option value="Ubuntu, sans-serif" style="font-family:Ubuntu,sans-serif">Ubuntu Regular</option>
+                <option value="Ubuntu Bold, Ubuntu, sans-serif" style="font-family:Ubuntu,sans-serif;font-weight:700">Ubuntu Bold</option>
                 <option value="Ubuntu Light, Ubuntu, sans-serif" style="font-family:Ubuntu,sans-serif;font-weight:300">Ubuntu Light</option>
+              </optgroup>
+              <optgroup label="— Inter ★">
+                <option value="Inter, sans-serif" style="font-family:Inter,sans-serif">Inter Regular</option>
+                <option value="Inter Bold, Inter, sans-serif" style="font-family:Inter,sans-serif;font-weight:700">Inter Bold ★</option>
               </optgroup>
             </select></div>
           <!-- Font size quick controls -->
@@ -538,6 +444,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <div class="tog-row"><span>Negrito</span><div class="tog" id="t-bold" onclick="togP('bold','t-bold')"></div></div>
           <div class="tog-row"><span>Maiúsculas automáticas</span><div class="tog" id="t-uc" onclick="togP('uppercase','t-uc')"></div></div>
           <div class="tog-row"><span>Campo obrigatório</span><div class="tog" id="t-req" onclick="togP('required','t-req')"></div></div>
+          <div class="tog-row"><span title="Campo fica bloqueado no formulário — não pode ser editado pelo usuário">🔒 Somente leitura</span><div class="tog" id="t-ro" onclick="togReadOnly()"></div></div>
         </div>
         <!-- Template de texto com partes editáveis -->
         <div class="prop-sec" id="pv-tmpl" style="display:none">
@@ -696,75 +603,6 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
   </div>
 </div>
 
-
-<!-- ══════════════════════════════════════════
-     PDF EDITOR EMBED SCREEN
-     ══════════════════════════════════════════ -->
-<div id="s-pdf-editor" class="screen">
-  <div class="pe-topbar">
-    <button class="pe-tbtn pe-tbtn-nav" onclick="pe_returnNoSave()" title="Voltar ao builder sem salvar">← Builder</button>
-    <span class="pe-sep"></span>
-    <span class="pe-fname" id="pe-fname">—</span>
-    <span class="pe-sep"></span>
-    <div class="pe-tool-grp">
-      <button class="pe-tbtn pe-tbtn-tool on" id="pe-t-sel" onclick="pe_setTool('sel')" title="Selecionar / Arrastar (S)">↖ Selecionar</button>
-      <button class="pe-tbtn pe-tbtn-tool pe-tbtn-add" id="pe-t-add" onclick="pe_setTool('addtxt')" title="Adicionar texto (T)">𝐓 Adicionar</button>
-      <button class="pe-tbtn pe-tbtn-tool pe-tbtn-era" id="pe-t-era" onclick="pe_setTool('era')" title="Apagar área (E)">⬜ Apagar</button>
-    </div>
-    <span class="pe-sep"></span>
-    <div class="pe-zoom-grp">
-      <button class="pe-zbtn" onclick="pe_zStep(-0.15)">−</button>
-      <span class="pe-zlbl" id="pe-zlbl" onclick="pe_zFit()">100%</span>
-      <button class="pe-zbtn" onclick="pe_zStep(0.15)">+</button>
-      <button class="pe-zbtn" onclick="pe_zFit()" style="font-size:11px;padding:4px 7px">⊡</button>
-    </div>
-    <span class="pe-sep"></span>
-    <div class="pe-pgctrl">
-      <button id="pe-btn-prev" onclick="pe_gotoPage(-1)" disabled title="Página anterior">‹</button>
-      <span id="pe-plbl">1 / 1</span>
-      <button id="pe-btn-next" onclick="pe_gotoPage(1)" disabled title="Próxima página">›</button>
-    </div>
-    <span class="pe-sep"></span>
-    <button class="pe-tbtn pe-tbtn-nav" onclick="pe_undoLast()" title="Desfazer (Ctrl+Z)">↩</button>
-    <div class="pe-tb-spacer"></div>
-    <button class="pe-tbtn" style="background:#f5a62318;color:#f5a623;border:1px solid #f5a62340;border-radius:5px;font-size:11px" onclick="pe_returnNoSave()" title="Voltar sem salvar alterações">✕ Descartar</button>
-    <button class="pe-tbtn pe-tbtn-sav" onclick="pe_saveAndReturn()" title="Aplicar edições e retornar ao Builder">💾 Usar PDF editado</button>
-  </div>
-  <div id="pe-page-strip" role="tablist" aria-label="Páginas do PDF">
-    <span class="pe-pg-strip-label">Páginas:</span>
-  </div>
-  <div class="pe-editor-layout">
-    <div class="pe-canvas-wrap" id="pe-cw">
-      <div class="pe-zoom-scaler" id="pe-zs">
-        <div class="pe-cc" id="pe-cc">
-          <canvas id="pe-cd"></canvas>
-          <div id="pe-ov"></div>
-        </div>
-      </div>
-    </div>
-    <div class="pe-sidebar" id="pe-sidebar">
-      <div class="pe-sb-inner">
-        <div class="pe-sb-head">
-          <h3>Frase selecionada</h3>
-          <button class="pe-sb-x" onclick="pe_closeSB()">×</button>
-        </div>
-        <div class="pe-sb-body" id="pe-sb-body">
-          <div class="pe-empty">
-            <div class="pe-ei">↖</div>
-            <p>Clique em um texto do PDF para editar a frase completa em tempo real.<br>Arraste para mover.</p>
-            <p><code>T</code> adicionar texto · <code>E</code> apagar área · <code>Ctrl+Z</code> desfazer</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="pe-era-hint">⬜ Apagar área — arraste para selecionar · Esc para sair</div>
-<div id="pe-addtxt-hint">𝐓 Clique onde quer inserir o texto · Esc para sair</div>
-<div id="pe-selrect"></div>
-<div id="pe-toast"></div>
-
 <!-- PREVIEW TEST VALUES -->
 <div class="modal-bg" id="modal-test">
   <div class="modal" style="width:min(92vw,560px)">
@@ -863,6 +701,358 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
   </div>
 </div>
 
+<!-- HELP MODAL -->
+<div class="modal-bg" id="modal-help">
+  <div class="modal help-modal">
+    <div class="modal-head">
+      <h2>📖 Guia de Funcionalidades</h2>
+      <button class="btn btn-sec btn-icon" onclick="closeM('modal-help')">✕</button>
+    </div>
+    <div class="help-tabs" id="help-tabs">
+      <button class="help-tab on" onclick="switchHelp(0)">🛠 Ferramentas</button>
+      <button class="help-tab" onclick="switchHelp(1)">📋 Tipos de Campo</button>
+      <button class="help-tab" onclick="switchHelp(2)">⚙ Propriedades</button>
+      <button class="help-tab" onclick="switchHelp(3)">⌨ Atalhos</button>
+      <button class="help-tab" onclick="switchHelp(4)">📤 Exportar</button>
+      <button class="help-tab" onclick="switchHelp(5)">💡 Dicas</button>
+    </div>
+
+    <!-- TAB 0: FERRAMENTAS -->
+    <div class="help-panel on" id="hp0">
+      <div class="hsec">Barra de Ferramentas (lado esquerdo)</div>
+      <div class="hg">
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4a9eff22;color:#4a9eff">▲</div><h3>Selecionar (V)</h3></div>
+          <p>Clique em qualquer campo para selecioná-lo. Arraste para mover. Arraste as alças para redimensionar. <br>Clique no fundo vazio para <strong>rolar</strong> o canvas.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4a9eff22;color:#4a9eff">T</div><h3>Texto editável (T)</h3></div>
+          <p>Arraste na área do PDF para criar um campo de texto. O usuário poderá digitar nesse campo no formulário gerado.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">📷</div><h3>Foto 3×4 (F)</h3></div>
+          <p>Cria um campo para upload de foto de rosto. Preserva proporção 3×4. Suporta galeria e câmera no formulário.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#a070ff22;color:#a070ff">✍</div><h3>Assinatura (A)</h3></div>
+          <p>Campo de assinatura com dois modos: <strong>Digitar</strong> (fontes cursivas) ou <strong>Desenhar</strong> (toque/mouse). Cor e espessura configuráveis.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#e0505022;color:#e05050">◻</div><h3>Apagar Área (E)</h3></div>
+          <p>Cria um retângulo de cor sólida sobre o PDF. Útil para encobrir texto original antes de colocar um campo editável em cima.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">🪄</div><h3>Cobrir Texto — Inpaint (I)</h3></div>
+          <p>Arraste sobre texto existente no PDF. Captura o fundo pixel a pixel (apagando o texto original) e cria um campo editável com a tipografia do texto detectado.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#ff902022;color:#ff9020">✏</div><h3>Desenho Livre (D)</h3></div>
+          <p>Permite riscar sobre o PDF. O traçado é embutido como imagem no PDF exportado. Útil para anotações, rubricas ou marcações fixas.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ecdc422;color:#4ecdc4">💉</div><h3>Conta-Gotas (C)</h3></div>
+          <p>Clique em qualquer ponto do PDF para capturar a cor exata daquele pixel. Se um campo estiver selecionado, aplica a cor capturada nele.</p>
+        </div>
+      </div>
+      <div class="hsec">Barra Superior</div>
+      <div class="hg">
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4a9eff22;color:#4a9eff">↩↪</div><h3>Desfazer / Refazer</h3></div>
+          <p>Desfaz ou refaz a última ação. Histórico ilimitado por sessão. Atalhos: <code>Ctrl+Z</code> e <code>Ctrl+Y</code>.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">🔒 X</div><h3>Travar Rolagem X</h3></div>
+          <p>Por padrão a rolagem horizontal está travada (mantém o canvas centralizado). Clique para liberar quando o PDF for mais largo que a tela.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">👁</div><h3>Prévia</h3></div>
+          <p>Abre um modal com o formulário de preenchimento. Preencha dados de teste e gere uma prévia do PDF resultante sem sair do editor.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4a9eff22;color:#4a9eff">⬇ PDF</div><h3>Baixar PDF</h3></div>
+          <p>Gera e baixa o PDF com os <strong>valores padrão</strong> dos campos aplicados diretamente, sem abrir modal.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">📐</div><h3>Coordenadas JSON</h3></div>
+          <p>Exporta apenas as posições e dimensões dos campos em JSON. Útil para integrar o layout com outros sistemas sem o PDF embutido.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">⚡</div><h3>Gerar Módulo HTML</h3></div>
+          <p>Exporta o formulário completo: PDF embutido + lógica de preenchimento + geração de documento, num único arquivo HTML pronto para o servidor.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">🖼→PDF</div><h3>Converter Imagem (modo imagem)</h3></div>
+          <p>Aparece quando um arquivo de imagem é carregado. Converte para PDF em alta qualidade com controle de DPI, tamanho de página e margem.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#33333322;color:#888">🔄 PDF</div><h3>Recarregar PDF Base</h3></div>
+          <p>Se a prévia ou o download parar de funcionar após muitas edições, recarregue o PDF base sem perder os campos. Não apaga nada.</p>
+        </div>
+      </div>
+      <div class="hsec">Ferramentas de Controle (barra esquerda)</div>
+      <div class="hg">
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#e0505022;color:#e05050">🔐</div><h3>Travar Campo</h3></div>
+          <p>Trava o campo selecionado: impede mover e redimensionar acidentalmente. O campo ainda aparece no formulário gerado normalmente.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#33333322;color:#888">🔏</div><h3>Travar Tamanho</h3></div>
+          <p>Permite mover o campo mas impede redimensionar (alças de resize desativadas). Útil para ajustar posição sem alterar proporções.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#ff902022;color:#ff9020">👁</div><h3>Ocultar Campos</h3></div>
+          <p>Esconde todos os campos do canvas para ver o PDF limpo. Apenas o campo selecionado fica visível. Não afeta o módulo gerado.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">🔗</div><h3>Modo Grupo</h3></div>
+          <p>Ative e faça <code>Shift+Clique</code> em vários campos para agrupá-los. Mova um e todos se movem juntos. Clique novamente para limpar o grupo.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#a070ff22;color:#a070ff">🙈</div><h3>Ocultar no Formulário</h3></div>
+          <p>O campo continua sendo gravado no PDF mas <strong>não aparece</strong> no formulário HTML gerado. Útil para campos calculados ou estáticos ocultos.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4a9eff22;color:#4a9eff">＋ / －</div><h3>Zoom</h3></div>
+          <p>Aumenta ou diminui o zoom do canvas. O zoom mantém o ponto central visível. <code>Ctrl+Scroll</code> ou pinch no touch também funcionam.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: TIPOS DE CAMPO -->
+    <div class="help-panel" id="hp1">
+      <div class="hsec">Tipos disponíveis no painel de propriedades</div>
+      <div class="hg">
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4a9eff22;color:#4a9eff">T</div><h3>Texto editável</h3></div>
+          <p>Campo de texto livre. Suporta placeholder, valor padrão, limite de caracteres, negrito, maiúsculas automáticas, alinhamento e deslocamento de texto.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ecdc422;color:#4ecdc4">UF</div><h3>Estado (UF)</h3></div>
+          <p>Lista suspensa com todos os 27 estados brasileiros. No módulo gerado, o valor escolhido é preenchido automaticamente no PDF. Integra com o modo RENACH.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4a9eff22;color:#4a9eff">▾</div><h3>Seleção (lista)</h3></div>
+          <p>Lista suspensa com opções customizadas. Adicione, remova e reordene as opções no painel de propriedades. Cada linha é uma opção.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">📷</div><h3>Foto 3×4</h3></div>
+          <p>Upload de imagem de rosto. Suporte a galeria, câmera e HEIC/WebP. A imagem é embutida e encaixada no retângulo definido no PDF.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#a070ff22;color:#a070ff">✍</div><h3>Assinatura</h3></div>
+          <p>Dois modos: digitar com fontes cursivas (Great Vibes, Dancing Script, etc.) ou desenhar. Canvas de assinatura embedded no PDF exportado.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#33333322;color:#888">S</div><h3>Estático (template)</h3></div>
+          <p>Texto fixo no PDF — não aparece como campo editável. Use para textos que nunca mudam mas precisam ser posicionados sobre o PDF. Suporta template com partes editáveis.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#e0505022;color:#e05050">◻</div><h3>Apagar Área</h3></div>
+          <p>Retângulo de cor sólida. Encobre regiões do PDF original. Cor configurável, suporta transparente. Renderizado no primeiro plano antes de qualquer texto.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#ff902022;color:#ff9020">✏</div><h3>Desenho livre</h3></div>
+          <p>Traçado à mão livre embutido como imagem no PDF. Útil para rubricas, selos ou anotações fixas que não mudam entre formulários.</p>
+        </div>
+      </div>
+      <div class="hsec">Recurso: Template com partes editáveis</div>
+      <div class="hcard" style="max-width:100%;margin-bottom:10px">
+        <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">✏</div><h3>Template (texto + partes editáveis)</h3></div>
+        <p>Disponível em campos <strong>Texto</strong> e <strong>Estático</strong>. Ative o toggle "Template" no painel de propriedades.<br><br>
+        Escreva o texto completo e coloque <strong>aspas duplas</strong> ao redor das partes que devem ser editáveis.<br>
+        Exemplo: <code>NOME "MARCOS" SOBRENOME DA SILVA</code><br><br>
+        No formulário gerado, as partes entre aspas viram inputs — o texto fixo vai direto pro PDF sem aparecer como campo. Pode ter múltiplas partes editáveis no mesmo campo.</p>
+      </div>
+      <div class="hsec">Recurso: Sincronização de campos</div>
+      <div class="hcard" style="max-width:100%;margin-bottom:10px">
+        <div class="hcard-top"><div class="hcard-icon" style="background:#4a9eff22;color:#4a9eff">🔁</div><h3>ID de Sincronia</h3></div>
+        <p>Atribua o mesmo <strong>ID de sincronia</strong> a vários campos. O primeiro campo com esse ID aparece no formulário (mestre) — os demais ficam ocultos e recebem o mesmo valor automaticamente.<br><br>
+        Útil quando o mesmo dado precisa preencher várias posições no PDF (ex: nome no topo e no rodapé).</p>
+      </div>
+    </div>
+
+    <!-- TAB 2: PROPRIEDADES -->
+    <div class="help-panel" id="hp2">
+      <div class="hsec">Painel de Propriedades (lado direito)</div>
+      <div class="hg">
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4a9eff22;color:#4a9eff">📝</div><h3>Rótulo</h3></div>
+          <p>Nome do campo no formulário HTML gerado. Aparece como <code>&lt;label&gt;</code> acima do input. Não vai para o PDF.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4a9eff22;color:#4a9eff">📌</div><h3>Valor padrão</h3></div>
+          <p>Texto pré-preenchido no campo ao abrir o formulário. É o valor usado no PDF se o usuário não alterar.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">👁</div><h3>Exemplo visual</h3></div>
+          <p>Texto mostrado <em>apenas no canvas</em> durante a edição (em dourado semitransparente). Não vai para o módulo gerado. Serve para visualizar como o PDF vai ficar.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#33333322;color:#888">🎨</div><h3>Cor texto / Cor fundo</h3></div>
+          <p><strong>Cor texto</strong>: cor do texto impresso no PDF. <strong>Cor fundo</strong>: retângulo pintado antes do texto para encobrir o original. Use o conta-gotas para capturar cores direto do PDF.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#33333322;color:#888">🔍</div><h3>Reamostrar fundo</h3></div>
+          <p>Captura pixel a pixel o fundo do PDF sob o campo (apagando texto detectado). Funciona como um inpaint automático para qualquer campo já existente.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#33333322;color:#888">↕</div><h3>Deslocamento de texto</h3></div>
+          <p>Ajuste fino da posição do texto <strong>dentro</strong> do campo, em pontos PDF. Útil para alinhar com precisão sem mover o campo inteiro.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#33333322;color:#888">🔄</div><h3>Rotação</h3></div>
+          <p>Rotacione o campo de 0° a 360°. Use os botões ◀ ▶ para ajuste de 1°, as setas » « para 10°, ou o slider. Segure para rotação contínua.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#33333322;color:#888">⚡</div><h3>Botão Gerar</h3></div>
+          <p>Exibe um botão ao lado do campo no formulário para preenchimento automático. Modos: <strong>Fixo</strong> (valor fixo), <strong>Aleatório</strong> (alfanumérico), <strong>RENACH</strong> (prefixo UF + dígitos).</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#33333322;color:#888">📂</div><h3>Categorias</h3></div>
+          <p>Agrupe campos em categorias — cada categoria vira um <strong>passo</strong> no formulário gerado (wizard multi-etapa). Arraste campos entre categorias via a lista de campos.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">📋</div><h3>Duplicar / Excluir</h3></div>
+          <p><strong>Duplicar</strong>: cria uma cópia do campo com offset de 12pt. <strong>Excluir</strong>: remove o campo permanentemente (desfazível com Ctrl+Z).</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#33333322;color:#888">🎲</div><h3>Auto-preencher</h3></div>
+          <p>Detecta o tipo do campo pelo rótulo e gera um valor de exemplo (CPF, data, nome, estado, etc.) automaticamente. Disponível por campo ou para todos de uma vez na Prévia.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ATALHOS -->
+    <div class="help-panel" id="hp3">
+      <div class="hsec">Teclado — Ferramentas</div>
+      <div class="hkb">
+        <div class="hk"><kbd>V</kbd> Selecionar</div>
+        <div class="hk"><kbd>T</kbd> Texto</div>
+        <div class="hk"><kbd>F</kbd> Foto 3×4</div>
+        <div class="hk"><kbd>A</kbd> Assinatura</div>
+        <div class="hk"><kbd>E</kbd> Apagar Área</div>
+        <div class="hk"><kbd>D</kbd> Desenhar</div>
+        <div class="hk"><kbd>C</kbd> Conta-Gotas</div>
+        <div class="hk"><kbd>I</kbd> Inpaint / Cobrir Texto</div>
+      </div>
+      <div class="hsec">Teclado — Edição</div>
+      <div class="hkb">
+        <div class="hk"><kbd>Ctrl</kbd>+<kbd>Z</kbd> Desfazer</div>
+        <div class="hk"><kbd>Ctrl</kbd>+<kbd>Y</kbd> Refazer</div>
+        <div class="hk"><kbd>Del</kbd> ou <kbd>Backspace</kbd> Excluir campo selecionado</div>
+        <div class="hk"><kbd>Esc</kbd> Limpar seleção</div>
+        <div class="hk"><kbd>+</kbd> / <kbd>=</kbd> Zoom +</div>
+        <div class="hk"><kbd>-</kbd> Zoom −</div>
+      </div>
+      <div class="hsec">Teclado — Mover campo selecionado</div>
+      <div class="hkb">
+        <div class="hk"><kbd>↑ ↓ ← →</kbd> Mover 1pt</div>
+        <div class="hk"><kbd>Shift</kbd>+<kbd>↑↓←→</kbd> Mover 10pt</div>
+        <div class="hk"><kbd>Ctrl</kbd>+<kbd>↑↓←→</kbd> Mover 0.5pt</div>
+        <div class="hk"><kbd>Shift</kbd>+<kbd>Clique</kbd> Adicionar ao grupo</div>
+      </div>
+      <div class="hsec">Mouse / Touch</div>
+      <div class="hkb">
+        <div class="hk">Scroll vertical — rolar canvas</div>
+        <div class="hk"><kbd>Ctrl</kbd>+Scroll — zoom</div>
+        <div class="hk">Pinch (2 dedos) — zoom no touch</div>
+        <div class="hk">Arrastar fundo — rolar canvas (seleção)</div>
+      </div>
+    </div>
+
+    <!-- TAB 4: EXPORTAR -->
+    <div class="help-panel" id="hp4">
+      <div class="hsec">Módulo HTML — como funciona</div>
+      <div class="hcard" style="max-width:100%;margin-bottom:10px">
+        <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">⚡</div><h3>O que é o Módulo HTML?</h3></div>
+        <p>Um arquivo HTML <strong>autossuficiente</strong>: o PDF template, as fontes e toda a lógica de preenchimento ficam embutidos. Funciona sem internet após carregado no servidor.<br><br>
+        O usuário acessa o link, preenche os campos passo a passo, e baixa o PDF gerado diretamente no dispositivo — sem backend, sem servidor de PDF.</p>
+      </div>
+      <div class="hsec">Fluxo de exportação</div>
+      <div class="hg">
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">1</div><h3>Configurar campos</h3></div>
+          <p>Posicione todos os campos, defina rótulos, cores, fontes, categorias e valores padrão no editor.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">2</div><h3>Testar na Prévia</h3></div>
+          <p>Use o botão <strong>👁 Prévia</strong> para simular o preenchimento e ver o PDF gerado antes de exportar.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">3</div><h3>Exportar módulo</h3></div>
+          <p>Clique <strong>⚡ Módulo</strong>, aguarde a geração e baixe o HTML. Coloque no servidor ou envie o arquivo diretamente.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">4</div><h3>Usuário preenche</h3></div>
+          <p>O usuário acessa o módulo, preenche os dados, visualiza a prévia com marca d'água e baixa o documento final limpo.</p>
+        </div>
+      </div>
+      <div class="hsec">Outras exportações</div>
+      <div class="hg">
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4a9eff22;color:#4a9eff">⬇ PDF</div><h3>Download PDF direto</h3></div>
+          <p>Baixa o PDF com os <strong>valores padrão</strong> aplicados imediatamente. Sem modal. Útil para conferir o posicionamento final dos campos.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#33333322;color:#888">📐</div><h3>Coordenadas JSON</h3></div>
+          <p>Exporta posição, tamanho, fonte e tipo de cada campo em JSON. Para integração com sistemas que processam o PDF por conta própria.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">🖼→PDF</div><h3>Imagem para PDF</h3></div>
+          <p>Converte a imagem carregada para PDF com controle de DPI (72 a 600), tamanho de página (A4, Letter, original) e margem. Qualidade 100% sem re-codificação JPEG/PNG.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: DICAS -->
+    <div class="help-panel" id="hp5">
+      <div class="hsec">Fluxo recomendado</div>
+      <div class="hcard" style="max-width:100%;margin-bottom:10px">
+        <p style="line-height:1.9">
+        <strong>1.</strong> Carregue o PDF ou imagem na tela inicial.<br>
+        <strong>2.</strong> Use <strong>Inpaint 🪄</strong> para cobrir texto original que será substituído — cria o campo com fundo pixel-perfeito automaticamente.<br>
+        <strong>3.</strong> Para texto novo (sem original): use <strong>Texto T</strong> + defina cor de fundo igual ao PDF com o <strong>Conta-Gotas 💉</strong>.<br>
+        <strong>4.</strong> Organize campos em <strong>Categorias</strong> para criar um wizard por etapas no formulário gerado.<br>
+        <strong>5.</strong> Use o <strong>Exemplo visual</strong> (dourado no canvas) para simular o preenchimento sem alterar o valor padrão.<br>
+        <strong>6.</strong> <strong>Prévia 👁</strong> antes de exportar — detecta campos faltantes e permite auto-preencher dados de teste.<br>
+        <strong>7.</strong> Salve o template com <strong>⚡ Módulo</strong> e suba no servidor.
+        </p>
+      </div>
+      <div class="hsec">Dicas de qualidade</div>
+      <div class="hg">
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">✓</div><h3>Fundo pixel-perfeito</h3></div>
+          <p>Prefira <strong>Inpaint</strong> a <strong>Apagar Área</strong> quando o fundo do PDF tiver gradiente ou textura — o inpaint captura pixels reais, o apagar usa cor sólida.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">✓</div><h3>Fonte fiel ao original</h3></div>
+          <p>O Inpaint detecta a fonte do texto coberto automaticamente. Para campos novos, use o conta-gotas na cor e selecione a fonte manualmente no painel.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">✓</div><h3>Sessão automática</h3></div>
+          <p>O editor salva automaticamente a sessão no navegador. Feche e reabra sem perder o trabalho. O PDF embutido é salvo junto (limite do browser ~5MB).</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">✓</div><h3>Ajuste fino de posição</h3></div>
+          <p>Use as teclas de seta com <code>Shift</code> (10pt) ou <code>Ctrl</code> (0.5pt) para posicionamento preciso. Os campos de posição X/Y/W/H no painel também aceitam digitação direta.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">⚠</div><h3>PDFs com fontes embutidas</h3></div>
+          <p>Quando o PDF usa fontes especiais não embutidas no sistema, o módulo usa Roboto como fallback. Use o campo <strong>Fonte</strong> para escolher a mais próxima visualmente.</p>
+        </div>
+        <div class="hcard">
+          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">⚠</div><h3>Senha do editor</h3></div>
+          <p>A senha padrão é <code>ADM2024</code>. Ela fica salva no navegador após o primeiro login. Use o botão ⏻ para sair ou trocar de conta.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn btn-sec" onclick="closeM('modal-help')">Fechar</button>
+    </div>
+  </div>
+</div>
+
 <div class="ld-bg" id="ld"><div class="spinner"></div><span id="ld-msg" style="color:var(--txt2);font-size:12px"></span></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -878,6 +1068,8 @@ const A={
   fields:[],sel:null,tool:'select',hist:[],hi:-1,drag:null,dpts:[],genHtml:'',
   categories:[],_catId:0,_fid:0,_skipRotate:false,lockSize:false,hideFields:false,
   multiSel:new Set(),groupMode:false,
+  // multi-page
+  curPage:0,totalPages:1,
   // image mode
   mode:'pdf', // 'pdf' | 'image'
   imgB64:'',imgMime:'image/jpeg',imgEl:null,
@@ -910,6 +1102,11 @@ function showScreen(id){
   if(id==='s-home')setTimeout(_updSessionBadge,0);
 }
 function closeM(id){document.getElementById(id).classList.remove('open');}
+function showHelp(){document.getElementById('modal-help').classList.add('open');switchHelp(0);}
+function switchHelp(idx){
+  document.querySelectorAll('.help-panel').forEach((p,i)=>p.classList.toggle('on',i===idx));
+  document.querySelectorAll('.help-tab').forEach((t,i)=>t.classList.toggle('on',i===idx));
+}
 function showLd(m){document.getElementById('ld').classList.add('show');document.getElementById('ld-msg').textContent=m||'';}
 function hideLd(){document.getElementById('ld').classList.remove('show');}
 
@@ -956,10 +1153,12 @@ async function loadPdfFile(file){
     document.getElementById('ed-fname').textContent=file.name;
     const ta=new Uint8Array(rawBuf.slice(0));
     A.pdfJs=await pdfjsLib.getDocument({data:ta}).promise;
+    A.curPage=0;A.totalPages=A.pdfJs.numPages;
     A.page=await A.pdfJs.getPage(1);
     const v1=A.page.getViewport({scale:1});
     A.pw=v1.width;A.ph=v1.height;
     const _b1=document.getElementById('btn-img2pdf');if(_b1)_b1.style.display='none';
+    _updPageNav();
     showScreen('s-editor');
     autoFitScale();
     A.vp=A.page.getViewport({scale:A.sc});
@@ -1051,6 +1250,34 @@ async function renderPage(){
   A._logW=lw;A._logH=lh;A._dpr=dpr;
 }
 
+// ── MULTI-PAGE NAVIGATION ──
+function _updPageNav(){
+  const nav=document.getElementById('page-nav');
+  const lbl=document.getElementById('page-label');
+  if(!nav||!lbl)return;
+  const multi=A.mode==='pdf'&&A.totalPages>1;
+  nav.style.display=multi?'flex':'none';
+  if(multi)lbl.textContent='Pág '+(A.curPage+1)+'/'+A.totalPages;
+}
+
+async function goPage(dir){
+  if(A.mode!=='pdf'||!A.pdfJs)return;
+  const next=A.curPage+dir;
+  if(next<0||next>=A.totalPages)return;
+  // save selection
+  clearSel();
+  A.curPage=next;
+  A.page=await A.pdfJs.getPage(A.curPage+1); // PDF.js is 1-indexed
+  const v1=A.page.getViewport({scale:1});
+  A.pw=v1.width;A.ph=v1.height;
+  _updPageNav();
+  autoFitScale();
+  A.vp=A.page.getViewport({scale:A.sc});
+  await renderPage();
+  A._bgCache.clear();
+  updFL();redraw();
+}
+
 function autoFitScale(){
   const cw=document.getElementById('cw');
   if(!cw||!A.pw||!A.ph)return;
@@ -1101,6 +1328,27 @@ window.addEventListener('load',()=>{
   },{passive:false});
 });
 
+// ── FONT NAME → FAMILY MAPPER ──
+function _mapFontFamily(fn){
+  if(!fn)return'Arial';
+  const f=fn.toLowerCase().replace(/[-_ ]/g,'');
+  const bold=f.includes('bold');
+  if(f.includes('roboto'))return bold?'Roboto Bold, Roboto, sans-serif':'Roboto, sans-serif';
+  if(f.includes('montserrat'))return bold?'Montserrat Bold, Montserrat, sans-serif':'Montserrat, sans-serif';
+  if(f.includes('opensans'))return bold?'Open Sans Bold, Open Sans, sans-serif':'Open Sans, sans-serif';
+  if(f.includes('lato'))return bold?'Lato Bold, Lato, sans-serif':'Lato, sans-serif';
+  if(f.includes('poppins'))return bold?'Poppins Bold, Poppins, sans-serif':'Poppins, sans-serif';
+  if(f.includes('raleway'))return bold?'Raleway Bold, Raleway, sans-serif':'Raleway, sans-serif';
+  if(f.includes('nunito'))return bold?'Nunito Bold, Nunito, sans-serif':'Nunito, sans-serif';
+  if(f.includes('ubuntu'))return bold?'Ubuntu Bold, Ubuntu, sans-serif':'Ubuntu, sans-serif';
+  if(f.includes('josefin'))return bold?'Josefin Sans Bold, \'Josefin Sans\', sans-serif':'Josefin Sans, sans-serif';
+  if(f.includes('quicksand'))return bold?'Quicksand Bold, Quicksand, sans-serif':'Quicksand, sans-serif';
+  if(f.includes('inter'))return bold?'Inter Bold, Inter, sans-serif':'Inter, sans-serif';
+  if(f.includes('times')||f.includes('timesnew'))return'Times New Roman';
+  if(f.includes('courier'))return'Courier New';
+  return'Arial';
+}
+
 // ── EXTRACT FIELDS ──
 async function extractFields(){
   const tc=await A.page.getTextContent({includeMarkedContent:false});
@@ -1117,7 +1365,7 @@ async function extractFields(){
     const charEst=sz*item.str.length*0.58;
     const w=Math.max(item.width&&item.width>1?item.width:charEst,6);
     const h=Math.max(item.height&&item.height>1?item.height:sz*1.1,5);
-    raw.push({str:item.str.trim(),tx,ty,sz,w,h});
+    raw.push({str:item.str.trim(),tx,ty,sz,w,h,fontName:item.fontName||''});
   }
   raw.sort((a,b)=>(Math.round(b.ty*2)/2-Math.round(a.ty*2)/2)||a.tx-b.tx);
   const merged=[];
@@ -1129,11 +1377,13 @@ async function extractFields(){
     if(sameBaseline&&gap>=0&&gap<charW*5){
       last.str+=(gap>charW*0.5?' ':'')+item.str;
       last.w=(item.tx+item.w)-last.tx;last.h=Math.max(last.h,item.h);last.sz=Math.max(last.sz,item.sz);
+      if(!last.fontName&&item.fontName)last.fontName=item.fontName;
     } else if(sameBaseline&&gap<0&&gap>-(last.w||0)*0.3){
       last.str+=item.str;last.w=Math.max(last.tx+last.w,item.tx+item.w)-last.tx;
       last.h=Math.max(last.h,item.h);last.sz=Math.max(last.sz,item.sz);
+      if(!last.fontName&&item.fontName)last.fontName=item.fontName;
     } else {
-      merged.push({str:item.str,tx:item.tx,ty:item.ty,sz:item.sz,w:item.w,h:item.h});
+      merged.push({str:item.str,tx:item.tx,ty:item.ty,sz:item.sz,w:item.w,h:item.h,fontName:item.fontName||''});
     }
   }
   // ── Label detector ──
@@ -1154,6 +1404,17 @@ async function extractFields(){
     const yt=A.ph-item.ty-item.h;
     const boxH=Math.max(item.h,item.sz*1.2)+pad;
     idx++;
+    // ── Auto-detect background color + text color from canvas ──
+    const clx=item.tx*A.sc, cly=yt*A.sc;
+    const clw=Math.max(item.w*A.sc,10), clh=Math.max(boxH*A.sc,6);
+    const bg=sampleBgColor(clx,cly,clw,clh);
+    const _rv=parseInt(bg.slice(1,3),16),_gv=parseInt(bg.slice(3,5),16),_bv=parseInt(bg.slice(5,7),16);
+    const _lum=(0.299*_rv+0.587*_gv+0.114*_bv)/255;
+    const autoColor=_lum<0.45?'#ffffff':'#000000';
+    // ── Font + bold from PDF fontName ──
+    const fn=item.fontName||'';
+    const autoFont=_mapFontFamily(fn);
+    const autoBold=fn.toLowerCase().includes('bold');
     // Auto-assign category based on value content heuristics
     let catId=A.categories.length>0?A.categories[0].id:'';
     const lbl=s.toLowerCase();
@@ -1164,17 +1425,18 @@ async function extractFields(){
       id:'s'+idx,type:'text',
       label:s||('Campo '+idx),
       x:Math.round((item.tx-pad)*10)/10,
-      y:Math.round((yt-pad)*10)/10,
+      y:Math.round((yt-pad+2)*10)/10,
       w:Math.round((item.w+pad*2)*10)/10,
-      h:Math.round(boxH*10)/10,
+      h:Math.round(Math.max(2,boxH-2)*10)/10,
       fontSize:Math.round(Math.max(item.sz, boxH*0.65)*10)/10,
-      fontFamily:'Arial',color:'#000000',eraseColor:'#ffffff',
-      bold:false,uppercase:false,required:false,
+      fontFamily:autoFont,color:autoColor,eraseColor:bg,
+      bold:autoBold,uppercase:false,required:false,
       defaultValue:s,placeholder:s,
       rotation:0,locked:false,
       categoryId:catId,selectOptions:'',drawPts:[],
       maxLen:0,formHidden:false,useTemplate:false,templateStr:'',
-      baselineY:Math.round(item.ty*10)/10  // exact PDF baseline — used for pixel-perfect placement
+      pageIndex:A.curPage,
+      baselineY:Math.round(item.ty*10)/10
     });
   }
   saveH();
@@ -1192,6 +1454,7 @@ function redraw(){
   // Pass A: erase fields drawn FIRST (behind all other fields)
   for(const f of A.fields){
     if(f.type!=='erase')continue;
+    if((f.pageIndex||0)!==A.curPage)continue;
     const cx=f.x*A.sc,cy=f.y*A.sc,cw=f.w*A.sc,ch=f.h*A.sc;
     const sel=f.id===A.sel;
     const rot=(f.rotation||0)*Math.PI/180;
@@ -1215,6 +1478,7 @@ function redraw(){
   // Pass B: all non-erase fields drawn on top
   for(const f of A.fields){
     if(f.type==='erase')continue;
+    if((f.pageIndex||0)!==A.curPage)continue;
     if(A.hideFields&&f.id!==A.sel)continue; // hide-fields mode: only show selected
     const cx=f.x*A.sc,cy=f.y*A.sc,cw=f.w*A.sc,ch=f.h*A.sc;
     const col=FC[f.type]||'#999';
@@ -1273,7 +1537,9 @@ function redraw(){
       else if(talign==='center')tx=tox;
       else tx=cw/2-2+tox;
       const ty=-ch/2+lfs*0.88+1+toy;
-      ctx.fillText(f.defaultValue||f.label,tx,ty);
+      const dispTxt=f.previewText||(f.defaultValue||f.label);
+      if(f.previewText){ctx.globalAlpha=0.55;}
+      ctx.fillText(dispTxt,tx,ty);
       ctx.textAlign='left'; // reset
       ctx.restore();
     }
@@ -1569,8 +1835,9 @@ function nF(type,x,y,w,h){
     bold:false,uppercase:false,required:false,defaultValue:'',placeholder:'',
     rotation:0,locked:false,textAlign:'left',textOffsetX:0,textOffsetY:0,
     categoryId:catId,selectOptions:'',drawPts:[],
-    genBtn:false,genMode:'fixed',genValue:'',genMaxLen:11,genAlpha:true,genPrefix:'',
-    maxLen:0,formHidden:false,useTemplate:false,templateStr:''};
+    genBtn:true,genMode:'fixed',genValue:'',genMaxLen:11,genAlpha:true,genPrefix:'',
+    maxLen:0,formHidden:false,readOnly:false,previewText:'',useTemplate:false,templateStr:'',
+    pageIndex:A.curPage};
 }
 
 // ── CATEGORIES ──
@@ -1614,16 +1881,17 @@ function selF(id){
     document.getElementById('p-label').value=f.label;
     document.getElementById('p-type').value=f.type;
     document.getElementById('p-dv').value=f.defaultValue||'';
+    const pprev=document.getElementById('p-prev');if(pprev)pprev.value=f.previewText||'';
     document.getElementById('p-ph').value=f.placeholder||'';
     document.getElementById('p-fs').value=f.fontSize;
     document.getElementById('p-col').value=f.color||'#000000';
     document.getElementById('p-ff').value=f.fontFamily||'Arial';
-    document.getElementById('p-ec').value=f.eraseColor||'#ffffff';
+    document.getElementById('p-ec').value=(f.eraseColor&&f.eraseColor!=='transparent')?f.eraseColor:'#ffffff';
     syncRotDisplay(f.rotation||0);
     updAlignUI(f.textAlign||'left');
     const ptox=document.getElementById('p-tox');if(ptox)ptox.value=+(f.textOffsetX||0);
     const ptoy=document.getElementById('p-toy');if(ptoy)ptoy.value=+(f.textOffsetY||0);
-    setTog('t-bold',f.bold);setTog('t-uc',f.uppercase);setTog('t-req',f.required);
+    setTog('t-bold',f.bold);setTog('t-uc',f.uppercase);setTog('t-req',f.required);setTog('t-ro',f.readOnly);
     updCatUI();
     const pcat=document.getElementById('p-cat');if(pcat)pcat.value=f.categoryId||'';
     const popts=document.getElementById('p-opts');if(popts)popts.value=f.selectOptions||'';
@@ -1633,7 +1901,7 @@ function selF(id){
     // template
     const ptmpl=document.getElementById('p-tmpl');if(ptmpl)ptmpl.value=f.templateStr||'';
     setTog('t-tmpl',f.useTemplate);
-    const tbody=document.getElementById('tmpl-body');if(tbody)tbody.style.display=f.useTemplate?'':'none';
+    const tbody=document.getElementById('tmpl-body');if(tbody)tbody.style.display=f.useTemplate?'block':'none';
     const pvtmpl=document.getElementById('pv-tmpl');if(pvtmpl)pvtmpl.style.display=(f.type==='text'||f.type==='static')?'':'none';
     if(f.useTemplate)updTmplPreview();else{const box=document.getElementById('tmpl-preview-box');if(box)box.innerHTML='—';}
     // maxLen
@@ -1972,6 +2240,8 @@ function runCover(lx,ly,lw,lh){
     f.fontFamily=src.fontFamily||'Arial';
     f.textAlign=src.textAlign||'left';
     f.bold=src.bold||false;
+    // inherit detected text color from source field (already sampled from canvas)
+    if(src.color&&src.color!=='#000000')f.color=src.color;
   }
   A.fields.push(f);selF(f.id);saveH();updFL();
   setTimeout(()=>{const el=document.getElementById('p-dv');if(el){el.focus();el.select();}},80);
@@ -2192,6 +2462,21 @@ function nudgeF(axis,dir){
   updCoords(f);redraw();saveH();
 }
 
+// ── NUDGE ALL FIELDS: Y −2pt (sobe) + H −2pt (reduz altura) ──
+function nudgeAllFields(){
+  if(!A.fields.length)return;
+  A.fields.forEach(f=>{
+    f.y=Math.round((f.y+2)*10)/10;
+    f.h=Math.max(2,Math.round((f.h-2)*10)/10);
+  });
+  // refresh props panel if a field is selected
+  const sel=A.fields.find(x=>x.id===A.sel);if(sel)updCoords(sel);
+  redraw();saveH();
+  // feedback flash
+  const st=document.getElementById('ed-status');
+  if(st){st.style.display='flex';st.innerHTML='⬆ Todos os campos: Y +2pt · Altura −2pt';setTimeout(()=>{st.style.display='none';},2500);}
+}
+
 // ── HISTORY ──
 function saveH(){
   A.hist=A.hist.slice(0,A.hi+1);
@@ -2256,6 +2541,10 @@ function syncGenCfg(f){
   const pgml=document.getElementById('p-genMaxLen');if(pgml)pgml.value=f.genMaxLen||11;
   const pgrl=document.getElementById('p-genRenachLen');if(pgrl)pgrl.value=f.genMaxLen||11;
   const tga=document.getElementById('t-genAlpha');if(tga)tga.classList.toggle('on',f.genAlpha!==false);
+}
+function togReadOnly(){
+  if(!A.sel)return;const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
+  f.readOnly=!f.readOnly;setTog('t-ro',f.readOnly);saveH();
 }
 function togGenBtn(){
   if(!A.sel)return;const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
@@ -3046,18 +3335,20 @@ async function genHtml(){
     if(f.genBtn){
       const gcfg={mode:f.genMode||'fixed',value:f.genValue||'',maxLen:+(f.genMaxLen||11),alpha:f.genAlpha!==false};
       const gcjs=JSON.stringify(gcfg).replace(/"/g,"'");
+      const roAttrGen=f.readOnly?' readonly style="font-size:'+fsDisplay+'px;cursor:default;background:#f1f5f9;color:#64748b"':' style="font-size:'+fsDisplay+'px"';
       return '<div class="fg"><label for="'+f.id+'">'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
         '<div class="inp-gen-row">'+
         '<input type="text" id="'+f.id+'" placeholder="'+(f.placeholder||f.label)+'"'+(f.required?' required':'')+
         (f.maxLen>0?' maxlength="'+f.maxLen+'"':'')+
-        ' value="'+(f.defaultValue||'')+'" onfocus="this.select()"'+syncAttr+' style="font-size:'+fsDisplay+'px">'+
-        '<button type="button" class="btn-gen" onclick="genField(\''+f.id+'\','+gcjs+')">&#10024; Gerar</button>'+
+        ' value="'+(f.defaultValue||'')+'"'+(f.readOnly?'':' onfocus="this.select()"')+syncAttr+roAttrGen+'>'+
+        (f.readOnly?'':'<button type="button" class="btn-gen" onclick="genField(\''+f.id+'\','+gcjs+')">&#10024; Gerar</button>')+
         '</div></div>';
     }
+    const roAttr=f.readOnly?' readonly style="font-size:'+fsDisplay+'px;cursor:default;background:#f1f5f9;color:#64748b"':' style="font-size:'+fsDisplay+'px"';
     return '<div class="fg"><label for="'+f.id+'">'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
       '<input type="text" id="'+f.id+'" placeholder="'+(f.placeholder||f.label)+'"'+(f.required?' required':'')+
       (f.maxLen>0?' maxlength="'+f.maxLen+'"':'')+
-      ' value="'+(f.defaultValue||'')+'" onfocus="this.select()"'+syncAttr+' style="font-size:'+fsDisplay+'px\"></div>';
+      ' value="'+(f.defaultValue||'')+'"'+(f.readOnly?'':' onfocus="this.select()"')+syncAttr+roAttr+'></div>';
   }
 
   // All slave fields + formHidden fields rendered as a single hidden container so they're always in the DOM
@@ -3662,7 +3953,7 @@ function toggleTemplate(){
   f.useTemplate=!f.useTemplate;
   setTog('t-tmpl',f.useTemplate);
   const body=document.getElementById('tmpl-body');
-  if(body)body.style.display=f.useTemplate?'':'none';
+  if(body)body.style.display=f.useTemplate?'block':'none';
   if(f.useTemplate)updTmplPreview();
   saveH();redraw();
 }
@@ -3675,9 +3966,11 @@ function updTmplPreview(){
   const box=document.getElementById('tmpl-preview-box');if(!box)return;
   const segs=parseTmpl(str);
   if(!segs.length){box.innerHTML='—';return;}
+  // Use the field's chosen text colour for editable segments; fall back to accent
+  const editCol=f.color&&f.color!=='#000000'?f.color:'var(--acc)';
   box.innerHTML=segs.map(s=>
     s.editable
-      ?'<span class="tmpl-editable">'+s.text+'</span>'
+      ?'<span class="tmpl-editable" style="color:'+editCol+';border-bottom-color:'+editCol+'">'+s.text+'</span>'
       :'<span class="tmpl-fixed">'+s.text+'</span>'
   ).join('');
 }
@@ -3876,9 +4169,11 @@ async function restoreSession(){
     document.getElementById('ed-fname').textContent=A.pdfName+'.pdf';
     const ta=new Uint8Array(arrBuf.slice(0));
     A.pdfJs=await pdfjsLib.getDocument({data:ta}).promise;
+    A.curPage=0;A.totalPages=A.pdfJs.numPages;
     A.page=await A.pdfJs.getPage(1);
     const v1=A.page.getViewport({scale:1});
     A.pw=v1.width;A.ph=v1.height;
+    _updPageNav();
     showScreen('s-editor');
     autoFitScale();
     A.vp=A.page.getViewport({scale:A.sc});
@@ -3982,981 +4277,6 @@ document.getElementById('pass-in').addEventListener('keydown',e=>{if(e.key==='En
   }catch(_){}
   // no saved auth — stay on login screen
 })();
-
-
-// ══════════════════════════════════════════════════════════════════
-// PDF EDITOR EMBED — estado e funções namespace pe_*
-// ══════════════════════════════════════════════════════════════════
-const PE_DPR   = Math.min(window.devicePixelRatio||1, 2);
-const PE_SCALE = 2.0 * PE_DPR;
-const PE_TEXT_TOP = 0.78;
-const PE_TEXT_BOT = 0.20;
-
-const PE = {
-  pdfJs:null, pdfBytes:null,
-  curPage:1, totalPages:1,
-  viewport:null, canvas1:null, canvasBg:null,
-  groups:[], selId:null,
-  histStack:[], tool:'sel',
-  zoom:1.0, liveT:null, nudgeStep:5,
-  era:{on:false,sx:0,sy:0,ex:0,ey:0},
-  eraseRegions:[],
-  pageStore:{},
-  drag:{on:false,gid:null,startX:0,startY:0,origBx:0,origBy:0,moved:false},
-  addTextGid:10000
-};
-
-// ── HANDSHAKE: Builder → Editor ──
-function openPdfEditor(){
-  if(!A.pdf){alert('Carregue um PDF no Builder primeiro.');return;}
-  document.getElementById('pe-fname').textContent = A.pdfName+'.pdf';
-  PE.pdfBytes = new Uint8Array(A.pdf.slice(0));
-  // Reset editor state
-  PE.groups=[];PE.selId=null;PE.histStack=[];
-  PE.eraseRegions=[];PE.pageStore={};
-  PE.tool='sel';PE.zoom=1.0;PE.curPage=1;
-  showScreen('s-pdf-editor');
-  pe_initEditor();
-}
-
-async function pe_initEditor(){
-  showLd('Carregando PDF no editor...');
-  try{
-    PE.pdfJs = await pdfjsLib.getDocument({data:PE.pdfBytes.slice()}).promise;
-    PE.totalPages = PE.pdfJs.numPages;
-    PE.curPage = 1;
-    pe_updatePgCtrl();
-    pe_setTool('sel');
-    await pe_renderPage(1);
-    requestAnimationFrame(()=>requestAnimationFrame(pe_zFit));
-    pe_buildPageStrip(); // constrói tabs logo após saber o totalPages
-  }catch(e){alert('Erro ao carregar PDF no editor: '+e.message);}
-  hideLd();
-}
-
-// ── HANDSHAKE: Editor → Builder (SALVAR) ──
-async function pe_saveAndReturn(){
-  showLd('Aplicando edições e exportando PDF...');
-  try{
-    pe_saveCurrentPageState();
-    const {PDFDocument} = PDFLib;
-    const doc = await PDFDocument.create();
-
-    for(let p=1;p<=PE.totalPages;p++){
-      showLd('Processando página '+p+' de '+PE.totalPages+'...');
-      await pe_renderPageOffscreen(p, async(offCanvas)=>{
-        const pageW = offCanvas.width/PE_SCALE;
-        const pageH = offCanvas.height/PE_SCALE;
-        const pdfPage = doc.addPage([pageW,pageH]);
-        const pngBytes = await pe_canvasToPng(offCanvas);
-        const img = await doc.embedPng(pngBytes);
-        pdfPage.drawImage(img,{x:0,y:0,width:pageW,height:pageH});
-      });
-    }
-
-    const bytes = await doc.save();
-    // Passa o PDF editado de volta para o Builder
-    A.pdf = bytes.buffer.slice(0);
-    // Recarrega pdfJs do builder
-    const ta = new Uint8Array(A.pdf.slice(0));
-    A.pdfJs = await pdfjsLib.getDocument({data:ta}).promise;
-    A.page = await A.pdfJs.getPage(1);
-    const v1 = A.page.getViewport({scale:1});
-    A.pw = v1.width; A.ph = v1.height;
-    A.vp = A.page.getViewport({scale:A.sc});
-    // Limpa bgCache pois o PDF base mudou
-    A._bgCache && A._bgCache.clear();
-    // Limpa campos inpaint que dependem do fundo anterior
-    A.fields.forEach(f=>{if(f.bgSnapshot)f.bgSnapshot=null;});
-    await renderPage();
-    redraw();
-    _sessionSave(); // salva sessão com PDF atualizado
-    hideLd();
-    showScreen('s-editor');
-    pe_cleanup();
-    // toast do builder
-    const st=document.getElementById('ed-status');
-    if(st){st.style.display='flex';st.innerHTML='✅ PDF editado aplicado ao Builder com sucesso!';setTimeout(()=>{st.style.display='none';},3000);}
-  }catch(e){
-    hideLd();
-    alert('Erro ao aplicar edições: '+e.message);
-  }
-}
-
-// ── HANDSHAKE: Voltar sem salvar ──
-function pe_returnNoSave(){
-  showScreen('s-editor');
-  pe_cleanup();
-}
-
-function pe_cleanup(){
-  PE.pdfJs=null;PE.pdfBytes=null;PE.groups=[];PE.selId=null;
-  PE.histStack=[];PE.eraseRegions=[];PE.pageStore={};
-  document.getElementById('pe-era-hint').classList.remove('vis');
-  document.getElementById('pe-addtxt-hint').classList.remove('vis');
-  document.getElementById('pe-selrect').style.display='none';
-  pe_closeSB();
-}
-
-// ── goHome: limpa estado do builder ao voltar para home ──
-function goHome(){
-  if(A.fields&&A.fields.length>0){
-    if(!confirm('Voltar ao início? O PDF e os campos ficarão no histórico — você pode continuar depois clicando em "Continuar".'))return;
-  }
-  _sessionSave(); // salva antes de sair
-  showScreen('s-home');
-}
-
-// ── Habilitar/desabilitar botão editor conforme PDF carregado ──
-function pe_updateEditorBtn(){
-  const btn = document.getElementById('btn-open-pe');
-  if(btn) btn.disabled = !(A.pdf);
-}
-
-// ── TOOL ──
-function pe_setTool(t){
-  PE.tool=t;
-  document.querySelectorAll('.pe-tbtn-tool').forEach(b=>b.classList.remove('on'));
-  const btn=document.getElementById('pe-t-'+t);
-  if(btn)btn.classList.add('on');
-  const cw=document.getElementById('pe-cw');
-  cw.className='pe-canvas-wrap'+(t==='era'?' era':t==='addtxt'?' addtxt':'');
-  document.getElementById('pe-era-hint').classList.toggle('vis',t==='era');
-  document.getElementById('pe-addtxt-hint').classList.toggle('vis',t==='addtxt');
-  if(t==='era'||t==='addtxt'){
-    pe_closeSB();
-    document.querySelectorAll('.pe-tb').forEach(d=>d.style.pointerEvents='none');
-  } else {
-    document.querySelectorAll('.pe-tb').forEach(d=>d.style.pointerEvents='');
-  }
-}
-
-// ── ZOOM ──
-function pe_applyZoom(){
-  const cd=document.getElementById('pe-cd');
-  const cc=document.getElementById('pe-cc');
-  const ov=document.getElementById('pe-ov');
-  const zs=document.getElementById('pe-zs');
-  const cw=document.getElementById('pe-cw');
-  if(!cd.width)return;
-  const vw=cd.width*PE.zoom, vh=cd.height*PE.zoom;
-  cc.style.width=vw+'px'; cc.style.height=vh+'px';
-  cd.style.width=cd.width+'px'; cd.style.height=cd.height+'px';
-  cd.style.transform=`scale(${PE.zoom})`;
-  ov.style.width=cd.width+'px'; ov.style.height=cd.height+'px';
-  ov.style.transform=`scale(${PE.zoom})`;
-  const pad=48;
-  zs.style.minWidth=Math.max(vw+pad,cw.clientWidth)+'px';
-  zs.style.minHeight=Math.max(vh+pad,cw.clientHeight)+'px';
-  document.getElementById('pe-zlbl').textContent=Math.round(PE.zoom*100)+'%';
-}
-
-function pe_zStep(d){PE.zoom=Math.min(5,Math.max(0.1,PE.zoom+d));pe_applyZoom();}
-
-function pe_zFit(){
-  const cw=document.getElementById('pe-cw');
-  const cd=document.getElementById('pe-cd');
-  const zs=document.getElementById('pe-zs');
-  if(!cd.width)return;
-  zs.style.minWidth=''; zs.style.minHeight='';
-  requestAnimationFrame(()=>{
-    const pad=48;
-    const fitW=(cw.clientWidth-pad)/cd.width;
-    const fitH=(cw.clientHeight-pad)/cd.height;
-    PE.zoom=Math.min(fitW,fitH,1.0);
-    PE.zoom=Math.max(0.1,PE.zoom);
-    pe_applyZoom();
-    cw.scrollTop=0; cw.scrollLeft=0;
-  });
-}
-
-// ── PAGE STORE ──
-function pe_saveCurrentPageState(){
-  if(!PE.pdfJs)return;
-  PE.pageStore[PE.curPage]={
-    groups:PE.groups.map(g=>JSON.parse(JSON.stringify(g))),
-    regions:PE.eraseRegions.map(r=>({...r}))
-  };
-}
-
-function pe_loadPageState(n){
-  if(PE.pageStore[n]){
-    PE.groups=PE.pageStore[n].groups.map(g=>JSON.parse(JSON.stringify(g)));
-    PE.eraseRegions=PE.pageStore[n].regions.map(r=>({...r}));
-  } else { PE.groups=[]; PE.eraseRegions=[]; }
-}
-
-// ── RENDER PAGE ──
-async function pe_renderPage(n){
-  showLd('Renderizando...');
-  try{
-    const page = await PE.pdfJs.getPage(n);
-    PE.viewport = page.getViewport({scale:PE_SCALE});
-
-    PE.canvas1 = document.createElement('canvas');
-    PE.canvas1.width = PE.viewport.width;
-    PE.canvas1.height = PE.viewport.height;
-    await page.render({canvasContext:PE.canvas1.getContext('2d'),viewport:PE.viewport}).promise;
-
-    PE.canvasBg = document.createElement('canvas');
-    PE.canvasBg.width = PE.viewport.width;
-    PE.canvasBg.height = PE.viewport.height;
-    await page.render({canvasContext:pe_noTextCtx(PE.canvasBg.getContext('2d')),viewport:PE.viewport}).promise;
-
-    const cd = document.getElementById('pe-cd');
-    cd.width = PE.viewport.width; cd.height = PE.viewport.height;
-    cd.style.width = PE.viewport.width+'px'; cd.style.height = PE.viewport.height+'px';
-
-    if(PE.pageStore[n]){
-      pe_loadPageState(n);
-    } else {
-      PE.eraseRegions=[];
-      const tc = await page.getTextContent({includeMarkedContent:false});
-      const raw=[];
-      tc.items.forEach((item,i)=>{
-        if(!item.str||!item.str.trim())return;
-        const tx=pdfjsLib.Util.transform(PE.viewport.transform,item.transform);
-        const angle=Math.atan2(tx[1],tx[0]);
-        const angleDeg=angle*180/Math.PI;
-        const fontScale=Math.sqrt(tx[0]*tx[0]+tx[1]*tx[1]);
-        const h=fontScale;
-        const w=Math.max(item.width*PE_SCALE,h*0.5,8);
-        const bx=tx[4],by=tx[5];
-        const fi=pe_parseFontInfo(item.fontName||'');
-        raw.push({
-          id:i,str:item.str,bx,by,w,h,angle,angleDeg,
-          fontSize:Math.round((fontScale/PE_SCALE)*10)/10,
-          fontName:fi.family,bold:fi.bold,italic:fi.italic,
-          color:'#000000',
-          orig:{bx,by,w:Math.max(item.width*PE_SCALE,h*0.5,8),h:fontScale,angle}
-        });
-      });
-      raw.forEach(r=>{r.color=pe_sampleColor(r,PE.canvas1,PE.canvasBg)});
-      PE.groups=pe_buildGroups(raw);
-    }
-
-    cd.getContext('2d').drawImage(PE.canvas1,0,0);
-    pe_rebuildDisplay();
-    pe_positionOverlays();
-    pe_closeSB();
-  }catch(e){console.error(e);alert('Erro ao renderizar: '+e.message);}
-  hideLd();
-}
-
-// ── NO-TEXT PROXY ──
-function pe_noTextCtx(ctx){
-  return new Proxy(ctx,{
-    get(t,p){
-      if(p==='fillText'||p==='strokeText')return()=>{};
-      const v=t[p];return typeof v==='function'?v.bind(t):v;
-    },
-    set(t,p,v){t[p]=v;return true}
-  });
-}
-
-// ── FONT PARSING ──
-function pe_parseFontInfo(raw){
-  const r=raw.toLowerCase();
-  let bold=r.includes('bold')||r.includes('black')||r.includes('heavy')||r.includes('demi');
-  let italic=r.includes('italic')||r.includes('oblique')||r.includes('slant');
-  let family='Arial';
-  if(r.includes('times')||r.includes('garamond'))family='Times New Roman';
-  else if(r.includes('courier')||r.includes('mono'))family='Courier New';
-  else if(r.includes('helvetica'))family='Helvetica';
-  else if(r.includes('georgia'))family='Georgia';
-  else if(r.includes('verdana'))family='Verdana';
-  else if(r.includes('arial'))family='Arial';
-  return{family,bold,italic};
-}
-
-// ── COLOR SAMPLING ──
-function pe_sampleColor(t,c1,cbg){
-  const ctx1=c1.getContext('2d');
-  const ctxb=cbg.getContext('2d');
-  const n=Math.min(20,Math.max(3,Math.floor(t.w/5)));
-  let br=0,bg=0,bb=0,bd=0;
-  for(let i=0;i<n;i++){
-    const frac=(i+0.5)/n;
-    const px=Math.round(t.bx+Math.cos(t.angle)*t.w*frac-Math.sin(t.angle)*t.h*0.4);
-    const py=Math.round(t.by+Math.sin(t.angle)*t.w*frac+Math.cos(t.angle)*(-t.h*0.4));
-    if(px<0||py<0||px>=c1.width||py>=c1.height)continue;
-    const fg=ctx1.getImageData(px,py,1,1).data;
-    const bg2=ctxb.getImageData(px,py,1,1).data;
-    const diff=Math.abs(fg[0]-bg2[0])+Math.abs(fg[1]-bg2[1])+Math.abs(fg[2]-bg2[2]);
-    if(diff>bd){bd=diff;br=fg[0];bg=fg[1];bb=fg[2];}
-  }
-  if(bd<10)return'#000000';
-  return'#'+[br,bg,bb].map(v=>v.toString(16).padStart(2,'0')).join('');
-}
-
-// ── PHRASE GROUPING ──
-function pe_buildGroups(raw){
-  if(!raw.length)return[];
-  const sorted=[...raw].sort((a,b)=>{
-    const adDiff=Math.abs(a.angleDeg-b.angleDeg);
-    if(adDiff>5)return a.angleDeg-b.angleDeg;
-    const lineH=Math.max(a.h,b.h);
-    const aLine=Math.round(a.by/Math.max(lineH*0.6,4));
-    const bLine=Math.round(b.by/Math.max(lineH*0.6,4));
-    if(aLine!==bLine)return aLine-bLine;
-    return a.bx-b.bx;
-  });
-  const result=[]; const used=new Set(); let gid=0;
-  for(const item of sorted){
-    if(used.has(item.id))continue;
-    used.add(item.id);
-    const g={
-      id:gid++,members:[item],str:item.str,
-      bx:item.bx,by:item.by,w:item.w,h:item.h,
-      angle:item.angle,angleDeg:item.angleDeg,
-      fontSize:item.fontSize,fontName:item.fontName,
-      bold:item.bold,italic:item.italic,color:item.color,
-      deleted:false,edited:false,added:false,
-      newStr:null,newColor:null,newFont:null,newFontSize:null,newBold:null,newItalic:null,
-    };
-    for(const next of sorted){
-      if(used.has(next.id))continue;
-      if(!pe_canMerge(g,next))continue;
-      used.add(next.id);
-      g.str+=next.str; g.members.push(next);
-      const newEnd=next.bx+next.w, curEnd=g.bx+g.w;
-      if(newEnd>curEnd)g.w=newEnd-g.bx;
-      g.h=Math.max(g.h,next.h);
-    }
-    result.push(g);
-  }
-  return result;
-}
-
-function pe_canMerge(g,item){
-  if(Math.abs(item.angleDeg-g.angleDeg)>2)return false;
-  if(Math.abs(item.by-g.by)>Math.max(g.h,item.h)*0.45)return false;
-  if(item.bx<g.bx-g.h)return false;
-  const groupEnd=g.bx+g.w, gap=item.bx-groupEnd;
-  if(gap<-g.h*0.3)return false;
-  if(gap>g.h*2.8)return false;
-  return true;
-}
-
-// ── REBUILD DISPLAY ──
-function pe_rebuildDisplay(){
-  const ctx=document.getElementById('pe-cd').getContext('2d');
-  if(!PE.canvas1)return;
-  ctx.drawImage(PE.canvas1,0,0);
-  for(const r of PE.eraseRegions){
-    const w=r.x2-r.x1,h=r.y2-r.y1;
-    if(w>0&&h>0)ctx.drawImage(PE.canvasBg,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
-  }
-  for(const g of PE.groups){
-    if(g.deleted){
-      if(!g.added)g.members.forEach(m=>pe_eraseOrig(ctx,m.orig));
-      pe_eraseGroupPixels(ctx,g);
-    } else if(g.edited||g.added){
-      if(!g.added)g.members.forEach(m=>pe_eraseOrig(ctx,m.orig));
-      pe_drawGroup(ctx,g);
-    }
-  }
-}
-
-function pe_eraseOrig(ctx,orig){
-  const mg=4, top=orig.h*PE_TEXT_TOP+mg, bot=orig.h*PE_TEXT_BOT+mg;
-  ctx.save();
-  ctx.translate(orig.bx,orig.by);ctx.rotate(orig.angle);
-  ctx.beginPath();ctx.rect(-mg,-top,orig.w+mg*2,top+bot);ctx.clip();
-  ctx.rotate(-orig.angle);ctx.translate(-orig.bx,-orig.by);
-  ctx.drawImage(PE.canvasBg,0,0);ctx.restore();
-}
-
-function pe_eraseGroupPixels(ctx,g){
-  const aabb=pe_groupAABB(g), PAD=2;
-  const x1=Math.max(0,Math.floor(aabb.minX-PAD));
-  const y1=Math.max(0,Math.floor(aabb.minY-PAD));
-  const x2=Math.min(PE.canvasBg.width,Math.ceil(aabb.maxX+PAD));
-  const y2=Math.min(PE.canvasBg.height,Math.ceil(aabb.maxY+PAD));
-  if(x2>x1&&y2>y1)ctx.drawImage(PE.canvasBg,x1,y1,x2-x1,y2-y1,x1,y1,x2-x1,y2-y1);
-}
-
-function pe_drawGroup(ctx,g){
-  const str=(g.newStr!==null?g.newStr:g.str);
-  const color=g.newColor||g.color;
-  const fsize=(g.newFontSize!==null?g.newFontSize:g.fontSize)*PE_SCALE;
-  const fname=g.newFont||g.fontName;
-  const bold=(g.newBold!==null?g.newBold:g.bold)?'bold ':'';
-  const ital=(g.newItalic!==null?g.newItalic:g.italic)?'italic ':'';
-  ctx.save();
-  ctx.translate(g.bx,g.by);ctx.rotate(g.angle);
-  ctx.font=`${ital}${bold}${fsize}px "${fname}",Arial,sans-serif`;
-  ctx.fillStyle=color;ctx.textBaseline='alphabetic';
-  ctx.fillText(str,0,0);ctx.restore();
-}
-
-function pe_groupAABB(g){
-  const a=g.angle,cos=Math.cos(a),sin=Math.sin(a);
-  const ht=g.h*PE_TEXT_TOP, hb=g.h*PE_TEXT_BOT;
-  const pts=[
-    {x:g.bx-ht*sin,y:g.by-ht*cos},
-    {x:g.bx+g.w*cos-ht*sin,y:g.by+g.w*sin-ht*cos},
-    {x:g.bx+hb*sin,y:g.by+hb*cos},
-    {x:g.bx+g.w*cos+hb*sin,y:g.by+g.w*sin+hb*cos}
-  ];
-  return{minX:Math.min(...pts.map(p=>p.x)),maxX:Math.max(...pts.map(p=>p.x)),
-         minY:Math.min(...pts.map(p=>p.y)),maxY:Math.max(...pts.map(p=>p.y))};
-}
-
-// ── OVERLAYS ──
-function pe_positionOverlays(){
-  const ov=document.getElementById('pe-ov');
-  ov.innerHTML='';
-  for(const g of PE.groups){
-    if(g.deleted)continue;
-    const div=document.createElement('div');
-    div.className='pe-tb'+(g.id===PE.selId?' sel':'');
-    div.id='pe-tb'+g.id;
-    div.style.left=g.bx+'px';
-    div.style.top=(g.by-g.h*PE_TEXT_TOP)+'px';
-    div.style.width=g.w+'px';
-    div.style.height=(g.h*(PE_TEXT_TOP+PE_TEXT_BOT))+'px';
-    div.style.transformOrigin='0 100%';
-    div.style.transform=`rotate(${g.angleDeg}deg)`;
-    const preview=g.str.length>50?g.str.slice(0,50)+'…':g.str;
-    div.title=`"${preview}" | ${g.fontSize.toFixed(1)}pt`;
-    if(PE.tool==='sel'){
-      div.addEventListener('click',e=>{
-        e.preventDefault();e.stopPropagation();
-        if(PE.drag.moved)return;
-        pe_selectGroup(g.id);
-      });
-      div.addEventListener('mousedown',e=>{
-        if(e.button!==0)return;
-        e.preventDefault();e.stopPropagation();
-        pe_startDrag(e.clientX,e.clientY,g);
-      });
-      div.addEventListener('touchstart',e=>{
-        e.preventDefault();e.stopPropagation();
-        PE.drag.moved=false;
-        const t=e.touches[0];
-        pe_startDrag(t.clientX,t.clientY,g);
-      },{passive:false});
-      div.addEventListener('touchend',e=>{
-        e.preventDefault();e.stopPropagation();
-        if(!PE.drag.moved)pe_selectGroup(g.id);
-      },{passive:false});
-    }
-    ov.appendChild(div);
-  }
-}
-
-// ── DRAG ──
-function pe_startDrag(cx,cy,g){
-  PE.drag.on=true;PE.drag.moved=false;
-  PE.drag.gid=g.id;PE.drag.startX=cx;PE.drag.startY=cy;
-  PE.drag.origBx=g.bx;PE.drag.origBy=g.by;
-  const el=document.getElementById('pe-tb'+g.id);
-  if(el)el.classList.add('dragging');
-}
-
-document.addEventListener('mousemove',e=>{
-  if(!PE.drag.on)return;
-  pe_moveDrag(e.clientX,e.clientY);
-});
-document.addEventListener('touchmove',e=>{
-  if(!PE.drag.on)return;
-  const t=e.touches[0];
-  pe_moveDrag(t.clientX,t.clientY);
-},{passive:true});
-document.addEventListener('mouseup',()=>{if(PE.drag.on)pe_endDrag();});
-document.addEventListener('touchend',()=>{if(PE.drag.on)pe_endDrag();});
-
-function pe_moveDrag(cx,cy){
-  const dx=(cx-PE.drag.startX)/PE.zoom;
-  const dy=(cy-PE.drag.startY)/PE.zoom;
-  if(Math.abs(dx)>2||Math.abs(dy)>2)PE.drag.moved=true;
-  if(!PE.drag.moved)return;
-  const g=PE.groups.find(x=>x.id===PE.drag.gid);
-  if(!g)return;
-  g.bx=PE.drag.origBx+dx; g.by=PE.drag.origBy+dy; g.edited=true;
-  const el=document.getElementById('pe-tb'+g.id);
-  if(el){el.style.left=g.bx+'px';el.style.top=(g.by-g.h*PE_TEXT_TOP)+'px';}
-  if(!PE.drag._raf){
-    PE.drag._raf=requestAnimationFrame(()=>{PE.drag._raf=null;pe_rebuildDisplay();});
-  }
-}
-
-function pe_endDrag(){
-  const g=PE.groups.find(x=>x.id===PE.drag.gid);
-  if(g){const el=document.getElementById('pe-tb'+g.id);if(el)el.classList.remove('dragging');}
-  if(PE.drag.moved&&g){
-    g.edited=true;pe_rebuildDisplay();pe_positionOverlays();
-    if(PE.selId===g.id){
-      const bxe=document.getElementById('pe-sb-bx');
-      const bye=document.getElementById('pe-sb-by');
-      if(bxe)bxe.value=Math.round(g.bx);
-      if(bye)bye.value=Math.round(g.by);
-    }
-    clearTimeout(PE.liveT);PE.liveT=setTimeout(pe_pushHist,400);
-  }
-  PE.drag.on=false;
-}
-
-// ── ADD TEXT ──
-(function(){
-  const cwEl=document.getElementById('pe-cw');
-  if(!cwEl)return;
-  cwEl.addEventListener('click',e=>{
-    if(PE.tool!=='addtxt')return;
-    const cc=document.getElementById('pe-cc');
-    const r=cc.getBoundingClientRect();
-    const bx=(e.clientX-r.left)/PE.zoom;
-    const by=(e.clientY-r.top)/PE.zoom;
-    pe_pushHist();
-    const id=PE.addTextGid++;
-    const g={
-      id,members:[],str:'Novo texto',
-      bx,by,w:200,h:14*PE_SCALE,
-      angle:0,angleDeg:0,
-      fontSize:12,fontName:'Arial',bold:false,italic:false,color:'#000000',
-      deleted:false,edited:true,added:true,
-      newStr:'Novo texto',newColor:'#000000',newFont:'Arial',newFontSize:12,
-      newBold:false,newItalic:false,
-      orig:{bx,by,w:200,h:14*PE_SCALE,angle:0}
-    };
-    PE.groups.push(g);
-    pe_rebuildDisplay();pe_positionOverlays();
-    pe_setTool('sel');pe_selectGroup(id);
-    pe_toast('Texto adicionado — clique para editar');
-  });
-})();
-
-// ── SELECT / SIDEBAR ──
-function pe_selectGroup(id){
-  if(PE.tool!=='sel')return;
-  PE.selId=id;
-  document.querySelectorAll('.pe-tb').forEach(d=>d.classList.remove('sel'));
-  const el=document.getElementById('pe-tb'+id);
-  if(el)el.classList.add('sel');
-  pe_openSB(id);
-}
-
-function pe_openSB(id){
-  const g=PE.groups.find(x=>x.id===id);
-  if(!g)return;
-  document.getElementById('pe-sidebar').classList.add('open');
-  const str=(g.newStr!==null?g.newStr:g.str);
-  const color=g.newColor||g.color;
-  const font=g.newFont||g.fontName;
-  const fsize=g.newFontSize!==null?g.newFontSize:g.fontSize;
-  const bold=g.newBold!==null?g.newBold:g.bold;
-  const ital=g.newItalic!==null?g.newItalic:g.italic;
-  const style=[(bold?'Negrito':'Normal'),(ital?'Itálico':'')].filter(Boolean).join(', ')||'Normal';
-  const addedNote=g.added?'<span class="pe-badge" style="color:#4cd98a;border-color:#4cd98a40;background:#4cd98a10">✦ Adicionado</span>':'';
-  function esc2(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-  document.getElementById('pe-sb-body').innerHTML=`
-    <div class="pe-sec">
-      <h4>Detectado</h4>
-      <div style="display:flex;gap:4px;flex-wrap:wrap">
-        ${addedNote}
-        <span class="pe-badge">Fonte <span>${esc2(font.split(',')[0])}</span></span>
-        <span class="pe-badge">Tam <span>${fsize.toFixed(1)}pt</span></span>
-        <span class="pe-badge">Cor <span>${color}</span></span>
-      </div>
-    </div>
-    <div class="pe-sec">
-      <h4>Texto</h4>
-      <div class="pe-row"><label>Frase completa</label>
-        <textarea id="pe-sb-str" rows="3" oninput="pe_live()">${esc2(str)}</textarea>
-      </div>
-    </div>
-    <div class="pe-sec">
-      <h4>Aparência</h4>
-      <div class="pe-row"><label>Cor do texto</label>
-        <div class="pe-crow">
-          <input type="color" id="pe-sb-col" value="${color}" oninput="pe_syncCol('p')">
-          <input type="text" id="pe-sb-hex" value="${color}" maxlength="7" placeholder="#000000" oninput="pe_syncCol('h')">
-        </div>
-      </div>
-      <div class="pe-row"><label>Fonte</label>
-        <select id="pe-sb-font" onchange="pe_live()">
-          ${['Arial','Helvetica','Times New Roman','Courier New','Georgia','Verdana'].map(f=>`<option value="${f}" ${font===f?'selected':''}>${f}</option>`).join('')}
-        </select>
-      </div>
-      <div class="pe-g2">
-        <div class="pe-row"><label>Tamanho (pt)</label>
-          <input type="number" id="pe-sb-size" value="${fsize.toFixed(1)}" min="1" max="500" step="0.5" oninput="pe_live()">
-        </div>
-        <div class="pe-row"><label>Estilo</label>
-          <select id="pe-sb-style" onchange="pe_live()">
-            <option value="00" ${!bold&&!ital?'selected':''}>Normal</option>
-            <option value="10" ${bold&&!ital?'selected':''}>Negrito</option>
-            <option value="01" ${!bold&&ital?'selected':''}>Itálico</option>
-            <option value="11" ${bold&&ital?'selected':''}>Neg+Ital</option>
-          </select>
-        </div>
-      </div>
-    </div>
-    <div class="pe-sec">
-      <h4>Mover</h4>
-      <div class="pe-arrows">
-        <div></div><button class="pe-arw" onclick="pe_nudge(0,-1)">↑</button><div></div>
-        <button class="pe-arw" onclick="pe_nudge(-1,0)">←</button>
-        <div class="pe-arc">•</div>
-        <button class="pe-arw" onclick="pe_nudge(1,0)">→</button>
-        <div></div><button class="pe-arw" onclick="pe_nudge(0,1)">↓</button><div></div>
-      </div>
-      <div class="pe-steprow">
-        <label>Passo:</label>
-        <select onchange="PE.nudgeStep=parseInt(this.value)">
-          <option value="1">1px</option><option value="5" selected>5px</option>
-          <option value="10">10px</option><option value="20">20px</option>
-        </select>
-      </div>
-    </div>
-    <div class="pe-sec">
-      <h4>Posição</h4>
-      <div class="pe-g2">
-        <div class="pe-row"><label>X</label><input type="number" id="pe-sb-bx" value="${Math.round(g.bx)}" step="1" oninput="pe_live()"></div>
-        <div class="pe-row"><label>Y</label><input type="number" id="pe-sb-by" value="${Math.round(g.by)}" step="1" oninput="pe_live()"></div>
-        <div class="pe-row"><label>Rotação (°)</label><input type="number" id="pe-sb-rot" value="${g.angleDeg.toFixed(1)}" step="0.5" oninput="pe_live()"></div>
-        <div class="pe-row"><label>Largura (px)</label><input type="number" id="pe-sb-w" value="${Math.round(g.w)}" step="1" oninput="pe_live()"></div>
-      </div>
-    </div>
-    <div class="pe-sec" style="display:flex;flex-direction:column;gap:6px">
-      <h4>Ações</h4>
-      ${g.added?'':`<button class="pe-abtn pe-rst" onclick="pe_resetG()">↺ Restaurar original</button>`}
-      <button class="pe-abtn pe-del" onclick="pe_deleteG()">🗑 Apagar frase</button>
-    </div>
-  `;
-}
-
-function pe_syncCol(src){
-  if(src==='p'){const v=document.getElementById('pe-sb-col').value;document.getElementById('pe-sb-hex').value=v;}
-  else{const v=document.getElementById('pe-sb-hex').value;if(/^#[0-9a-f]{6}$/i.test(v))document.getElementById('pe-sb-col').value=v;}
-  pe_live();
-}
-
-function pe_closeSB(){
-  const sb=document.getElementById('pe-sidebar');
-  if(sb)sb.classList.remove('open');
-  PE.selId=null;
-  document.querySelectorAll('.pe-tb').forEach(d=>d.classList.remove('sel'));
-}
-
-// ── LIVE EDIT ──
-function pe_live(){
-  if(PE.selId===null)return;
-  const g=PE.groups.find(x=>x.id===PE.selId);
-  if(!g)return;
-  const str=document.getElementById('pe-sb-str')?.value;
-  const hex=document.getElementById('pe-sb-hex')?.value;
-  const col=document.getElementById('pe-sb-col')?.value;
-  const font=document.getElementById('pe-sb-font')?.value;
-  const size=parseFloat(document.getElementById('pe-sb-size')?.value);
-  const style=document.getElementById('pe-sb-style')?.value||'00';
-  const nbx=parseFloat(document.getElementById('pe-sb-bx')?.value);
-  const nby=parseFloat(document.getElementById('pe-sb-by')?.value);
-  const nrot=parseFloat(document.getElementById('pe-sb-rot')?.value)*Math.PI/180;
-  const nw=parseFloat(document.getElementById('pe-sb-w')?.value);
-  if(str!==undefined)g.newStr=(str!==g.str||g.added)?str:null;
-  const finalCol=(/^#[0-9a-f]{6}$/i.test(hex))?hex:col;
-  if(finalCol)g.newColor=finalCol;
-  if(font)g.newFont=font;
-  if(!isNaN(size))g.newFontSize=size;
-  g.newBold=style[0]==='1'; g.newItalic=style[1]==='1'; g.edited=true;
-  if(!isNaN(nbx)&&!isNaN(nby)&&!isNaN(nrot)&&!isNaN(nw)){
-    const pc=Math.abs(nbx-g.bx)>0.5||Math.abs(nby-g.by)>0.5||Math.abs(nrot-g.angle)>0.01||Math.abs(nw-g.w)>0.5;
-    if(pc){g.bx=nbx;g.by=nby;g.angle=nrot;g.angleDeg=nrot*180/Math.PI;g.w=nw;}
-  }
-  pe_rebuildDisplay();pe_positionOverlays();
-  clearTimeout(PE.liveT);PE.liveT=setTimeout(()=>{pe_pushHist();pe_buildPageStrip();},700);
-}
-
-// ── NUDGE ──
-function pe_nudge(dx,dy){
-  if(PE.selId===null)return;
-  const g=PE.groups.find(x=>x.id===PE.selId);
-  if(!g)return;
-  pe_pushHist();
-  g.bx+=dx*PE.nudgeStep; g.by+=dy*PE.nudgeStep; g.edited=true;
-  pe_rebuildDisplay();pe_positionOverlays();pe_selectGroup(PE.selId);
-  const bxe=document.getElementById('pe-sb-bx'),bye=document.getElementById('pe-sb-by');
-  if(bxe)bxe.value=Math.round(g.bx);if(bye)bye.value=Math.round(g.by);
-}
-
-// ── RESET / DELETE ──
-function pe_resetG(){
-  if(PE.selId===null)return;
-  const g=PE.groups.find(x=>x.id===PE.selId);
-  if(!g||g.added)return;
-  pe_pushHist();
-  g.newStr=null;g.newColor=null;g.newFont=null;g.newFontSize=null;
-  g.newBold=null;g.newItalic=null;g.edited=false;
-  if(g.members.length){
-    const m=g.members[0];
-    g.bx=m.orig.bx;g.by=m.orig.by;g.angle=m.orig.angle;g.angleDeg=m.orig.angle*180/Math.PI;
-    let minX=m.orig.bx,maxX=m.orig.bx+m.orig.w;
-    g.members.forEach(mm=>{minX=Math.min(minX,mm.orig.bx);maxX=Math.max(maxX,mm.orig.bx+mm.orig.w)});
-    g.w=maxX-minX;
-  }
-  pe_rebuildDisplay();pe_positionOverlays();pe_selectGroup(PE.selId);pe_toast('Restaurado');
-}
-
-function pe_deleteG(){
-  if(PE.selId===null)return;
-  const g=PE.groups.find(x=>x.id===PE.selId);
-  if(!g)return;
-  pe_pushHist();g.deleted=true;
-  pe_closeSB();pe_rebuildDisplay();pe_positionOverlays();pe_buildPageStrip();pe_toast('Frase apagada — Ctrl+Z');
-}
-
-// ── ERASE AREA ──
-(function(){
-  const cwEl=document.getElementById('pe-cw');
-  const selR=document.getElementById('pe-selrect');
-  if(!cwEl||!selR)return;
-  function updSelRect(){
-    const x=Math.min(PE.era.sx,PE.era.ex),y=Math.min(PE.era.sy,PE.era.ey);
-    selR.style.left=x+'px';selR.style.top=y+'px';
-    selR.style.width=Math.abs(PE.era.ex-PE.era.sx)+'px';
-    selR.style.height=Math.abs(PE.era.ey-PE.era.sy)+'px';
-  }
-  function applyErase(){
-    const cc=document.getElementById('pe-cc');
-    const r=cc.getBoundingClientRect();
-    const x1=(Math.min(PE.era.sx,PE.era.ex)-r.left)/PE.zoom;
-    const y1=(Math.min(PE.era.sy,PE.era.ey)-r.top)/PE.zoom;
-    const x2=(Math.max(PE.era.sx,PE.era.ex)-r.left)/PE.zoom;
-    const y2=(Math.max(PE.era.sy,PE.era.ey)-r.top)/PE.zoom;
-    if(x2-x1<4&&y2-y1<4)return;
-    pe_pushHist();
-    let hitCount=0;
-    for(const g of PE.groups){
-      if(g.deleted)continue;
-      const aabb=pe_groupAABB(g);
-      if(aabb.maxX>=x1&&aabb.minX<=x2&&aabb.maxY>=y1&&aabb.minY<=y2){g.deleted=true;hitCount++;}
-    }
-    const PAD=4;
-    PE.eraseRegions.push({
-      x1:Math.max(0,Math.floor(x1-PAD)),y1:Math.max(0,Math.floor(y1-PAD)),
-      x2:Math.min(PE.canvasBg.width,Math.ceil(x2+PAD)),y2:Math.min(PE.canvasBg.height,Math.ceil(y2+PAD))
-    });
-    pe_rebuildDisplay();pe_positionOverlays();
-    pe_toast(hitCount>0?`${hitCount} frase${hitCount>1?'s':''} apagada${hitCount>1?'s':''} — Ctrl+Z`:'Área apagada — Ctrl+Z');
-  }
-  cwEl.addEventListener('mousedown',e=>{
-    if(PE.tool!=='era')return;e.preventDefault();
-    PE.era.on=true;PE.era.sx=e.clientX;PE.era.sy=e.clientY;PE.era.ex=e.clientX;PE.era.ey=e.clientY;
-    updSelRect();selR.style.display='block';
-  });
-  document.addEventListener('mousemove',e=>{if(!PE.era.on)return;e.preventDefault();PE.era.ex=e.clientX;PE.era.ey=e.clientY;updSelRect();});
-  document.addEventListener('mouseup',()=>{if(!PE.era.on)return;PE.era.on=false;selR.style.display='none';if(PE.tool==='era')applyErase();});
-  cwEl.addEventListener('touchstart',e=>{
-    if(PE.tool!=='era')return;e.preventDefault();
-    const t=e.touches[0];PE.era.on=true;PE.era.sx=t.clientX;PE.era.sy=t.clientY;PE.era.ex=t.clientX;PE.era.ey=t.clientY;
-    updSelRect();selR.style.display='block';
-  },{passive:false});
-  document.addEventListener('touchmove',e=>{if(!PE.era.on)return;e.preventDefault();const t=e.touches[0];PE.era.ex=t.clientX;PE.era.ey=t.clientY;updSelRect();},{passive:false});
-  document.addEventListener('touchend',()=>{if(!PE.era.on)return;PE.era.on=false;selR.style.display='none';if(PE.tool==='era')applyErase();});
-})();
-
-// ── UNDO ──
-function pe_pushHist(){
-  PE.histStack.push({
-    groups:PE.groups.map(g=>JSON.parse(JSON.stringify(g))),
-    regions:[...PE.eraseRegions.map(r=>({...r}))]
-  });
-  if(PE.histStack.length>40)PE.histStack.shift();
-}
-function pe_undoLast(){
-  if(!PE.histStack.length){pe_toast('Nada para desfazer');return;}
-  const snap=PE.histStack.pop();
-  PE.groups=snap.groups;PE.eraseRegions=snap.regions;
-  pe_rebuildDisplay();pe_positionOverlays();
-  if(PE.selId!==null){
-    const g=PE.groups.find(x=>x.id===PE.selId);
-    if(!g||g.deleted)pe_closeSB();else pe_openSB(PE.selId);
-  }
-  pe_toast('Desfeito');
-}
-
-// ── PAGE NAV ──
-async function pe_gotoPage(d){
-  const np=PE.curPage+d;
-  if(np<1||np>PE.totalPages)return;
-  pe_saveCurrentPageState();
-  PE.curPage=np;
-  pe_updatePgCtrl();
-  pe_closeSB();
-  PE.histStack=[];
-  await pe_renderPage(PE.curPage);
-  pe_applyZoom();
-}
-
-function pe_updatePgCtrl(){
-  const prev=document.getElementById('pe-btn-prev');
-  const next=document.getElementById('pe-btn-next');
-  const lbl=document.getElementById('pe-plbl');
-  if(prev)prev.disabled=PE.curPage<=1;
-  if(next)next.disabled=PE.curPage>=PE.totalPages;
-  if(lbl){
-    const dirty=PE.pageStore[PE.curPage]||PE.groups.some(g=>g.deleted||g.edited||g.added)||PE.eraseRegions.length>0;
-    lbl.innerHTML=PE.curPage+' / '+PE.totalPages+(dirty?'<span class="pe-pg-dirty"></span>':'');
-  }
-  pe_buildPageStrip();
-}
-
-function pe_buildPageStrip(){
-  const strip=document.getElementById('pe-page-strip');
-  if(!strip)return;
-  // Mostrar strip somente se tiver mais de 1 página
-  if(PE.totalPages<=1){strip.classList.remove('vis');return;}
-  strip.classList.add('vis');
-  // Remover tabs antigas (mantém o label)
-  const label=strip.querySelector('.pe-pg-strip-label');
-  strip.innerHTML='';
-  if(label)strip.appendChild(label);
-  for(let p=1;p<=PE.totalPages;p++){
-    const tab=document.createElement('button');
-    tab.className='pe-pg-tab'+(p===PE.curPage?' active':'');
-    // marca como dirty se já tem edições salvas nessa página
-    const hasDirty=!!PE.pageStore[p]||(p===PE.curPage&&(PE.groups.some(g=>g.deleted||g.edited||g.added)||PE.eraseRegions.length>0));
-    if(hasDirty)tab.classList.add('dirty');
-    tab.setAttribute('role','tab');
-    tab.setAttribute('aria-selected', p===PE.curPage ? 'true' : 'false');
-    tab.setAttribute('title','Ir para página '+p);
-    const dot=document.createElement('span');
-    dot.className='pe-pg-dirty-dot';
-    tab.appendChild(dot);
-    tab.appendChild(document.createTextNode('Pág '+p));
-    (function(pg){
-      tab.addEventListener('click',async()=>{
-        if(pg===PE.curPage)return;
-        pe_saveCurrentPageState();
-        PE.curPage=pg;
-        pe_updatePgCtrl();
-        pe_closeSB();
-        PE.histStack=[];
-        await pe_renderPage(PE.curPage);
-        pe_applyZoom();
-      });
-    })(p);
-    strip.appendChild(tab);
-  }
-}
-
-// ── EXPORT OFFSCREEN (para pe_saveAndReturn) ──
-async function pe_renderPageOffscreen(p,cb){
-  const page=await PE.pdfJs.getPage(p);
-  const vp=page.getViewport({scale:PE_SCALE});
-  const c1=document.createElement('canvas');
-  c1.width=vp.width;c1.height=vp.height;
-  await page.render({canvasContext:c1.getContext('2d'),viewport:vp}).promise;
-  const cbg=document.createElement('canvas');
-  cbg.width=vp.width;cbg.height=vp.height;
-  await page.render({canvasContext:pe_noTextCtx(cbg.getContext('2d')),viewport:vp}).promise;
-  const off=document.createElement('canvas');
-  off.width=vp.width;off.height=vp.height;
-  const ctx=off.getContext('2d');
-  ctx.drawImage(c1,0,0);
-  const state=PE.pageStore[p];
-  const pageGroups=state?state.groups:[];
-  const pageRegions=state?state.regions:[];
-  for(const r of pageRegions){
-    const w=r.x2-r.x1,h=r.y2-r.y1;
-    if(w>0&&h>0)ctx.drawImage(cbg,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
-  }
-  for(const g of pageGroups){
-    if(g.deleted){
-      if(!g.added)g.members.forEach(m=>{
-        const mg=4,top=m.orig.h*PE_TEXT_TOP+mg,bot=m.orig.h*PE_TEXT_BOT+mg;
-        ctx.save();ctx.translate(m.orig.bx,m.orig.by);ctx.rotate(m.orig.angle);
-        ctx.beginPath();ctx.rect(-mg,-top,m.orig.w+mg*2,top+bot);ctx.clip();
-        ctx.rotate(-m.orig.angle);ctx.translate(-m.orig.bx,-m.orig.by);ctx.drawImage(cbg,0,0);ctx.restore();
-      });
-      const aabb=pe_groupAABB(g),PAD=2;
-      const x1=Math.max(0,Math.floor(aabb.minX-PAD)),y1=Math.max(0,Math.floor(aabb.minY-PAD));
-      const x2=Math.min(cbg.width,Math.ceil(aabb.maxX+PAD)),y2=Math.min(cbg.height,Math.ceil(aabb.maxY+PAD));
-      if(x2>x1&&y2>y1)ctx.drawImage(cbg,x1,y1,x2-x1,y2-y1,x1,y1,x2-x1,y2-y1);
-    } else if(g.edited||g.added){
-      if(!g.added)g.members.forEach(m=>{
-        const mg=4,top=m.orig.h*PE_TEXT_TOP+mg,bot=m.orig.h*PE_TEXT_BOT+mg;
-        ctx.save();ctx.translate(m.orig.bx,m.orig.by);ctx.rotate(m.orig.angle);
-        ctx.beginPath();ctx.rect(-mg,-top,m.orig.w+mg*2,top+bot);ctx.clip();
-        ctx.rotate(-m.orig.angle);ctx.translate(-m.orig.bx,-m.orig.by);ctx.drawImage(cbg,0,0);ctx.restore();
-      });
-      const str=(g.newStr!==null?g.newStr:g.str);
-      const color=g.newColor||g.color;
-      const fsize=(g.newFontSize!==null?g.newFontSize:g.fontSize)*PE_SCALE;
-      const fname=g.newFont||g.fontName;
-      const bold=(g.newBold!==null?g.newBold:g.bold)?'bold ':'';
-      const ital=(g.newItalic!==null?g.newItalic:g.italic)?'italic ':'';
-      ctx.save();ctx.translate(g.bx,g.by);ctx.rotate(g.angle);
-      ctx.font=`${ital}${bold}${fsize}px "${fname}",Arial,sans-serif`;
-      ctx.fillStyle=color;ctx.textBaseline='alphabetic';
-      ctx.fillText(str,0,0);ctx.restore();
-    }
-  }
-  await cb(off);
-}
-
-function pe_canvasToPng(canvas){
-  return new Promise((resolve,reject)=>{
-    canvas.toBlob(blob=>{
-      if(!blob){reject(new Error('Canvas toBlob failed'));return;}
-      blob.arrayBuffer().then(ab=>resolve(new Uint8Array(ab))).catch(reject);
-    },'image/png',1.0);
-  });
-}
-
-// ── TOAST ──
-let pe_toastT=null;
-function pe_toast(m){
-  const el=document.getElementById('pe-toast');
-  if(!el)return;
-  el.textContent=m;el.classList.add('show');
-  clearTimeout(pe_toastT);pe_toastT=setTimeout(()=>el.classList.remove('show'),2800);
-}
-
-// ── KEYBOARD no editor ──
-document.addEventListener('keydown',e=>{
-  const inPE = document.getElementById('s-pdf-editor')&&document.getElementById('s-pdf-editor').classList.contains('active');
-  if(!inPE)return;
-  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();pe_undoLast();return;}
-  if((e.ctrlKey||e.metaKey)&&(e.key==='='||e.key==='+')){e.preventDefault();pe_zStep(0.15);return;}
-  if((e.ctrlKey||e.metaKey)&&e.key==='-'){e.preventDefault();pe_zStep(-0.15);return;}
-  if((e.ctrlKey||e.metaKey)&&e.key==='0'){e.preventDefault();pe_zFit();return;}
-  if(e.key==='Escape'){
-    if(PE.tool==='era'||PE.tool==='addtxt')pe_setTool('sel');
-    else pe_closeSB();
-    return;
-  }
-  const ae=document.activeElement.tagName;
-  if(ae!=='INPUT'&&ae!=='TEXTAREA'&&ae!=='SELECT'&&!e.ctrlKey){
-    if(e.key==='e'||e.key==='E'){pe_setTool(PE.tool==='era'?'sel':'era');return;}
-    if(e.key==='s'||e.key==='S'){pe_setTool('sel');return;}
-    if(e.key==='t'||e.key==='T'){pe_setTool(PE.tool==='addtxt'?'sel':'addtxt');return;}
-    if(e.key==='Delete'&&PE.selId!==null)pe_deleteG();
-  }
-});
-
-// ── RESIZE no editor ──
-window.addEventListener('resize',()=>{
-  const inPE=document.getElementById('s-pdf-editor')&&document.getElementById('s-pdf-editor').classList.contains('active');
-  if(inPE)pe_applyZoom();
-});
-
-// ── Observer para habilitar botão do editor quando A.pdf estiver disponível ──
-// Polling leve: verifica se A.pdf foi carregado a cada 500ms
-(function(){
-  let _peInterval = setInterval(()=>{
-    if(typeof A !== 'undefined' && A.pdf){
-      pe_updateEditorBtn();
-      // continua verificando pois A.pdf pode ser trocado (edição retornada)
-    } else {
-      pe_updateEditorBtn();
-    }
-  }, 500);
-  // Limpa após 60s sem uso ativo (re-inicia ao abrir editor)
-})();
-
 </script>
 </body>
 </html>
