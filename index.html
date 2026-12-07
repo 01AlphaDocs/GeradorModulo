@@ -5,171 +5,1121 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PDF Module Builder — Admin v6</title>
 <style>
+/* ═══════════════════════════════════════════════
+   PDF MODULE BUILDER — Green Professional Theme
+   Full visual redesign — zero functional changes
+   ═══════════════════════════════════════════════ */
+
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0d0d0d;--p1:#1a1a1a;--p2:#222;--p3:#2d2d2d;--acc:#c8a84b;--acc2:#a08030;--txt:#e0e0e0;--txt2:#888;--red:#e05050;--grn:#50c878;--blu:#4a9eff;--pur:#a070ff;--ora:#ff9020}
-body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans-serif;height:100vh;overflow:hidden}
+
+:root{
+  /* Base surfaces */
+  --bg:#06100a;
+  --p1:#0c1a10;
+  --p2:#111f16;
+  --p3:#1a2d1f;
+  /* Accent */
+  --acc:#1db954;
+  --acc2:#17a349;
+  --acc-hi:#25e06a;
+  --acc-bg:#1db95414;
+  --acc-bd:#1db95435;
+  /* Text */
+  --txt:#ddeee2;
+  --txt2:#5c8068;
+  --txt3:#2e4d38;
+  /* Semantic */
+  --red:#e05050;
+  --grn:#4ade80;
+  --blu:#4a9eff;
+  --pur:#a070ff;
+  --ora:#ff9020;
+  /* Geometry */
+  --r-sm:6px;
+  --r-md:10px;
+  --r-lg:14px;
+}
+
+/* ── TYPOGRAPHY ── */
+body{
+  background:var(--bg);
+  color:var(--txt);
+  font-family:'Inter','Segoe UI',system-ui,sans-serif;
+  height:100vh;
+  overflow:hidden;
+  font-size:13px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased
+}
+
+/* ── SCROLLBARS ── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--p3);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--acc-bd)}
+*{scrollbar-width:thin;scrollbar-color:var(--p3) transparent}
+
+/* ── SCREENS ── */
 .screen{display:none;height:100vh;overflow:hidden;flex-direction:column}
 .screen.active{display:flex}
-#s-login{align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 60%,#1a1200 0%,#0d0d0d 70%)}
-.login-box{background:var(--p1);border:1px solid #333;border-radius:14px;padding:48px;width:360px;text-align:center;box-shadow:0 24px 64px #0008}
-.login-logo{font-size:11px;color:var(--acc);letter-spacing:4px;text-transform:uppercase;margin-bottom:6px}
-.login-box h1{font-size:22px;margin-bottom:8px}
-.login-box p{color:var(--txt2);font-size:13px;margin-bottom:28px}
-.login-box input{width:100%;padding:13px 16px;background:var(--p2);border:1px solid var(--p3);border-radius:8px;color:var(--txt);font-size:16px;text-align:center;letter-spacing:6px;outline:none;transition:border .2s}
-.login-box input:focus{border-color:var(--acc)}
-.btn-login{margin-top:14px;width:100%;padding:13px;background:var(--acc);color:#000;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;letter-spacing:1px;transition:background .2s}
-.btn-login:hover{background:var(--acc2)}
-.login-err{margin-top:10px;color:var(--red);font-size:12px;min-height:16px}
-#s-home{align-items:center;justify-content:center}
-.home-wrap{max-width:620px;width:100%;padding:32px;text-align:center}
-.home-wrap h1{font-size:30px;color:var(--acc);font-weight:700;margin-bottom:6px}
-.home-wrap>p{color:var(--txt2);margin-bottom:36px;font-size:14px}
-.drop-zone{border:2px dashed #2a2a2a;border-radius:16px;padding:56px 32px;cursor:pointer;transition:all .2s;position:relative;background:var(--p1)}
-.drop-zone:hover,.drop-zone.drag-over{border-color:var(--acc);background:#1a1200}
-.dz-icon{font-size:52px;margin-bottom:14px}
-.drop-zone p{color:var(--txt2);font-size:14px}
+
+/* ══════════════════════════════════
+   LOGIN — split-panel layout
+   ══════════════════════════════════ */
+#s-login{
+  flex-direction:row;
+  align-items:stretch;
+  background:var(--bg)
+}
+
+/* Left brand panel */
+.login-brand{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding:60px 56px;
+  background:linear-gradient(160deg,#0c2018 0%,#061008 60%,#06100a 100%);
+  border-right:1px solid var(--p3);
+  position:relative;
+  overflow:hidden
+}
+.login-brand::before{
+  content:'';
+  position:absolute;
+  width:360px;height:360px;
+  border-radius:50%;
+  background:radial-gradient(circle,#1db95418 0%,transparent 70%);
+  top:-80px;left:-80px;
+  pointer-events:none
+}
+.login-brand::after{
+  content:'';
+  position:absolute;
+  width:240px;height:240px;
+  border-radius:50%;
+  background:radial-gradient(circle,#1db95410 0%,transparent 70%);
+  bottom:60px;right:-60px;
+  pointer-events:none
+}
+.lb-mark{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:52px;position:relative
+}
+.lb-mark-icon{
+  width:36px;height:36px;
+  background:var(--acc);
+  border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex-shrink:0;
+  box-shadow:0 0 20px #1db95430
+}
+.lb-mark-name{
+  font-size:13px;font-weight:600;
+  color:var(--txt);letter-spacing:.3px
+}
+.lb-mark-ver{
+  font-size:10px;color:var(--txt2);
+  margin-top:1px
+}
+.lb-headline{
+  font-size:28px;font-weight:700;
+  color:var(--txt);
+  line-height:1.25;
+  letter-spacing:-.5px;
+  margin-bottom:14px;
+  position:relative
+}
+.lb-headline em{
+  font-style:normal;
+  color:var(--acc)
+}
+.lb-sub{
+  font-size:13px;color:var(--txt2);
+  line-height:1.65;
+  max-width:320px;
+  margin-bottom:40px;
+  position:relative
+}
+.lb-features{
+  display:flex;flex-direction:column;gap:11px;
+  position:relative
+}
+.lb-feat{
+  display:flex;align-items:flex-start;gap:10px;
+  font-size:12px;color:var(--txt2)
+}
+.lb-feat-dot{
+  width:5px;height:5px;
+  background:var(--acc);border-radius:50%;
+  margin-top:5px;flex-shrink:0
+}
+
+/* Right form panel */
+.login-form-wrap{
+  width:380px;
+  display:flex;flex-direction:column;
+  justify-content:center;
+  padding:60px 44px;
+  background:var(--p1);
+  flex-shrink:0
+}
+.login-form-label{
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  color:var(--txt2);
+  margin-bottom:8px
+}
+.login-form-title{
+  font-size:22px;
+  font-weight:700;
+  letter-spacing:-.3px;
+  color:var(--txt);
+  margin-bottom:6px
+}
+.login-form-sub{
+  font-size:12px;color:var(--txt2);
+  margin-bottom:32px
+}
+.login-field-wrap{margin-bottom:12px}
+.login-field-wrap label{
+  display:block;
+  font-size:11px;
+  color:var(--txt2);
+  margin-bottom:6px;
+  font-weight:500
+}
+/* Keep original id/class for JS: input is #pass-in inside .login-box */
+.login-box input{
+  width:100%;
+  padding:13px 16px;
+  background:var(--bg);
+  border:1.5px solid var(--p3);
+  border-radius:var(--r-md);
+  color:var(--txt);
+  font-size:15px;
+  text-align:center;
+  letter-spacing:6px;
+  outline:none;
+  transition:border-color .18s,box-shadow .18s;
+  font-family:inherit
+}
+.login-box input:focus{
+  border-color:var(--acc);
+  box-shadow:0 0 0 3px var(--acc-bg)
+}
+.btn-login{
+  width:100%;
+  padding:14px;
+  background:var(--acc);
+  color:#06100a;
+  border:none;
+  border-radius:var(--r-md);
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+  letter-spacing:.5px;
+  transition:background .18s,transform .12s,box-shadow .18s;
+  font-family:inherit;
+  margin-top:4px
+}
+.btn-login:hover{
+  background:var(--acc-hi);
+  box-shadow:0 4px 20px #1db95435;
+  transform:translateY(-1px)
+}
+.btn-login:active{transform:translateY(0)}
+.login-err{
+  margin-top:10px;
+  color:var(--red);
+  font-size:12px;
+  min-height:16px;
+  text-align:center
+}
+
+/* ── LOGIN-BOX wrapper — keeps #pass-in JS working ── */
+.login-box{width:100%}
+
+/* ── Compat: old logo class (not shown in new layout but kept) ── */
+.login-logo{display:none}
+
+/* ══════════════════════════════════
+   HOME — file-drop screen
+   ══════════════════════════════════ */
+#s-home{
+  align-items:center;
+  justify-content:center;
+  background:radial-gradient(ellipse at 50% 20%,#0c2018 0%,#06100a 55%)
+}
+.home-wrap{
+  max-width:580px;width:100%;
+  padding:32px;
+  display:flex;flex-direction:column;align-items:center
+}
+.home-logo-mark{
+  width:52px;height:52px;
+  background:var(--acc);
+  border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:26px;
+  margin-bottom:20px;
+  box-shadow:0 8px 32px #1db95430
+}
+.home-wrap h1{
+  font-size:26px;font-weight:700;
+  color:var(--txt);
+  letter-spacing:-.5px;
+  margin-bottom:8px;
+  text-align:center
+}
+.home-wrap>p{
+  color:var(--txt2);
+  margin-bottom:28px;
+  font-size:13px;
+  text-align:center;
+  line-height:1.6;
+  max-width:420px
+}
+
+/* Session restore badge — horizontal strip */
+#session-badge{
+  width:100%;
+  margin-bottom:16px;
+  display:none;
+  background:var(--p2) !important;
+  border:1.5px solid var(--acc-bd) !important;
+  border-left:3px solid var(--acc) !important;
+  border-radius:var(--r-md) !important;
+  padding:12px 14px !important;
+  align-items:center !important;
+  gap:10px !important;
+  text-align:left !important;
+  cursor:pointer !important
+}
+#session-badge:hover{background:var(--p3)!important}
+
+/* Drop zone — card style */
+.drop-zone{
+  width:100%;
+  border:1.5px dashed var(--p3);
+  border-radius:var(--r-lg);
+  padding:48px 32px;
+  cursor:pointer;
+  transition:border-color .2s,background .2s;
+  position:relative;
+  background:var(--p1);
+  display:flex;flex-direction:column;align-items:center
+}
+.drop-zone:hover,.drop-zone.drag-over{
+  border-color:var(--acc);
+  background:color-mix(in srgb,var(--acc) 4%,var(--p1))
+}
+.dz-icon{
+  font-size:40px;
+  margin-bottom:14px;
+  opacity:.7
+}
+.drop-zone p{color:var(--txt2);font-size:14px;text-align:center}
 .drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+/* File type pills */
+.dz-types{
+  display:flex;gap:6px;flex-wrap:wrap;justify-content:center;
+  margin-top:14px
+}
+.dz-pill{
+  padding:3px 9px;
+  border-radius:20px;
+  font-size:10px;
+  font-weight:600;
+  background:var(--p3);
+  color:var(--txt2);
+  letter-spacing:.3px
+}
+
+/* ══════════════════════════════════
+   EDITOR — topbar
+   ══════════════════════════════════ */
 #s-editor{flex-direction:column}
-.ed-topbar{height:46px;background:var(--p1);border-bottom:1px solid var(--p3);display:flex;align-items:center;padding:0 10px;gap:6px;flex-shrink:0;z-index:10}
-.ed-fname{font-size:12px;color:var(--txt2);flex:1;padding-left:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.ed-topbar{
+  height:48px;
+  background:var(--p1);
+  border-bottom:1px solid var(--p3);
+  display:flex;
+  align-items:center;
+  padding:0 8px;
+  gap:4px;
+  flex-shrink:0;
+  z-index:10
+}
+
+/* Topbar button groups */
+.tb-group{
+  display:flex;align-items:center;gap:3px
+}
+.tb-div{
+  width:1px;height:20px;
+  background:var(--p3);
+  margin:0 4px;
+  flex-shrink:0
+}
+
+.ed-fname{
+  font-size:12px;color:var(--txt2);
+  flex:1;
+  padding-left:4px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  min-width:0
+}
+
+/* ── BUTTONS ── */
+.btn{
+  padding:6px 12px;
+  border-radius:var(--r-sm);
+  border:none;cursor:pointer;
+  font-size:11px;font-weight:600;
+  transition:all .15s;
+  font-family:inherit;
+  line-height:1
+}
+.btn-acc{
+  background:var(--acc);color:#06100a;
+  box-shadow:0 2px 8px #1db95428
+}
+.btn-acc:hover{background:var(--acc-hi);box-shadow:0 3px 14px #1db95440}
+.btn-sec{
+  background:var(--p2);
+  color:var(--txt2);
+  border:1px solid var(--p3)
+}
+.btn-sec:hover{background:var(--p3);color:var(--txt)}
+.btn-icon{
+  width:30px;height:30px;
+  padding:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px
+}
+.btn-lockx{
+  padding:4px 10px;
+  border-radius:var(--r-sm);
+  border:1px solid var(--p3);
+  background:var(--p2);
+  color:var(--txt2);cursor:pointer;
+  font-size:11px;white-space:nowrap;
+  transition:all .15s;
+  font-family:inherit
+}
+.btn-lockx.locked{
+  background:var(--acc-bg);
+  border-color:var(--acc-bd);
+  color:var(--acc)
+}
+
+/* ══════════════════════════════════
+   EDITOR — layout & toolbar
+   ══════════════════════════════════ */
 .ed-layout{display:flex;flex:1;overflow:hidden}
-.ed-toolbar{width:50px;background:var(--p1);border-right:1px solid var(--p3);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:3px;overflow-y:auto;overflow-x:hidden;flex-shrink:0}
-.tool-btn{width:38px;height:38px;background:transparent;border:1px solid transparent;border-radius:7px;color:var(--txt2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:all .15s;position:relative;flex-shrink:0}
-.tool-btn:hover{background:var(--p3);color:var(--txt)}
-.tool-btn.active{background:#c8a84b18;border-color:var(--acc);color:var(--acc)}
-.tool-btn[title]::after{content:attr(title);position:absolute;left:46px;top:50%;transform:translateY(-50%);background:#111;border:1px solid var(--p3);border-radius:5px;padding:4px 8px;font-size:11px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s;z-index:100}
+
+.ed-toolbar{
+  width:52px;
+  background:var(--p1);
+  border-right:1px solid var(--p3);
+  display:flex;flex-direction:column;align-items:center;
+  padding:6px 0;gap:2px;
+  overflow-y:auto;overflow-x:hidden;flex-shrink:0
+}
+.ed-toolbar.collapsed{width:0;padding:0;overflow:hidden;border:none}
+
+/* Tool group label — thin colored rule between groups */
+.tool-sep{
+  width:32px;height:1px;
+  background:var(--p3);
+  margin:3px 0;flex-shrink:0
+}
+
+.tool-btn{
+  width:40px;height:40px;
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:var(--r-sm);
+  color:var(--txt2);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;
+  transition:all .13s;
+  position:relative;flex-shrink:0
+}
+.tool-btn:hover{
+  background:var(--p3);
+  color:var(--txt);
+  border-color:var(--p3)
+}
+.tool-btn.active{
+  background:var(--acc-bg);
+  border-color:var(--acc-bd);
+  color:var(--acc)
+}
+
+/* Tooltip */
+.tool-btn[title]::after{
+  content:attr(title);
+  position:absolute;left:50px;top:50%;
+  transform:translateY(-50%);
+  background:#050e08;
+  border:1px solid var(--p3);
+  border-radius:var(--r-sm);
+  padding:4px 9px;
+  font-size:11px;white-space:nowrap;
+  pointer-events:none;opacity:0;
+  transition:opacity .15s;z-index:100;
+  font-weight:400;color:var(--txt)
+}
 .tool-btn:hover[title]::after{opacity:1}
-.tool-sep{width:28px;height:1px;background:var(--p3);margin:2px 0;flex-shrink:0}
-/* canvas area */
-.ed-canvas-wrap{flex:1;overflow:auto;background:#111;padding:20px;min-width:0;position:relative;user-select:none}
-/* lock-scroll: only applied during active drag — X locked by default unless btn pressed */
+
+/* State variants */
+.tool-btn.locked-field{background:#e0505018;border-color:var(--red);color:var(--red)}
+.tool-btn.hide-on{background:#ff902018;border-color:var(--ora);color:var(--ora)}
+.tool-btn.grp-on{background:#4ade8018;border-color:var(--grn);color:var(--grn)}
+.tool-btn.fh-on{background:#a070ff18;border-color:var(--pur);color:var(--pur)}
+
+/* ══════════════════════════════════
+   CANVAS AREA
+   ══════════════════════════════════ */
+.ed-canvas-wrap{
+  flex:1;overflow:auto;
+  background:var(--bg);
+  padding:20px;min-width:0;
+  position:relative;user-select:none
+}
 .ed-canvas-wrap.lock-scroll{overflow:hidden!important;touch-action:none!important}
-/* horizontal scroll locked by default; unlocked when user toggles */
 .ed-canvas-wrap{overflow-x:hidden}
 .ed-canvas-wrap.unlock-x{overflow-x:auto}
-/* centralização horizontal: cross-browser — funciona em Chrome, Firefox, Safari, Edge */
-.canvas-scroll-inner{display:flex;justify-content:center;align-items:flex-start;
-  width:100%;min-width:-webkit-fit-content;min-width:fit-content;min-height:100%}
-.canvas-container{position:relative;display:inline-block;flex-shrink:0;
-  box-shadow:0 4px 40px #0009;border-radius:2px;margin:0 auto}
-#pdf-canvas{display:block;border-radius:2px}
-/* overlay: touch-action pan-y by default so vertical scroll still works; set to none only during drag (via JS) */
-#overlay-canvas{position:absolute;top:0;left:0;touch-action:pan-y}
-/* sidebar: collapsible on narrow screens */
-.ed-props{width:220px;background:var(--p1);border-left:1px solid var(--p3);overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:8px;flex-shrink:0;transition:width .2s}
-.ed-props.collapsed{width:0;padding:0;overflow:hidden;border:none}
-.ed-toolbar{width:44px}
-.ed-toolbar.collapsed{width:0;padding:0;overflow:hidden;border:none}
-.prop-sec{background:var(--p2);border-radius:8px;padding:11px}
-.prop-sec h4{font-size:10px;color:var(--txt2);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:9px}
-.prop-row{display:flex;flex-direction:column;gap:3px;margin-bottom:7px}
-.prop-row label{font-size:10px;color:var(--txt2)}
-.prop-row input,.prop-row select{background:var(--p3);border:1px solid #333;border-radius:5px;color:var(--txt);padding:5px 7px;font-size:12px;width:100%;outline:none}
-.prop-row input:focus,.prop-row select:focus{background:#1a1a1a;border-color:var(--acc);box-shadow:0 0 0 2px #c8a84b22}
-.prop-2col{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.tog-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.tog-row span{font-size:11px;color:var(--txt2)}
-.tog{width:34px;height:18px;background:var(--p3);border-radius:9px;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
-.tog.on{background:var(--acc)}
-.tog::after{content:'';position:absolute;width:14px;height:14px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left .2s}
-.tog.on::after{left:18px}
-.btn-del{width:100%;padding:7px;background:#e0505020;border:1px solid #e0505040;color:var(--red);border-radius:5px;cursor:pointer;font-size:11px;transition:all .2s;margin-top:4px}
-.btn-del:hover{background:#e0505040}
-.no-sel{text-align:center;color:var(--txt2);font-size:12px;padding:16px 0;line-height:1.7}
-.fl-item{display:flex;align-items:center;gap:5px;padding:5px 7px;border-radius:5px;cursor:pointer;transition:background .12s;font-size:11px}
-.fl-item:hover{background:var(--p3)}
-.fl-item.sel{background:#c8a84b18;color:var(--acc)}
-.fl-label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fl-del{color:#444;font-size:10px;cursor:pointer;padding:0 2px}
-.fl-del:hover{color:var(--red)}
-.btn{padding:6px 13px;border-radius:6px;border:none;cursor:pointer;font-size:12px;font-weight:600;transition:all .15s}
-.btn-acc{background:var(--acc);color:#000}
-.btn-acc:hover{background:var(--acc2)}
-.btn-sec{background:var(--p2);color:var(--txt);border:1px solid var(--p3)}
-.btn-sec:hover{background:var(--p3)}
-.btn-icon{width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;font-size:13px}
-.modal-bg{position:fixed;inset:0;background:#0009;z-index:200;display:none;align-items:center;justify-content:center}
-.modal-bg.open{display:flex}
-.modal{background:var(--p1);border:1px solid var(--p3);border-radius:12px;width:min(92vw,820px);max-height:88vh;display:flex;flex-direction:column}
-.modal-head{padding:14px 18px;border-bottom:1px solid var(--p3);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-.modal-head h2{font-size:15px}
-.modal-body{flex:1;overflow:auto;padding:18px}
-.modal-foot{padding:11px 18px;border-top:1px solid var(--p3);display:flex;gap:7px;justify-content:flex-end;flex-shrink:0}
-.code-box{background:#000;border-radius:7px;padding:14px;font-family:monospace;font-size:11px;color:#8f8;overflow:auto;max-height:360px;white-space:pre-wrap;word-break:break-all;border:1px solid #111}
-#preview-frame{width:100%;height:520px;border:none;border-radius:8px;background:#f8f8f8}
-.ld-bg{position:fixed;inset:0;background:#0009;z-index:300;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
-.ld-bg.show{display:flex}
-.spinner{width:36px;height:36px;border:3px solid var(--p3);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-#rotate-notice{display:none;position:fixed;inset:0;z-index:1000;background:#0d0d0d;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:32px}
-.rn-phone{display:inline-block;font-size:64px;animation:rn-tilt 2.5s ease-in-out infinite}
-@keyframes rn-tilt{0%,40%,100%{transform:rotate(0deg)}60%,80%{transform:rotate(90deg)}}
-#rotate-notice p{color:var(--txt2);font-size:14px;max-width:280px;line-height:1.6}
-#rotate-notice h2{color:var(--acc);font-size:18px}
-.rn-skip{margin-top:8px;padding:8px 20px;background:var(--p3);border:none;border-radius:6px;color:var(--txt2);cursor:pointer;font-size:12px}
-#fl{scrollbar-width:thin;scrollbar-color:var(--p3) transparent}
-@media(min-width:900px){.ed-props{width:260px}.ed-toolbar:not(.collapsed){width:50px}}
-/* lock-x button */
-.btn-lockx{padding:4px 10px;border-radius:5px;border:1px solid var(--p3);background:var(--p2);color:var(--txt2);cursor:pointer;font-size:11px;white-space:nowrap;transition:all .15s}
-.btn-lockx.locked{background:#c8a84b18;border-color:var(--acc);color:var(--acc)}
-@media(orientation:landscape) and (max-height:600px){
-  .ed-topbar{height:38px}.ed-props{width:220px;padding:6px}.prop-sec{padding:7px}
-  .ed-toolbar{padding:3px 0;gap:2px}.tool-btn{width:32px;height:32px;font-size:12px}
-  .prop-row input,.prop-row select{padding:4px 6px;font-size:11px}#fl{max-height:160px}
+
+/* subtle dot grid on canvas */
+.ed-canvas-wrap::before{
+  content:'';
+  position:absolute;inset:0;
+  background-image:radial-gradient(var(--p3) 1px,transparent 1px);
+  background-size:28px 28px;
+  pointer-events:none;z-index:0
 }
-/* Help modal */
+
+.canvas-scroll-inner{
+  display:flex;justify-content:center;align-items:flex-start;
+  width:100%;min-width:-webkit-fit-content;min-width:fit-content;min-height:100%;
+  position:relative;z-index:1
+}
+.canvas-container{
+  position:relative;display:inline-block;flex-shrink:0;
+  box-shadow:0 8px 48px #00000070,0 2px 8px #00000050;
+  border-radius:3px;margin:0 auto
+}
+#pdf-canvas{display:block;border-radius:3px}
+#overlay-canvas{position:absolute;top:0;left:0;touch-action:pan-y}
+
+/* ══════════════════════════════════
+   PROPS SIDEBAR
+   ══════════════════════════════════ */
+.ed-props{
+  width:240px;
+  background:var(--p1);
+  border-left:1px solid var(--p3);
+  overflow-y:auto;padding:8px;
+  display:flex;flex-direction:column;gap:6px;
+  flex-shrink:0;transition:width .2s
+}
+.ed-props.collapsed{width:0;padding:0;overflow:hidden;border:none}
+
+/* Section card */
+.prop-sec{
+  background:var(--p2);
+  border:1px solid var(--p3);
+  border-radius:var(--r-md);
+  padding:12px
+}
+.prop-sec h4{
+  font-size:9px;
+  font-weight:700;
+  color:var(--txt3);
+  letter-spacing:1.8px;
+  text-transform:uppercase;
+  margin-bottom:10px;
+  padding-bottom:8px;
+  border-bottom:1px solid var(--p3)
+}
+
+/* Form controls */
+.prop-row{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.prop-row label{font-size:10px;color:var(--txt2);font-weight:500}
+.prop-row input,.prop-row select{
+  background:var(--bg);
+  border:1.5px solid var(--p3);
+  border-radius:var(--r-sm);
+  color:var(--txt);
+  padding:6px 8px;
+  font-size:12px;width:100%;
+  outline:none;
+  font-family:inherit;
+  transition:border-color .15s,box-shadow .15s
+}
+.prop-row input:focus,.prop-row select:focus{
+  background:var(--p1);
+  border-color:var(--acc);
+  box-shadow:0 0 0 2px var(--acc-bg)
+}
+.prop-2col{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+
+/* Toggle switch */
+.tog-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.tog-row span{font-size:11px;color:var(--txt2)}
+.tog{
+  width:34px;height:18px;
+  background:var(--p3);
+  border-radius:9px;cursor:pointer;
+  position:relative;transition:background .18s;flex-shrink:0
+}
+.tog.on{background:var(--acc)}
+.tog::after{
+  content:'';position:absolute;
+  width:14px;height:14px;background:#fff;
+  border-radius:50%;top:2px;left:2px;
+  transition:left .18s
+}
+.tog.on::after{left:18px}
+
+/* Field list */
+.fl-item{
+  display:flex;align-items:center;gap:5px;
+  padding:5px 7px;border-radius:var(--r-sm);
+  cursor:pointer;transition:background .12s;font-size:11px
+}
+.fl-item:hover{background:var(--p3)}
+.fl-item.sel{
+  background:var(--acc-bg);
+  color:var(--acc);
+  border-left:2px solid var(--acc);
+  padding-left:5px
+}
+.fl-label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl-del{color:var(--txt3);font-size:10px;cursor:pointer;padding:0 2px}
+.fl-del:hover{color:var(--red)}
+
+/* Empty state */
+.no-sel{
+  text-align:center;color:var(--txt2);
+  font-size:12px;padding:20px 0;line-height:1.8
+}
+
+/* Action buttons */
+.btn-del{
+  width:100%;padding:7px;
+  background:#e0505014;border:1px solid #e0505030;
+  color:var(--red);border-radius:var(--r-sm);
+  cursor:pointer;font-size:11px;
+  transition:all .18s;margin-top:4px;
+  font-family:inherit
+}
+.btn-del:hover{background:#e0505028}
+.btn-dup{
+  width:100%;padding:7px;
+  background:#4a9eff14;border:1px solid #4a9eff30;
+  color:var(--blu);border-radius:var(--r-sm);
+  cursor:pointer;font-size:11px;
+  transition:all .18s;margin-top:4px;
+  font-family:inherit
+}
+.btn-dup:hover{background:#4a9eff28}
+.btn-add-opt{
+  width:100%;padding:6px;
+  background:#4ade8014;border:1px solid #4ade8030;
+  color:var(--grn);border-radius:var(--r-sm);
+  cursor:pointer;font-size:11px;margin-top:4px;
+  transition:all .18s;font-family:inherit
+}
+.btn-add-opt:hover{background:#4ade8028}
+.btn-autofill{
+  width:100%;padding:7px;
+  background:var(--acc-bg);border:1px solid var(--acc-bd);
+  color:var(--acc);border-radius:var(--r-sm);
+  cursor:pointer;font-size:11px;
+  transition:all .18s;margin-bottom:4px;
+  font-family:inherit
+}
+.btn-autofill:hover{background:#1db95424}
+
+/* Nudge buttons */
+.btn-ndg{
+  padding:5px 2px;border-radius:var(--r-sm);
+  border:1px solid var(--p3);background:var(--p2);
+  color:var(--txt2);cursor:pointer;
+  font-size:12px;font-weight:700;
+  transition:all .13s;width:100%;
+  text-align:center;line-height:1;
+  font-family:inherit
+}
+.btn-ndg:hover{background:var(--p3);color:var(--txt)}
+
+/* Generate mode toggle */
+.pv-gen-cfg{
+  background:var(--p2);border-radius:var(--r-md);
+  padding:12px;margin-top:4px;display:none;
+  border:1px solid var(--p3)
+}
+.pv-gen-cfg h4{
+  font-size:9px;font-weight:700;
+  color:var(--txt3);letter-spacing:1.8px;
+  text-transform:uppercase;margin-bottom:10px
+}
+.gen-mode-btn{
+  flex:1;padding:5px 8px;
+  border-radius:var(--r-sm);
+  border:1px solid var(--p3);
+  background:var(--p2);color:var(--txt2);
+  cursor:pointer;font-size:11px;
+  transition:all .13s;font-family:inherit
+}
+.gen-mode-btn.on{
+  background:var(--acc-bg);
+  border-color:var(--acc-bd);
+  color:var(--acc)
+}
+
+/* Select option editor */
+.opt-item{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.opt-item input{
+  flex:1;background:var(--bg);border:1.5px solid var(--p3);
+  border-radius:4px;color:var(--txt);padding:5px 7px;
+  font-size:11px;outline:none;font-family:inherit
+}
+.opt-item input:focus{border-color:var(--acc)}
+.opt-del{background:none;border:none;color:var(--txt3);cursor:pointer;font-size:13px;padding:0 2px;flex-shrink:0}
+.opt-del:hover{color:var(--red)}
+
+/* Template preview */
+.tmpl-preview{
+  background:var(--bg);border:1.5px solid var(--p3);
+  border-radius:var(--r-sm);
+  padding:7px 9px;font-size:11px;
+  line-height:1.6;margin-top:5px;
+  min-height:28px;word-break:break-all
+}
+.tmpl-preview .tmpl-fixed{color:var(--txt3)}
+.tmpl-preview .tmpl-editable{
+  color:var(--acc);
+  border-bottom:1px dashed var(--acc-bd);padding:0 2px
+}
+.tmpl-hint{font-size:9px;color:var(--txt3);margin-top:3px;line-height:1.5}
+
+/* ══════════════════════════════════
+   MODALS
+   ══════════════════════════════════ */
+.modal-bg{
+  position:fixed;inset:0;background:#00000090;
+  z-index:200;display:none;align-items:center;justify-content:center;
+  backdrop-filter:blur(2px)
+}
+.modal-bg.open{display:flex}
+.modal{
+  background:var(--p1);
+  border:1px solid var(--p3);
+  border-top:2px solid var(--acc);
+  border-radius:var(--r-lg);
+  width:min(92vw,820px);max-height:88vh;
+  display:flex;flex-direction:column;
+  box-shadow:0 32px 80px #00000060
+}
+.modal-head{
+  padding:14px 18px;
+  border-bottom:1px solid var(--p3);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0
+}
+.modal-head h2{font-size:15px;font-weight:600;letter-spacing:-.2px}
+.modal-body{flex:1;overflow:auto;padding:18px}
+.modal-foot{
+  padding:11px 18px;
+  border-top:1px solid var(--p3);
+  display:flex;gap:7px;justify-content:flex-end;flex-shrink:0
+}
+
+/* Code block */
+.code-box{
+  background:#030a05;border-radius:var(--r-md);
+  padding:14px;font-family:'JetBrains Mono','Fira Code',monospace;
+  font-size:11px;color:#4ade80;
+  overflow:auto;max-height:360px;
+  white-space:pre-wrap;word-break:break-all;
+  border:1px solid var(--p3)
+}
+
+#preview-frame{width:100%;height:520px;border:none;border-radius:var(--r-md);background:#f8f8f8}
+
+/* ══════════════════════════════════
+   HELP MODAL
+   ══════════════════════════════════ */
 .help-modal{width:min(96vw,900px);max-height:92vh}
-.help-tabs{display:flex;gap:0;border-bottom:1px solid var(--p3);flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+.help-tabs{
+  display:flex;gap:0;
+  border-bottom:1px solid var(--p3);
+  flex-shrink:0;overflow-x:auto;
+  scrollbar-width:none
+}
 .help-tabs::-webkit-scrollbar{display:none}
-.help-tab{padding:9px 16px;background:transparent;border:none;border-bottom:2px solid transparent;color:var(--txt2);cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;transition:all .15s}
+.help-tab{
+  padding:10px 16px;background:transparent;
+  border:none;border-bottom:2px solid transparent;
+  color:var(--txt2);cursor:pointer;
+  font-size:12px;font-weight:600;
+  white-space:nowrap;transition:all .15s;
+  font-family:inherit
+}
 .help-tab.on{color:var(--acc);border-bottom-color:var(--acc)}
 .help-panel{display:none;padding:18px;overflow-y:auto;flex:1}
 .help-panel.on{display:block}
 .hg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:16px}
-.hcard{background:var(--p2);border:1px solid var(--p3);border-radius:9px;padding:12px 14px}
+.hcard{
+  background:var(--p2);
+  border:1px solid var(--p3);
+  border-radius:var(--r-md);padding:12px 14px
+}
 .hcard-top{display:flex;align-items:center;gap:9px;margin-bottom:7px}
-.hcard-icon{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.hcard-icon{
+  width:32px;height:32px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0
+}
 .hcard h3{font-size:12px;font-weight:700;color:var(--txt)}
 .hcard p{font-size:11px;color:var(--txt2);line-height:1.6}
-.hcard code{background:var(--p3);border-radius:3px;padding:1px 4px;font-family:monospace;font-size:10px;color:var(--acc)}
-.hsec{font-size:10px;font-weight:700;color:var(--txt2);letter-spacing:1.5px;text-transform:uppercase;margin:16px 0 8px;border-bottom:1px solid var(--p3);padding-bottom:4px}
+.hcard code{
+  background:var(--acc-bg);border-radius:3px;
+  padding:1px 5px;font-family:monospace;
+  font-size:10px;color:var(--acc)
+}
+.hsec{
+  font-size:9px;font-weight:700;color:var(--txt3);
+  letter-spacing:1.8px;text-transform:uppercase;
+  margin:16px 0 8px;
+  border-bottom:1px solid var(--p3);padding-bottom:4px
+}
 .hkb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.hk{background:var(--p2);border:1px solid var(--p3);border-radius:5px;padding:4px 9px;font-size:11px;display:flex;align-items:center;gap:5px}
-.hk kbd{background:var(--p3);border-radius:3px;padding:2px 5px;font-size:10px;font-family:monospace;color:var(--acc);border:1px solid #444}
-/* Generate button config */
-.pv-gen-cfg{background:var(--p2);border-radius:8px;padding:11px;margin-top:4px;display:none}
-.pv-gen-cfg h4{font-size:10px;color:var(--txt2);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:9px}
-.gen-mode-btn{flex:1;padding:5px 8px;border-radius:5px;border:1px solid var(--p3);background:var(--p2);color:var(--txt2);cursor:pointer;font-size:11px;transition:all .15s}
-.gen-mode-btn.on{background:#c8a84b18;border-color:var(--acc);color:var(--acc)}
-/* Select options editor */
-.opt-item{display:flex;align-items:center;gap:4px;margin-bottom:4px}
-.opt-item input{flex:1;background:var(--p3);border:1px solid #333;border-radius:4px;color:var(--txt);padding:4px 7px;font-size:11px;outline:none}
-.opt-item input:focus{border-color:var(--acc)}
-.opt-del{background:none;border:none;color:#555;cursor:pointer;font-size:13px;padding:0 2px;flex-shrink:0}
-.opt-del:hover{color:var(--red)}
-.btn-add-opt{width:100%;padding:5px;background:#50c87818;border:1px solid #50c87840;color:var(--grn);border-radius:5px;cursor:pointer;font-size:11px;margin-top:4px;transition:all .2s}
-.btn-add-opt:hover{background:#50c87830}
-/* auto-fill button in props */
-.btn-autofill{width:100%;padding:6px;background:#c8a84b18;border:1px solid #c8a84b40;color:var(--acc);border-radius:5px;cursor:pointer;font-size:11px;transition:all .2s;margin-bottom:4px}
-.btn-autofill:hover{background:#c8a84b30}
-/* nudge buttons */
-.btn-ndg{padding:5px 2px;border-radius:5px;border:1px solid var(--p3);background:var(--p2);color:var(--txt2);cursor:pointer;font-size:12px;font-weight:700;transition:all .15s;width:100%;text-align:center;line-height:1}
-.btn-ndg:hover{background:var(--p3);color:var(--txt)}
-/* per-field lock */
-.tool-btn.locked-field{background:#e0505018;border-color:var(--red);color:var(--red)}
-/* hide-fields active */
-.tool-btn.hide-on{background:#ff902018;border-color:var(--ora);color:var(--ora)}
-/* group mode active */
-.tool-btn.grp-on{background:#50c87818;border-color:var(--grn);color:var(--grn)}
-/* form-hidden active */
-.tool-btn.fh-on{background:#a070ff18;border-color:var(--pur);color:var(--pur)}
-.btn-dup{width:100%;padding:7px;background:#4a9eff18;border:1px solid #4a9eff40;color:var(--blu);border-radius:5px;cursor:pointer;font-size:11px;transition:all .2s;margin-top:4px}
-.btn-dup:hover{background:#4a9eff30}
-/* template field props */
-.tmpl-preview{background:#000;border:1px solid var(--p3);border-radius:5px;padding:6px 8px;font-size:11px;line-height:1.6;margin-top:5px;min-height:28px;word-break:break-all}
-.tmpl-preview .tmpl-fixed{color:#666}
-.tmpl-preview .tmpl-editable{color:var(--acc);border-bottom:1px dashed var(--acc);padding:0 2px}
-.tmpl-hint{font-size:9px;color:#555;margin-top:3px;line-height:1.5}
+.hk{
+  background:var(--p2);border:1px solid var(--p3);
+  border-radius:var(--r-sm);padding:4px 9px;
+  font-size:11px;display:flex;align-items:center;gap:5px
+}
+.hk kbd{
+  background:var(--p3);border-radius:3px;
+  padding:2px 5px;font-size:10px;
+  font-family:monospace;color:var(--acc);
+  border:1px solid var(--p3)
+}
+
+/* ══════════════════════════════════
+   LOADING / STATUS
+   ══════════════════════════════════ */
+.ld-bg{
+  position:fixed;inset:0;background:#00000090;
+  z-index:300;display:none;align-items:center;
+  justify-content:center;flex-direction:column;gap:14px;
+  backdrop-filter:blur(2px)
+}
+.ld-bg.show{display:flex}
+.spinner{
+  width:36px;height:36px;
+  border:2.5px solid var(--p3);
+  border-top-color:var(--acc);
+  border-radius:50%;
+  animation:spin .7s linear infinite
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#ed-status{
+  background:var(--acc-bg) !important;
+  border-bottom:1px solid var(--acc-bd) !important;
+  padding:4px 12px;font-size:11px;
+  color:var(--acc) !important;
+  display:none;flex-shrink:0;gap:14px;flex-wrap:wrap
+}
+
+/* ══════════════════════════════════
+   ROTATE NOTICE
+   ══════════════════════════════════ */
+#rotate-notice{
+  display:none;position:fixed;inset:0;z-index:1000;
+  background:var(--bg);flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:16px;text-align:center;padding:32px
+}
+.rn-phone{display:inline-block;font-size:64px;animation:rn-tilt 2.5s ease-in-out infinite}
+@keyframes rn-tilt{0%,40%,100%{transform:rotate(0deg)}60%,80%{transform:rotate(90deg)}}
+#rotate-notice p{color:var(--txt2);font-size:14px;max-width:280px;line-height:1.6}
+#rotate-notice h2{color:var(--acc);font-size:18px}
+.rn-skip{
+  margin-top:8px;padding:8px 20px;
+  background:var(--p3);border:none;
+  border-radius:var(--r-sm);color:var(--txt2);
+  cursor:pointer;font-size:12px;font-family:inherit
+}
+
+/* ══════════════════════════════════
+   PDF TEXT EDIT MODE
+   ══════════════════════════════════ */
+#pdf-txt-ov{
+  position:absolute;top:0;left:0;
+  width:100%;height:100%;
+  pointer-events:none;overflow:visible;z-index:5
+}
+.ptb{
+  position:absolute;cursor:pointer;
+  border:1.5px solid transparent;border-radius:2px;
+  pointer-events:all;min-width:6px;min-height:6px;
+  transition:border-color .1s,background .1s;box-sizing:border-box
+}
+.ptb:hover{border-color:rgba(29,185,84,.55)!important;background:#1db95412!important}
+.ptb.psel{
+  border-color:var(--acc)!important;
+  background:#4a9eff18!important;
+  box-shadow:0 0 0 2px #1db95428
+}
+
+#pdf-era-rect{
+  position:fixed;border:1.5px dashed var(--red);
+  background:#e0505010;pointer-events:none;
+  display:none;z-index:40;border-radius:2px
+}
+#pdf-era-hint,#pdf-add-hint{
+  position:fixed;bottom:16px;left:50%;
+  transform:translateX(-50%);
+  border-radius:var(--r-sm);padding:5px 14px;
+  font-size:11px;z-index:50;pointer-events:none;
+  display:none;white-space:nowrap;
+  backdrop-filter:blur(6px)
+}
+#pdf-era-hint{background:#e0505018;border:1px solid #e0505040;color:var(--red)}
+#pdf-add-hint{background:#4ade8018;border:1px solid #4ade8040;color:var(--grn)}
+#pdf-era-hint.vis,#pdf-add-hint.vis{display:block}
+
+#pdf-toast{
+  position:fixed;bottom:48px;left:50%;
+  transform:translateX(-50%) translateY(6px);
+  background:var(--p1);border:1px solid var(--p3);
+  border-radius:var(--r-sm);padding:6px 14px;
+  font-size:11px;color:var(--txt);z-index:300;
+  opacity:0;transition:opacity .18s,transform .18s;
+  pointer-events:none;white-space:nowrap;
+  box-shadow:0 4px 20px #00000040
+}
+#pdf-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* PDF text props sidebar */
+#pdf-txt-props{display:none;flex-direction:column;gap:8px}
+#pdf-txt-props .prop-sec{
+  background:var(--p2);border:1px solid var(--p3);
+  border-radius:var(--r-md);padding:12px
+}
+#pdf-txt-props h4{
+  font-size:9px;font-weight:700;
+  color:var(--txt3);letter-spacing:1.8px;
+  text-transform:uppercase;margin-bottom:10px;
+  padding-bottom:8px;border-bottom:1px solid var(--p3)
+}
+#pdf-txt-props .prow{display:flex;flex-direction:column;gap:4px;margin-bottom:7px}
+#pdf-txt-props .prow label{font-size:10px;color:var(--txt2);font-weight:500}
+#pdf-txt-props .prow input,
+#pdf-txt-props .prow select,
+#pdf-txt-props .prow textarea{
+  background:var(--bg);border:1.5px solid var(--p3);
+  border-radius:var(--r-sm);color:var(--txt);
+  padding:6px 8px;font-size:12px;width:100%;
+  outline:none;font-family:inherit
+}
+#pdf-txt-props .prow input:focus,
+#pdf-txt-props .prow select:focus,
+#pdf-txt-props .prow textarea:focus{border-color:var(--acc)}
+#pdf-txt-props .pg2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#pdf-txt-props .ptbadge{
+  display:inline-flex;align-items:center;gap:4px;
+  background:var(--p3);border:1px solid var(--p3);
+  border-radius:4px;padding:3px 7px;
+  font-size:10px;color:var(--txt2)
+}
+#pdf-txt-props .ptbadge span{color:var(--acc);font-weight:600}
+#pdf-txt-props .parws{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:4px;max-width:106px;margin:4px auto 0
+}
+#pdf-txt-props .parw{
+  background:var(--p3);border:1px solid var(--p3);
+  color:var(--txt);border-radius:var(--r-sm);cursor:pointer;
+  font-size:14px;padding:6px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .12s;line-height:1
+}
+#pdf-txt-props .parw:hover{
+  background:var(--acc);border-color:var(--acc);color:#06100a
+}
+#pdf-txt-props .parc{
+  background:var(--p2);border:1px solid var(--p3);
+  border-radius:var(--r-sm);padding:5px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;color:var(--txt2)
+}
+#pdf-txt-props .pstep{
+  display:flex;align-items:center;justify-content:center;
+  gap:5px;margin-top:5px
+}
+#pdf-txt-props .pstep label{font-size:10px;color:var(--txt2)}
+#pdf-txt-props .pstep select{
+  background:var(--p3);border:1px solid var(--p3);
+  border-radius:4px;color:var(--txt);
+  padding:3px 5px;font-size:11px;outline:none
+}
+#pdf-txt-props .pdel{
+  width:100%;padding:7px;
+  background:#e0505014;border:1px solid #e0505030;
+  color:var(--red);border-radius:var(--r-sm);
+  cursor:pointer;font-size:11px;margin-top:4px;
+  font-family:inherit
+}
+#pdf-txt-props .pdel:hover{background:#e0505028}
+#pdf-txt-props .prst{
+  width:100%;padding:7px;
+  background:var(--p2);border:1px solid var(--p3);
+  color:var(--txt2);border-radius:var(--r-sm);
+  cursor:pointer;font-size:11px;margin-top:4px;
+  font-family:inherit
+}
+#pdf-txt-props .prst:hover{background:var(--p3)}
+#pdf-txt-props .ptno-sel{
+  text-align:center;color:var(--txt2);
+  font-size:12px;padding:16px 0;line-height:1.7
+}
+
+/* canvas cursor */
+#overlay-canvas.pdftxt-era{cursor:crosshair}
+#overlay-canvas.pdftxt-add{cursor:crosshair}
+
+/* ══════════════════════════════════
+   TOOLBAR — labeled buttons + groups
+   ══════════════════════════════════ */
+
+/* Wider toolbar to fit labels */
+.ed-toolbar:not(.collapsed){width:68px}
+@media(min-width:900px){.ed-toolbar:not(.collapsed){width:68px}}
+
+/* Tool button: icon + label stacked */
+.tool-btn{
+  width:60px;
+  height:auto;
+  min-height:46px;
+  flex-direction:column;
+  gap:3px;
+  padding:7px 4px;
+  border-radius:8px
+}
+.tool-btn .ti{
+  font-size:16px;
+  line-height:1;
+  display:block
+}
+.tool-btn .tl{
+  font-size:8px;
+  line-height:1;
+  color:inherit;
+  opacity:.7;
+  letter-spacing:.3px;
+  display:block;
+  white-space:nowrap
+}
+.tool-btn.active .tl{opacity:1}
+
+/* Group header label */
+.tg-label{
+  font-size:7.5px;
+  font-weight:700;
+  letter-spacing:1.4px;
+  text-transform:uppercase;
+  color:var(--txt3);
+  text-align:center;
+  padding:6px 0 2px;
+  width:100%;
+  user-select:none
+}
+
+/* Export button in toolbar — special */
+.tool-btn.tool-export{
+  color:var(--acc);
+  opacity:.85
+}
+.tool-btn.tool-export:hover{
+  background:var(--acc-bg);
+  border-color:var(--acc-bd);
+  opacity:1
+}
+
+/* Zoom cluster at bottom */
+.tg-zoom{
+  display:flex;flex-direction:column;
+  align-items:center;gap:0;width:100%
+}
+.zoom-pct{
+  font-size:10px;
+  color:var(--txt2);
+  text-align:center;
+  line-height:1;
+  padding:3px 0;
+  user-select:none;
+  width:100%;
+  display:block
+}
+
+/* Tooltip: re-offset for wider toolbar */
+.tool-btn[title]::after{left:72px}
+
+/* Landscape compact: keep labels but shrink */
+@media(orientation:landscape) and (max-height:600px){
+  .ed-toolbar:not(.collapsed){width:58px}
+  .tool-btn{width:50px;min-height:36px;padding:4px 2px;gap:2px}
+  .tool-btn .ti{font-size:13px}
+  .tool-btn .tl{font-size:7px}
+  .tg-label{font-size:7px;padding:4px 0 1px}
+}
+
+/* ══════════════════════════════════
+   RESPONSIVE
+   ══════════════════════════════════ */
+#fl{scrollbar-width:thin;scrollbar-color:var(--p3) transparent}
+
+@media(min-width:900px){
+  .ed-props{width:260px}
+  .ed-toolbar:not(.collapsed){width:52px}
+}
+
+@media(orientation:landscape) and (max-height:600px){
+  .ed-topbar{height:40px}
+  .ed-props{width:200px;padding:5px}
+  .prop-sec{padding:8px}
+  .ed-toolbar{padding:3px 0;gap:1px}
+  .tool-btn{width:34px;height:34px;font-size:12px}
+  .prop-row input,.prop-row select{padding:4px 6px;font-size:11px}
+  #fl{max-height:160px}
+}
+
+/* Mobile login: stack vertically */
+@media(max-width:700px){
+  #s-login{flex-direction:column}
+  .login-brand{flex:none;padding:32px 24px 24px;border-right:none;border-bottom:1px solid var(--p3)}
+  .lb-features{display:none}
+  .lb-sub{margin-bottom:0}
+  .login-form-wrap{width:100%;padding:28px 24px;flex:1}
+}
+
+@media(max-width:480px){
+  .home-wrap{padding:20px}
+  .ed-topbar{padding:0 4px;gap:2px}
+  .btn{padding:5px 8px;font-size:10px}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;700&family=Open+Sans:wght@300;400;700&family=Montserrat:wght@100;300;400;700&family=Lato:wght@100;300;400;700&family=Raleway:wght@100;300;400;700&family=Nunito:wght@200;300;400;700&family=Poppins:wght@100;200;300;400;700&family=Ubuntu:wght@300;400;700&family=Josefin+Sans:wght@100;300;400;700&family=Quicksand:wght@300;400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
@@ -184,104 +1134,282 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
 </div>
 
 <div id="s-login" class="screen active">
-  <div class="login-box">
-    <div class="login-logo">Sistema Administrativo</div>
-    <h1>PDF Builder</h1>
-    <p>Acesso restrito a administradores</p>
-    <input type="password" id="pass-in" placeholder="••••••••" autocomplete="current-password">
-    <button class="btn-login" onclick="tryLogin()">ENTRAR</button>
-    <div class="login-err" id="pass-err"></div>
+  <!-- Left brand panel -->
+  <div class="login-brand">
+    <div class="lb-mark">
+      <div class="lb-mark-icon">📄</div>
+      <div>
+        <div class="lb-mark-name">PDF Module Builder</div>
+        <div class="lb-mark-ver">Admin v6</div>
+      </div>
+    </div>
+    <div class="lb-headline">Gerencie documentos<br>com <em>precisão</em></div>
+    <div class="lb-sub">Editor visual de campos PDF com geração de módulos HTML prontos para formulários.</div>
+    <div class="lb-features">
+      <div class="lb-feat"><div class="lb-feat-dot"></div>Posicionamento de campos por arrastar</div>
+      <div class="lb-feat"><div class="lb-feat-dot"></div>Edição direta de texto no PDF</div>
+      <div class="lb-feat"><div class="lb-feat-dot"></div>Geração de módulo HTML exportável</div>
+      <div class="lb-feat"><div class="lb-feat-dot"></div>Suporte a PDF, JPG, PNG e WebP</div>
+    </div>
+  </div>
+  <!-- Right form panel -->
+  <div class="login-form-wrap">
+    <div class="login-form-label">Acesso restrito</div>
+    <div class="login-form-title">Entrar</div>
+    <div class="login-form-sub">Somente administradores autorizados</div>
+    <div class="login-box">
+      <div class="login-field-wrap">
+        <label>Senha</label>
+        <input type="password" id="pass-in" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="btn-login" onclick="tryLogin()">Entrar</button>
+      <div class="login-err" id="pass-err"></div>
+    </div>
   </div>
 </div>
 
 <div id="s-home" class="screen">
   <div class="home-wrap">
+    <div class="home-logo-mark">📄</div>
     <h1>PDF / Imagem Builder</h1>
-    <p>Carregue um PDF ou imagem (JPG, PNG, WebP…) para criar um módulo gerador de documentos</p>
+    <p>Carregue um PDF ou imagem para criar um módulo gerador de documentos com campos personalizados</p>
     <!-- Session restore badge -->
-    <div id="session-badge" style="display:none;background:#1a1200;border:1px solid #c8a84b40;border-radius:10px;padding:12px 16px;margin-bottom:16px;align-items:center;gap:10px;text-align:left;cursor:pointer" onclick="restoreSession()">
-      <span style="font-size:22px">📂</span>
+    <div id="session-badge" onclick="restoreSession()">
+      <span style="font-size:20px">📂</span>
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:700;color:var(--acc)" class="sb-name">Sessão salva</div>
+        <div style="font-size:13px;font-weight:600;color:var(--acc)" class="sb-name">Sessão salva</div>
         <div style="font-size:11px;color:var(--txt2)" class="sb-time"></div>
       </div>
-      <button class="btn btn-acc" style="flex-shrink:0">Continuar ▶</button>
+      <button class="btn btn-acc" style="flex-shrink:0;font-size:11px">Continuar ▶</button>
       <button class="btn btn-sec" style="flex-shrink:0;font-size:10px;padding:4px 8px" onclick="event.stopPropagation();_sessionClear();_updSessionBadge()" title="Descartar sessão">✕</button>
     </div>
     <div class="drop-zone" id="dz" ondragover="dzOver(event)" ondragleave="dzLeave()" ondrop="dzDrop(event)">
       <input type="file" accept=".pdf,image/*" onchange="loadAnyFile(this.files[0])">
-      <div class="dz-icon">📄</div>
-      <p><strong>Arraste o PDF ou imagem aqui</strong> ou clique para selecionar</p>
-      <p style="font-size:12px;margin-top:6px;color:#555">.pdf · .jpg · .png · .webp · .heic e outros</p>
+      <div class="dz-icon">⬆</div>
+      <p><strong style="color:var(--txt);font-weight:600">Arraste o arquivo aqui</strong> ou clique para selecionar</p>
+      <div class="dz-types">
+        <span class="dz-pill">PDF</span>
+        <span class="dz-pill">JPG</span>
+        <span class="dz-pill">PNG</span>
+        <span class="dz-pill">WebP</span>
+        <span class="dz-pill">HEIC</span>
+      </div>
     </div>
   </div>
 </div>
 
 <div id="s-editor" class="screen">
   <div class="ed-topbar">
-    <button class="btn btn-sec btn-icon" onclick="showScreen('s-home')" title="Voltar ao início">←</button>
-    <button class="btn btn-sec btn-icon" onclick="toggleToolbar()" title="Mostrar/ocultar ferramentas" id="btn-tb">☰</button>
+    <!-- Group 1: Nav -->
+    <div class="tb-group">
+      <button class="btn btn-sec btn-icon" onclick="showScreen('s-home')" title="Voltar ao início">←</button>
+      <button class="btn btn-sec btn-icon" onclick="toggleToolbar()" title="Mostrar/ocultar ferramentas" id="btn-tb">☰</button>
+    </div>
     <span class="ed-fname" id="ed-fname">template.pdf</span>
-    <button class="btn btn-sec btn-icon" onclick="undoA()" title="Desfazer Ctrl+Z">↩</button>
-    <button class="btn btn-sec btn-icon" onclick="redoA()" title="Refazer Ctrl+Y">↪</button>
-    <div style="width:1px;height:20px;background:var(--p3);margin:0 2px"></div>
-    <button class="btn-lockx locked" id="btn-lockx" onclick="toggleLockX()" title="Travar/destravar rolagem horizontal">🔒 X</button>
-    <div style="width:1px;height:20px;background:var(--p3);margin:0 2px"></div>
-    <button class="btn btn-sec" onclick="showTestModal()">👁 Prévia</button>
-    <button class="btn btn-sec" onclick="dlEditedPdf()" title="Baixar PDF com campos aplicados">⬇ PDF</button>
-    <button class="btn btn-sec" id="btn-img2pdf" onclick="showImg2Pdf()" title="Converter imagem para PDF de alta qualidade" style="display:none;background:#50c87820;border-color:#50c87860;color:#50c878">🖼 → PDF</button>
-    <button class="btn btn-sec" onclick="reloadPdfBase()" title="Recarregar PDF base (use se prévia parar de funcionar)" style="font-size:11px">🔄 PDF</button>
-<button class="btn btn-sec" onclick="showCoordsExport()" title="Exportar só as coordenadas dos campos (JSON)">📐</button>
-    <!-- PAGE NAV: só visível em PDFs com > 1 página -->
-    <div id="page-nav" style="display:none;align-items:center;gap:3px;border-left:1px solid var(--p3);margin-left:2px;padding-left:7px">
+    <div class="tb-div"></div>
+    <!-- Group 2: History -->
+    <div class="tb-group">
+      <button class="btn btn-sec btn-icon" onclick="undoA()" title="Desfazer Ctrl+Z">↩</button>
+      <button class="btn btn-sec btn-icon" onclick="redoA()" title="Refazer Ctrl+Y">↪</button>
+    </div>
+    <div class="tb-div"></div>
+    <!-- Group 3: View controls -->
+    <div class="tb-group">
+      <button class="btn-lockx locked" id="btn-lockx" onclick="toggleLockX()" title="Travar/destravar rolagem horizontal">🔒 X</button>
+    </div>
+    <div class="tb-div"></div>
+    <!-- Group 4: PDF tools -->
+    <div class="tb-group">
+      <button class="btn btn-sec" onclick="showTestModal()" title="Prévia do formulário">👁 Prévia</button>
+      <button class="btn btn-sec" onclick="dlEditedPdf()" title="Baixar PDF com campos aplicados">⬇ PDF</button>
+      <button class="btn btn-sec" id="btn-img2pdf" onclick="showImg2Pdf()" title="Converter imagem para PDF" style="display:none;background:#4ade8014;border-color:#4ade8030;color:#4ade80">🖼→PDF</button>
+      <button class="btn btn-sec" onclick="reloadPdfBase()" title="Recarregar PDF base">🔄</button>
+      <button class="btn btn-sec" onclick="showCoordsExport()" title="Exportar coordenadas JSON">📐</button>
+    </div>
+    <!-- Page nav: only shown on multi-page PDFs -->
+    <div id="page-nav" style="display:none;align-items:center;gap:3px;border-left:1px solid var(--p3);margin-left:2px;padding-left:6px">
       <button class="btn btn-sec btn-icon" onclick="goPage(-1)" title="Página anterior">‹</button>
       <span id="page-label" style="font-size:11px;color:var(--acc);min-width:52px;text-align:center;white-space:nowrap">Pág 1/1</span>
       <button class="btn btn-sec btn-icon" onclick="goPage(1)" title="Próxima página">›</button>
     </div>
-    <button class="btn btn-sec btn-icon" onclick="showHelp()" title="Ajuda — guia de funcionalidades" style="color:var(--acc);font-weight:700;font-size:15px">?</button>
-    <button class="btn btn-acc" onclick="showExport()">⚡ Módulo</button>
-    <button class="btn btn-sec btn-icon" onclick="toggleProps()" title="Mostrar/ocultar propriedades" id="btn-pr">▶</button>
-    <button class="btn btn-sec btn-icon" onclick="doLogout()" title="Sair / Trocar senha" style="font-size:13px;color:var(--txt2)">⏻</button>
+    <div class="tb-div"></div>
+    <!-- Group 5: Actions -->
+    <div class="tb-group">
+      <button class="btn btn-sec btn-icon" onclick="showHelp()" title="Ajuda" style="color:var(--acc);font-weight:700">?</button>
+      <button class="btn btn-acc" onclick="showExport()" style="padding:6px 14px">⚡ Módulo</button>
+    </div>
+    <div class="tb-div"></div>
+    <!-- Group 6: Sidebar + Logout -->
+    <div class="tb-group">
+      <button class="btn btn-sec btn-icon" onclick="toggleProps()" title="Mostrar/ocultar propriedades" id="btn-pr">▶</button>
+      <button class="btn btn-sec btn-icon" onclick="doLogout()" title="Sair" style="color:var(--txt2)">⏻</button>
+    </div>
   </div>
-  <div id="ed-status" style="background:#1a1200;border-bottom:1px solid #2a1800;padding:4px 12px;font-size:11px;color:var(--acc);display:none;flex-shrink:0;gap:14px;flex-wrap:wrap"></div>
+  <div id="ed-status" style="background:#061008;border-bottom:1px solid #062010;padding:4px 12px;font-size:11px;color:var(--acc);display:none;flex-shrink:0;gap:14px;flex-wrap:wrap"></div>
   <div class="ed-layout">
     <div class="ed-toolbar" id="toolbar">
-      <button class="tool-btn active" data-t="select" onclick="setTool('select')" title="Selecionar (V)">▲</button>
+
+      <!-- ── SELECT ── -->
+      <div class="tg-label">select</div>
+      <button class="tool-btn active" data-t="select" onclick="setTool('select')" title="Selecionar (V)">
+        <span class="ti">▲</span><span class="tl">Mover</span>
+      </button>
+
       <div class="tool-sep"></div>
-      <button class="tool-btn" data-t="text"  onclick="setTool('text')"  title="Campo Texto (T)">T</button>
-      <button class="tool-btn" data-t="photo" onclick="setTool('photo')" title="Foto 3x4 (F)">📷</button>
-      <button class="tool-btn" data-t="sig"   onclick="setTool('sig')"   title="Assinatura (A)">✍</button>
+
+      <!-- ── CAMPOS ── -->
+      <div class="tg-label">campos</div>
+      <button class="tool-btn" data-t="text" onclick="setTool('text')" title="Campo Texto (T)">
+        <span class="ti" style="font-size:17px;font-weight:700">T</span><span class="tl">Texto</span>
+      </button>
+      <button class="tool-btn" data-t="photo" onclick="setTool('photo')" title="Foto 3x4 (F)">
+        <span class="ti">📷</span><span class="tl">Foto</span>
+      </button>
+      <button class="tool-btn" data-t="sig" onclick="setTool('sig')" title="Assinatura (A)">
+        <span class="ti">✍</span><span class="tl">Assin.</span>
+      </button>
+
       <div class="tool-sep"></div>
-      <button class="tool-btn" data-t="erase"   onclick="setTool('erase')"   title="Apagar Área (E)">◻</button>
-      <button class="tool-btn" data-t="inpaint" onclick="setTool('inpaint')" title="Cobrir Texto — arraste ou clique sobre o texto para criar um campo editável com fundo automático (I)" style="font-size:11px;line-height:1.1">🪄</button>
-      <button class="tool-btn" data-t="draw"    onclick="setTool('draw')"    title="Desenhar (D)">✏</button>
+
+      <!-- ── EDIÇÃO ── -->
+      <div class="tg-label">edição</div>
+      <button class="tool-btn" data-t="erase" onclick="setTool('erase')" title="Apagar Área (E)">
+        <span class="ti">◻</span><span class="tl">Apagar</span>
+      </button>
+      <button class="tool-btn" data-t="inpaint" onclick="setTool('inpaint')" title="Cobrir Texto — arraste ou clique (I)">
+        <span class="ti">🪄</span><span class="tl">Cobrir</span>
+      </button>
+      <button class="tool-btn" data-t="draw" onclick="setTool('draw')" title="Desenhar (D)">
+        <span class="ti">✏</span><span class="tl">Desenho</span>
+      </button>
+      <button class="tool-btn" data-t="eye" onclick="setTool('eye')" title="Conta-Gotas (C)">
+        <span class="ti">💉</span><span class="tl">Cor</span>
+      </button>
+
       <div class="tool-sep"></div>
-      <button class="tool-btn" data-t="eye"   onclick="setTool('eye')"   title="Conta-Gotas (C)">💉</button>
+
+      <!-- ── PDF ── -->
+      <div class="tg-label">pdf</div>
+      <button class="tool-btn" data-t="pdftxt" onclick="setTool('pdftxt')" title="Editar Texto do PDF (Q)">
+        <span class="ti">📝</span><span class="tl">Editar</span>
+      </button>
+      <button class="tool-btn" data-t="pdfadd" onclick="setTool('pdfadd')" title="Adicionar Texto ao PDF (W)">
+        <span class="ti" style="font-size:13px;font-weight:700">𝐓+</span><span class="tl">Inserir</span>
+      </button>
+      <button class="tool-btn" data-t="pdfera" onclick="setTool('pdfera')" title="Apagar Área do PDF (R)">
+        <span class="ti">⬜</span><span class="tl">Limpar</span>
+      </button>
+      <button class="tool-btn tool-export" onclick="exportPdfWithEdits()" title="Exportar PDF com edições aplicadas">
+        <span class="ti">📤</span><span class="tl">Exportar</span>
+      </button>
+
       <div class="tool-sep"></div>
-      <button class="tool-btn" onclick="clearSel()" title="Limpar seleção (Esc)">✕</button>
-      <button class="tool-btn" onclick="delSel()"   title="Excluir campo (Del)" style="color:var(--red)">🗑</button>
+
+      <!-- ── CAMPO ── -->
+      <div class="tg-label">campo</div>
+      <button class="tool-btn" onclick="clearSel()" title="Limpar seleção (Esc)">
+        <span class="ti" style="font-size:12px">✕</span><span class="tl">Limpar</span>
+      </button>
+      <button class="tool-btn" onclick="delSel()" title="Excluir campo (Del)" style="color:var(--red)">
+        <span class="ti">🗑</span><span class="tl">Excluir</span>
+      </button>
+
       <div class="tool-sep"></div>
-      <button class="tool-btn" id="btn-lsz" onclick="toggleLockSize()" title="Travar tamanho — só move, não redimensiona">🔏</button>
-      <button class="tool-btn" id="btn-lkf" onclick="toggleLockField()" title="Travar/destravar campo selecionado (impede mover e redimensionar)">🔐</button>
-      <button class="tool-btn" id="btn-hf"  onclick="toggleHideFields()" title="Ocultar/mostrar todos os campos">👁</button>
-      <button class="tool-btn" id="btn-grp" onclick="toggleGroupAdd()" title="Modo grupo: shift+clique adiciona campo ao grupo para mover juntos">🔗</button>
-      <button class="tool-btn" id="btn-fh" onclick="toggleFHSel()" title="Ocultar/mostrar campo no formulário gerado (campo ainda aparece no PDF)">🙈</button>
-      <div style="flex:1;min-height:4px"></div>
+
+      <!-- ── OPÇÕES ── -->
+      <div class="tg-label">opções</div>
+      <button class="tool-btn" id="btn-lsz" onclick="toggleLockSize()" title="Travar tamanho — só move">
+        <span class="ti">🔏</span><span class="tl">Tamanho</span>
+      </button>
+      <button class="tool-btn" id="btn-lkf" onclick="toggleLockField()" title="Travar campo selecionado">
+        <span class="ti">🔐</span><span class="tl">Travar</span>
+      </button>
+      <button class="tool-btn" id="btn-hf" onclick="toggleHideFields()" title="Ocultar/mostrar campos">
+        <span class="ti">👁</span><span class="tl">Exibir</span>
+      </button>
+      <button class="tool-btn" id="btn-grp" onclick="toggleGroupAdd()" title="Modo grupo">
+        <span class="ti">🔗</span><span class="tl">Grupo</span>
+      </button>
+      <button class="tool-btn" id="btn-fh" onclick="toggleFHSel()" title="Ocultar no formulário">
+        <span class="ti">🙈</span><span class="tl">Ocultar</span>
+      </button>
+
+      <!-- ── ZOOM (bottom-pinned) ── -->
+      <div style="flex:1;min-height:8px"></div>
       <div class="tool-sep"></div>
-      <button class="tool-btn" onclick="changeScale(0.25)" title="Mais zoom (+)" style="font-size:18px;font-weight:300">＋</button>
-      <span id="zoom-label" style="font-size:10px;color:var(--txt2);text-align:center;line-height:1;padding:3px 0;user-select:none;width:100%;display:block">100%</span>
-      <button class="tool-btn" onclick="changeScale(-0.25)" title="Menos zoom (-)" style="font-size:18px;font-weight:300">－</button>
+      <div class="tg-zoom">
+        <button class="tool-btn" onclick="changeScale(0.25)" title="Mais zoom (+)" style="font-size:16px">＋</button>
+        <span id="zoom-label" class="zoom-pct">100%</span>
+        <button class="tool-btn" onclick="changeScale(-0.25)" title="Menos zoom (-)" style="font-size:16px">－</button>
+      </div>
+
     </div>
     <div class="ed-canvas-wrap" id="cw">
       <div class="canvas-scroll-inner">
         <div class="canvas-container" id="cc">
           <canvas id="pdf-canvas"></canvas>
           <canvas id="overlay-canvas"></canvas>
+          <div id="pdf-txt-ov"></div>
         </div>
       </div>
     </div>
     <div class="ed-props">
-      <div id="ph" class="no-sel">Selecione um campo para editar<br><br><span style="font-size:10px;color:#444">Use as ferramentas à esquerda<br>para criar campos</span></div>
+      <div id="ph" class="no-sel">Selecione um campo para editar<br><br><span style="font-size:10px;color:var(--txt3)">Use as ferramentas à esquerda<br>para criar campos</span></div>
+      <!-- ── MULTI-SELECT BATCH EDIT PANEL ── -->
+      <div id="pf-batch" style="display:none;flex-direction:column;gap:8px">
+        <div class="prop-sec">
+          <h4 style="color:var(--grn)">🔗 Edição em Lote</h4>
+          <div id="batch-count" style="font-size:11px;color:var(--txt2);margin-bottom:10px"></div>
+          <div class="tog-row"><span>Negrito (todos)</span><div class="tog" id="bt-bold" onclick="batchToggle('bold','bt-bold')"></div></div>
+          <div class="tog-row"><span>Maiúsculas automáticas</span><div class="tog" id="bt-uc" onclick="batchToggle('uppercase','bt-uc')"></div></div>
+          <div class="tog-row"><span>Campo obrigatório</span><div class="tog" id="bt-req" onclick="batchToggle('required','bt-req')"></div></div>
+          <div class="tog-row"><span>🙈 Oculto no formulário</span><div class="tog" id="bt-fh" onclick="batchToggle('formHidden','bt-fh')"></div></div>
+          <div class="prop-row" style="margin-top:8px">
+            <label>Cor do texto (todos)</label>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input type="color" id="bt-color" value="#000000" oninput="batchSet('color',this.value)"
+                style="width:36px;height:28px;border:none;border-radius:4px;cursor:pointer;background:transparent;padding:0">
+              <span id="bt-color-val" style="font-size:11px;color:var(--txt2)">#000000</span>
+            </div>
+          </div>
+          <div class="prop-row">
+            <label>Tamanho da fonte (todos)</label>
+            <div style="display:flex;gap:5px;align-items:center">
+              <button class="btn-ndg" onclick="batchNudgeFontSize(-1)" style="flex:1">−</button>
+              <input type="number" id="bt-fs" value="10" min="4" max="96" step="0.5" onfocus="this.select()"
+                oninput="batchSet('fontSize',+this.value)"
+                style="width:52px;background:var(--p3);border:1px solid var(--p3);border-radius:4px;color:var(--txt);padding:3px 4px;font-size:11px;text-align:center;outline:none">
+              <button class="btn-ndg" onclick="batchNudgeFontSize(1)" style="flex:1">+</button>
+            </div>
+          </div>
+          <div class="prop-row">
+            <label>Alinhamento do texto</label>
+            <div style="display:flex;gap:4px">
+              <button class="btn-ndg" onclick="batchSet('textAlign','left')"  style="flex:1;font-size:13px">⬅</button>
+              <button class="btn-ndg" onclick="batchSet('textAlign','center')" style="flex:1;font-size:13px">⬌</button>
+              <button class="btn-ndg" onclick="batchSet('textAlign','right')"  style="flex:1;font-size:13px">➡</button>
+            </div>
+          </div>
+          <div class="prop-row">
+            <label>Categoria (todos)</label>
+            <select id="bt-cat" onchange="batchSet('categoryId',this.value)"
+              style="width:100%;background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:5px 7px;font-size:12px;outline:none">
+              <option value="">— sem categoria —</option>
+            </select>
+          </div>
+          <button onclick="batchDelete()" class="btn-del" style="margin-top:6px">🗑 Excluir todos selecionados</button>
+          <button onclick="clearGroup()" style="width:100%;margin-top:4px;padding:7px;background:var(--p2);border:1px solid var(--p3);color:var(--txt2);border-radius:5px;cursor:pointer;font-size:11px">✕ Desfazer seleção</button>
+        </div>
+      </div>
+      <div id="pdf-txt-props" style="display:none;flex-direction:column;gap:8px">
+        <div class="prop-sec">
+          <h4>✏ Editar Texto do PDF</h4>
+          <div class="ptno-sel" id="pt-no-sel">Clique em um texto do PDF para editar.<br><br><span style="font-size:10px;color:var(--txt3)">Use 𝐓+ para adicionar texto<br>⬜ para apagar área</span></div>
+          <div id="pt-fields" style="display:none;flex-direction:column;gap:7px">
+            <!-- filled by openPdfSB() -->
+          </div>
+        </div>
+      </div>
       <div id="pf" style="display:none;flex-direction:column;gap:8px">
         <div class="prop-sec">
           <h4>Campo</h4>
@@ -303,16 +1431,16 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
             </select></div>
           <!-- Sincronização de valor entre campos -->
           <div class="prop-row" id="pv-sync-row">
-            <label title="Campos com o mesmo ID de sincronização compartilham o valor — só o primeiro aparece no formulário">🔁 ID de sincronia <span style="color:#555;font-weight:400">(opcional)</span></label>
+            <label title="Campos com o mesmo ID de sincronização compartilham o valor — só o primeiro aparece no formulário">🔁 ID de sincronia <span style="color:var(--txt3);font-weight:400">(opcional)</span></label>
             <div style="display:flex;gap:4px">
               <input type="text" id="p-sync" placeholder="ex: nome_paciente"
                 oninput="ap('syncId',this.value.trim())" onblur="apBlur('syncId',this.value.trim())"
                 style="flex:1;font-size:11px"
                 title="Campos com o mesmo ID recebem o valor digitado no primeiro campo que tiver esse ID">
               <button onclick="copySyncId()" title="Copiar ID para área de transferência"
-                style="background:var(--p3);border:1px solid #444;border-radius:4px;color:var(--acc);cursor:pointer;font-size:11px;padding:2px 7px;flex-shrink:0">📋</button>
+                style="background:var(--p3);border:1px solid var(--p3);border-radius:4px;color:var(--acc);cursor:pointer;font-size:11px;padding:2px 7px;flex-shrink:0">📋</button>
             </div>
-            <div id="p-sync-status" style="font-size:10px;color:#555;margin-top:2px;min-height:14px"></div>
+            <div id="p-sync-status" style="font-size:10px;color:var(--txt3);margin-top:2px;min-height:14px"></div>
           </div>
           <!-- Auto-fill para o campo selecionado -->
           <button class="btn-autofill" onclick="autoFillSelected()">🎲 Gerar valor automático</button>
@@ -322,7 +1450,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <div class="prop-row"><label>Valor padrão</label><input type="text" id="p-dv" oninput="ap('defaultValue',this.value)" onblur="apBlur('defaultValue',this.value)"></div>
           <div class="prop-row" title="Só visual — aparece no canvas enquanto edita. NÃO vai para o módulo gerado.">
             <label style="color:var(--acc);font-weight:600">👁 Exemplo visual</label>
-            <input type="text" id="p-prev" placeholder="ex: João da Silva" oninput="ap('previewText',this.value);redraw()" style="border-color:#c8a84b55">
+            <input type="text" id="p-prev" placeholder="ex: João da Silva" oninput="ap('previewText',this.value);redraw()" style="border-color:var(--acc)55">
           </div>
           <div class="prop-row"><label>Placeholder</label><input type="text" id="p-ph" oninput="ap('placeholder',this.value)" onblur="apBlur('placeholder',this.value)"></div>
           <div class="tog-row"><span style="font-size:11px;color:var(--txt2)" title="Campo gravado no PDF mas invisível no formulário">🙈 Oculto no formulário</span><div class="tog" id="t-fh" onclick="togP('formHidden','t-fh');updFHBtn()"></div></div>
@@ -420,22 +1548,22 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
             <label>Posição do texto no campo (pt)</label>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
               <div>
-                <label style="font-size:9px;color:#555;margin-bottom:2px;display:block">← → Horizontal</label>
+                <label style="font-size:9px;color:var(--txt3);margin-bottom:2px;display:block">← → Horizontal</label>
                 <div style="display:flex;gap:3px">
                   <button class="btn-ndg" onclick="nudgeTxt('x',-1)" style="flex:1;font-size:12px">−</button>
                   <input type="number" id="p-tox" value="0" step="0.5" onfocus="this.select()"
                     oninput="apTxtOffset('textOffsetX',+this.value)"
-                    style="width:46px;background:var(--p3);border:1px solid #333;border-radius:4px;color:var(--txt);padding:3px 4px;font-size:11px;text-align:center;outline:none">
+                    style="width:46px;background:var(--p3);border:1px solid var(--p3);border-radius:4px;color:var(--txt);padding:3px 4px;font-size:11px;text-align:center;outline:none">
                   <button class="btn-ndg" onclick="nudgeTxt('x',1)"  style="flex:1;font-size:12px">+</button>
                 </div>
               </div>
               <div>
-                <label style="font-size:9px;color:#555;margin-bottom:2px;display:block">↑ ↓ Vertical</label>
+                <label style="font-size:9px;color:var(--txt3);margin-bottom:2px;display:block">↑ ↓ Vertical</label>
                 <div style="display:flex;gap:3px">
                   <button class="btn-ndg" onclick="nudgeTxt('y',-1)" style="flex:1;font-size:12px">−</button>
                   <input type="number" id="p-toy" value="0" step="0.5" onfocus="this.select()"
                     oninput="apTxtOffset('textOffsetY',+this.value)"
-                    style="width:46px;background:var(--p3);border:1px solid #333;border-radius:4px;color:var(--txt);padding:3px 4px;font-size:11px;text-align:center;outline:none">
+                    style="width:46px;background:var(--p3);border:1px solid var(--p3);border-radius:4px;color:var(--txt);padding:3px 4px;font-size:11px;text-align:center;outline:none">
                   <button class="btn-ndg" onclick="nudgeTxt('y',1)"  style="flex:1;font-size:12px">+</button>
                 </div>
               </div>
@@ -455,12 +1583,12 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           </div>
           <div id="tmpl-body" style="display:none">
             <div class="prop-row">
-              <label title="Use aspas para marcar as partes editáveis. Ex: MIZAEL &quot;MARCOS&quot; DANTAS DA SILVA">Texto do template <span style="color:#555;font-weight:400">(aspas = editável)</span></label>
+              <label title="Use aspas para marcar as partes editáveis. Ex: MIZAEL &quot;MARCOS&quot; DANTAS DA SILVA">Texto do template <span style="color:var(--txt3);font-weight:400">(aspas = editável)</span></label>
               <textarea id="p-tmpl" rows="3"
                 oninput="ap('templateStr',this.value);updTmplPreview()"
                 onblur="apBlur('templateStr',this.value);updTmplPreview()"
                 placeholder='Ex: MIZAEL "MARCOS" DANTAS DA SILVA'
-                style="background:var(--p3);border:1px solid #333;border-radius:5px;color:var(--txt);padding:6px 8px;font-size:11px;width:100%;outline:none;resize:vertical;min-height:52px;font-family:monospace"></textarea>
+                style="background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:6px 8px;font-size:11px;width:100%;outline:none;resize:vertical;min-height:52px;font-family:monospace"></textarea>
             </div>
             <div class="tmpl-preview" id="tmpl-preview-box">—</div>
             <div class="tmpl-hint">Texto fora das aspas fica fixo no PDF e invisível no formulário.<br>Texto entre aspas vira campo editável. Use várias aspas para múltiplos campos.</div>
@@ -510,6 +1638,26 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <button class="btn-autofill" onclick="resampleFieldBg()" style="margin-top:4px" title="Reamostrar a cor de fundo do PDF sob o campo">🔍 Reamostrar fundo do PDF</button>
           <button class="btn-autofill" onclick="autoFontColor()" style="margin-top:4px">🎨 Auto cor por contraste</button>
         </div>
+        <div class="prop-sec" id="pv-shape">
+          <h4>Formato do campo</h4>
+          <div class="prop-row">
+            <label>Cantos arredondados (px)</label>
+            <div style="display:flex;gap:5px;align-items:center">
+              <input type="range" id="p-br-sl" min="0" max="50" step="1" value="0"
+                style="flex:1;accent-color:var(--acc);cursor:pointer"
+                oninput="apBR(+this.value)">
+              <input type="number" id="p-br" min="0" max="999" step="1" value="0"
+                style="width:46px;background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:4px 5px;font-size:12px;text-align:center;outline:none"
+                oninput="apBR(+this.value)" onfocus="this.select()">
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:2px">
+            <button class="btn-ndg" onclick="apBR(0)"   title="Cantos retos"            style="font-size:14px;padding:6px 2px">⬛</button>
+            <button class="btn-ndg" onclick="apBR(4)"   title="Levemente arredondado"   style="font-size:11px">▢ 4</button>
+            <button class="btn-ndg" onclick="apBR(12)"  title="Arredondado"             style="font-size:11px">▢ 12</button>
+            <button class="btn-ndg" onclick="apBR(999)" title="Pílula / elipse"         style="font-size:14px;padding:6px 2px">⬭</button>
+          </div>
+        </div>
         <div class="prop-sec">
           <h4>Posição (pontos PDF)</h4>
           <div class="prop-2col">
@@ -519,11 +1667,11 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
             <div class="prop-row"><label>Altura</label><input type="number" id="p-h" step="0.5" oninput="ap('h',+this.value);redraw()" onfocus="this.select()"></div>
           </div>
           <!-- Nudge controls -->
-          <div style="margin-top:10px;border-top:1px solid #333;padding-top:9px">
+          <div style="margin-top:10px;border-top:1px solid var(--p3);padding-top:9px">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px">
               <span style="font-size:10px;color:var(--txt2)">Passo (pt)</span>
               <input type="number" id="nudge-step" value="1" min="0.5" max="50" step="0.5" onfocus="this.select()"
-                style="width:56px;background:var(--p3);border:1px solid #333;border-radius:4px;color:var(--txt);padding:3px 6px;font-size:11px;text-align:center;outline:none">
+                style="width:56px;background:var(--p3);border:1px solid var(--p3);border-radius:4px;color:var(--txt);padding:3px 6px;font-size:11px;text-align:center;outline:none">
             </div>
             <!-- Move arrows -->
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:4px">
@@ -547,7 +1695,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
             </div>
           </div>
           <!-- Rotation -->
-          <div style="margin-top:10px;border-top:1px solid #333;padding-top:9px">
+          <div style="margin-top:10px;border-top:1px solid var(--p3);padding-top:9px">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
               <span style="font-size:10px;color:var(--txt2)">Rotação do campo</span>
               <span id="p-rot-val" style="font-size:13px;color:var(--acc);font-weight:700;min-width:42px;text-align:right;letter-spacing:0.5px">0°</span>
@@ -585,18 +1733,18 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
       <div class="prop-sec" style="margin-top:8px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
           <h4 style="margin:0">Categorias</h4>
-          <button onclick="newCat()" style="background:var(--p3);border:1px solid #444;border-radius:4px;color:var(--acc);cursor:pointer;font-size:11px;padding:2px 7px">+ Nova</button>
+          <button onclick="newCat()" style="background:var(--p3);border:1px solid var(--p3);border-radius:4px;color:var(--acc);cursor:pointer;font-size:11px;padding:2px 7px">+ Nova</button>
         </div>
         <div id="cat-list"></div>
-        <div style="font-size:10px;color:#444;margin-top:4px">Categorias viram passos no formulário gerado</div>
+        <div style="font-size:10px;color:var(--txt3);margin-top:4px">Categorias viram passos no formulário gerado</div>
       </div>
       <div class="prop-sec" style="margin-top:8px">
         <h4>Campos <span id="fc" style="color:var(--acc)">0</span></h4>
-        <div id="grp-info" style="display:none;background:#50c87818;border:1px solid #50c87840;border-radius:5px;padding:5px 7px;margin-bottom:6px;font-size:10px;color:#50c878;display:flex;align-items:center;justify-content:space-between">
+        <div id="grp-info" style="display:none;background:#4ade8018;border:1px solid #4ade8040;border-radius:5px;padding:5px 7px;margin-bottom:6px;font-size:10px;color:#4ade80;display:flex;align-items:center;justify-content:space-between">
           <span id="grp-info-txt">🔗 0 agrupados</span>
-          <button onclick="clearGroup()" style="background:none;border:none;color:#50c878;cursor:pointer;font-size:11px;padding:0 2px" title="Limpar grupo">✕</button>
+          <button onclick="clearGroup()" style="background:none;border:none;color:#4ade80;cursor:pointer;font-size:11px;padding:0 2px" title="Limpar grupo">✕</button>
         </div>
-        <div style="font-size:9px;color:#444;margin-bottom:4px">Shift+clique para agrupar campos e mover juntos</div>
+        <div style="font-size:9px;color:var(--txt3);margin-bottom:4px">Shift+clique para agrupar campos e mover juntos</div>
         <div id="fl" style="max-height:260px;overflow-y:auto"></div>
       </div>
     </div>
@@ -641,7 +1789,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
     <div class="modal-head"><h2>⚡ Módulo HTML Gerado</h2><button class="btn btn-sec btn-icon" onclick="closeM('modal-exp')">✕</button></div>
     <div class="modal-body">
       <p style="color:var(--txt2);font-size:12px;margin-bottom:6px">Formulário + PDF embutido num único arquivo HTML. <strong style="color:var(--acc)">Pronto para adicionar ao seu site</strong> — suba o arquivo no servidor ou cole o conteúdo no seu CMS. Ao preencher e enviar, o PDF é baixado automaticamente no dispositivo do usuário.</p>
-      <p style="font-size:11px;color:#555;margin-bottom:12px">O PDF template e as fontes estão embutidos — funciona sem internet após carregado.</p>
+      <p style="font-size:11px;color:var(--txt2);margin-bottom:12px">O PDF template e as fontes estão embutidos — funciona sem internet após carregado.</p>
       <div class="code-box" id="exp-code"></div>
     </div>
     <div class="modal-foot">
@@ -656,7 +1804,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
   <div class="modal" style="width:min(92vw,460px)">
     <div class="modal-head"><h2>🖼 Converter Imagem → PDF</h2><button class="btn btn-sec btn-icon" onclick="closeM('modal-img2pdf')">✕</button></div>
     <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
-      <div style="background:#0d1f0d;border:1px solid #50c87840;border-radius:8px;padding:11px;font-size:12px;color:#50c878;line-height:1.6">
+      <div style="background:#0d1f0d;border:1px solid #4ade8040;border-radius:8px;padding:11px;font-size:12px;color:#4ade80;line-height:1.6">
         JPEG e PNG são embutidos <strong>sem re-codificação</strong> — qualidade 100% do original preservada. Outros formatos são convertidos para PNG lossless.
       </div>
       <div id="i2p-info" style="font-size:11px;color:var(--txt2);background:var(--p2);border-radius:6px;padding:8px 10px;line-height:1.7"></div>
@@ -692,11 +1840,11 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <option value="20">20mm — margem ampla</option>
         </select>
       </div>
-      <div id="i2p-preview" style="font-size:11px;color:var(--acc);background:#1a1200;border:1px solid #c8a84b30;border-radius:6px;padding:8px 10px;line-height:1.7"></div>
+      <div id="i2p-preview" style="font-size:11px;color:var(--acc);background:#061008;border:1px solid var(--acc-bd);border-radius:6px;padding:8px 10px;line-height:1.7"></div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-sec" onclick="closeM('modal-img2pdf')">Cancelar</button>
-      <button class="btn btn-acc" onclick="runImg2Pdf()" style="background:#50c878;color:#000">⬇ Baixar PDF de Alta Qualidade</button>
+      <button class="btn btn-acc" onclick="runImg2Pdf()" style="background:#4ade80;color:#000">⬇ Baixar PDF de Alta Qualidade</button>
     </div>
   </div>
 </div>
@@ -730,7 +1878,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <p>Arraste na área do PDF para criar um campo de texto. O usuário poderá digitar nesse campo no formulário gerado.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">📷</div><h3>Foto 3×4 (F)</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">📷</div><h3>Foto 3×4 (F)</h3></div>
           <p>Cria um campo para upload de foto de rosto. Preserva proporção 3×4. Suporta galeria e câmera no formulário.</p>
         </div>
         <div class="hcard">
@@ -742,7 +1890,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <p>Cria um retângulo de cor sólida sobre o PDF. Útil para encobrir texto original antes de colocar um campo editável em cima.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">🪄</div><h3>Cobrir Texto — Inpaint (I)</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:var(--acc-bg);color:var(--acc)">🪄</div><h3>Cobrir Texto — Inpaint (I)</h3></div>
           <p>Arraste sobre texto existente no PDF. Captura o fundo pixel a pixel (apagando o texto original) e cria um campo editável com a tipografia do texto detectado.</p>
         </div>
         <div class="hcard">
@@ -761,11 +1909,11 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <p>Desfaz ou refaz a última ação. Histórico ilimitado por sessão. Atalhos: <code>Ctrl+Z</code> e <code>Ctrl+Y</code>.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">🔒 X</div><h3>Travar Rolagem X</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:var(--acc-bg);color:var(--acc)">🔒 X</div><h3>Travar Rolagem X</h3></div>
           <p>Por padrão a rolagem horizontal está travada (mantém o canvas centralizado). Clique para liberar quando o PDF for mais largo que a tela.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">👁</div><h3>Prévia</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">👁</div><h3>Prévia</h3></div>
           <p>Abre um modal com o formulário de preenchimento. Preencha dados de teste e gere uma prévia do PDF resultante sem sair do editor.</p>
         </div>
         <div class="hcard">
@@ -773,15 +1921,15 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <p>Gera e baixa o PDF com os <strong>valores padrão</strong> dos campos aplicados diretamente, sem abrir modal.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">📐</div><h3>Coordenadas JSON</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:var(--acc-bg);color:var(--acc)">📐</div><h3>Coordenadas JSON</h3></div>
           <p>Exporta apenas as posições e dimensões dos campos em JSON. Útil para integrar o layout com outros sistemas sem o PDF embutido.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">⚡</div><h3>Gerar Módulo HTML</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:var(--acc-bg);color:var(--acc)">⚡</div><h3>Gerar Módulo HTML</h3></div>
           <p>Exporta o formulário completo: PDF embutido + lógica de preenchimento + geração de documento, num único arquivo HTML pronto para o servidor.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">🖼→PDF</div><h3>Converter Imagem (modo imagem)</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">🖼→PDF</div><h3>Converter Imagem (modo imagem)</h3></div>
           <p>Aparece quando um arquivo de imagem é carregado. Converte para PDF em alta qualidade com controle de DPI, tamanho de página e margem.</p>
         </div>
         <div class="hcard">
@@ -804,7 +1952,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <p>Esconde todos os campos do canvas para ver o PDF limpo. Apenas o campo selecionado fica visível. Não afeta o módulo gerado.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">🔗</div><h3>Modo Grupo</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">🔗</div><h3>Modo Grupo</h3></div>
           <p>Ative e faça <code>Shift+Clique</code> em vários campos para agrupá-los. Mova um e todos se movem juntos. Clique novamente para limpar o grupo.</p>
         </div>
         <div class="hcard">
@@ -835,7 +1983,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <p>Lista suspensa com opções customizadas. Adicione, remova e reordene as opções no painel de propriedades. Cada linha é uma opção.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">📷</div><h3>Foto 3×4</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">📷</div><h3>Foto 3×4</h3></div>
           <p>Upload de imagem de rosto. Suporte a galeria, câmera e HEIC/WebP. A imagem é embutida e encaixada no retângulo definido no PDF.</p>
         </div>
         <div class="hcard">
@@ -857,7 +2005,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
       </div>
       <div class="hsec">Recurso: Template com partes editáveis</div>
       <div class="hcard" style="max-width:100%;margin-bottom:10px">
-        <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">✏</div><h3>Template (texto + partes editáveis)</h3></div>
+        <div class="hcard-top"><div class="hcard-icon" style="background:var(--acc-bg);color:var(--acc)">✏</div><h3>Template (texto + partes editáveis)</h3></div>
         <p>Disponível em campos <strong>Texto</strong> e <strong>Estático</strong>. Ative o toggle "Template" no painel de propriedades.<br><br>
         Escreva o texto completo e coloque <strong>aspas duplas</strong> ao redor das partes que devem ser editáveis.<br>
         Exemplo: <code>NOME "MARCOS" SOBRENOME DA SILVA</code><br><br>
@@ -884,7 +2032,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <p>Texto pré-preenchido no campo ao abrir o formulário. É o valor usado no PDF se o usuário não alterar.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">👁</div><h3>Exemplo visual</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:var(--acc-bg);color:var(--acc)">👁</div><h3>Exemplo visual</h3></div>
           <p>Texto mostrado <em>apenas no canvas</em> durante a edição (em dourado semitransparente). Não vai para o módulo gerado. Serve para visualizar como o PDF vai ficar.</p>
         </div>
         <div class="hcard">
@@ -912,7 +2060,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <p>Agrupe campos em categorias — cada categoria vira um <strong>passo</strong> no formulário gerado (wizard multi-etapa). Arraste campos entre categorias via a lista de campos.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">📋</div><h3>Duplicar / Excluir</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">📋</div><h3>Duplicar / Excluir</h3></div>
           <p><strong>Duplicar</strong>: cria uma cópia do campo com offset de 12pt. <strong>Excluir</strong>: remove o campo permanentemente (desfazível com Ctrl+Z).</p>
         </div>
         <div class="hcard">
@@ -964,26 +2112,26 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
     <div class="help-panel" id="hp4">
       <div class="hsec">Módulo HTML — como funciona</div>
       <div class="hcard" style="max-width:100%;margin-bottom:10px">
-        <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">⚡</div><h3>O que é o Módulo HTML?</h3></div>
+        <div class="hcard-top"><div class="hcard-icon" style="background:var(--acc-bg);color:var(--acc)">⚡</div><h3>O que é o Módulo HTML?</h3></div>
         <p>Um arquivo HTML <strong>autossuficiente</strong>: o PDF template, as fontes e toda a lógica de preenchimento ficam embutidos. Funciona sem internet após carregado no servidor.<br><br>
         O usuário acessa o link, preenche os campos passo a passo, e baixa o PDF gerado diretamente no dispositivo — sem backend, sem servidor de PDF.</p>
       </div>
       <div class="hsec">Fluxo de exportação</div>
       <div class="hg">
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">1</div><h3>Configurar campos</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">1</div><h3>Configurar campos</h3></div>
           <p>Posicione todos os campos, defina rótulos, cores, fontes, categorias e valores padrão no editor.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">2</div><h3>Testar na Prévia</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">2</div><h3>Testar na Prévia</h3></div>
           <p>Use o botão <strong>👁 Prévia</strong> para simular o preenchimento e ver o PDF gerado antes de exportar.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">3</div><h3>Exportar módulo</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">3</div><h3>Exportar módulo</h3></div>
           <p>Clique <strong>⚡ Módulo</strong>, aguarde a geração e baixe o HTML. Coloque no servidor ou envie o arquivo diretamente.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">4</div><h3>Usuário preenche</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">4</div><h3>Usuário preenche</h3></div>
           <p>O usuário acessa o módulo, preenche os dados, visualiza a prévia com marca d'água e baixa o documento final limpo.</p>
         </div>
       </div>
@@ -998,7 +2146,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
           <p>Exporta posição, tamanho, fonte e tipo de cada campo em JSON. Para integração com sistemas que processam o PDF por conta própria.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">🖼→PDF</div><h3>Imagem para PDF</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">🖼→PDF</div><h3>Imagem para PDF</h3></div>
           <p>Converte a imagem carregada para PDF com controle de DPI (72 a 600), tamanho de página (A4, Letter, original) e margem. Qualidade 100% sem re-codificação JPEG/PNG.</p>
         </div>
       </div>
@@ -1021,27 +2169,27 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
       <div class="hsec">Dicas de qualidade</div>
       <div class="hg">
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">✓</div><h3>Fundo pixel-perfeito</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">✓</div><h3>Fundo pixel-perfeito</h3></div>
           <p>Prefira <strong>Inpaint</strong> a <strong>Apagar Área</strong> quando o fundo do PDF tiver gradiente ou textura — o inpaint captura pixels reais, o apagar usa cor sólida.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">✓</div><h3>Fonte fiel ao original</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">✓</div><h3>Fonte fiel ao original</h3></div>
           <p>O Inpaint detecta a fonte do texto coberto automaticamente. Para campos novos, use o conta-gotas na cor e selecione a fonte manualmente no painel.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">✓</div><h3>Sessão automática</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">✓</div><h3>Sessão automática</h3></div>
           <p>O editor salva automaticamente a sessão no navegador. Feche e reabra sem perder o trabalho. O PDF embutido é salvo junto (limite do browser ~5MB).</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#50c87822;color:#50c878">✓</div><h3>Ajuste fino de posição</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:#4ade8022;color:#4ade80">✓</div><h3>Ajuste fino de posição</h3></div>
           <p>Use as teclas de seta com <code>Shift</code> (10pt) ou <code>Ctrl</code> (0.5pt) para posicionamento preciso. Os campos de posição X/Y/W/H no painel também aceitam digitação direta.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">⚠</div><h3>PDFs com fontes embutidas</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:var(--acc-bg);color:var(--acc)">⚠</div><h3>PDFs com fontes embutidas</h3></div>
           <p>Quando o PDF usa fontes especiais não embutidas no sistema, o módulo usa Roboto como fallback. Use o campo <strong>Fonte</strong> para escolher a mais próxima visualmente.</p>
         </div>
         <div class="hcard">
-          <div class="hcard-top"><div class="hcard-icon" style="background:#c8a84b22;color:#c8a84b">⚠</div><h3>Senha do editor</h3></div>
+          <div class="hcard-top"><div class="hcard-icon" style="background:var(--acc-bg);color:var(--acc)">⚠</div><h3>Senha do editor</h3></div>
           <p>A senha padrão é <code>ADM2024</code>. Ela fica salva no navegador após o primeiro login. Use o botão ⏻ para sair ou trocar de conta.</p>
         </div>
       </div>
@@ -1053,6 +2201,10 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
   </div>
 </div>
 
+<div id="pdf-era-rect"></div>
+<div id="pdf-era-hint">⬜ Apagar área — arraste para selecionar · Esc para sair</div>
+<div id="pdf-add-hint">𝐓+ Clique onde quer inserir o texto · Esc para sair</div>
+<div id="pdf-toast"></div>
 <div class="ld-bg" id="ld"><div class="spinner"></div><span id="ld-msg" style="color:var(--txt2);font-size:12px"></span></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -1061,8 +2213,8 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-const FC={text:'#4a9eff',photo:'#50c878',sig:'#a070ff',erase:'#e05050',draw:'#ff9020',state:'#4ecdc4',select:'#ff6b9d',static:'#555555',inpaint:'#c8a84b'};
-const CAT_COLORS=['#4a9eff','#50c878','#a070ff','#ff9020','#c8a84b','#e05050','#4ecdc4','#ff6b9d'];
+const FC={text:'#4a9eff',photo:'#4ade80',sig:'#a070ff',erase:'#e05050',draw:'#ff9020',state:'#4ecdc4',select:'#ff6b9d',static:'#555555',inpaint:'#1db954'};
+const CAT_COLORS=['#4a9eff','#4ade80','#a070ff','#ff9020','#1db954','#e05050','#4ecdc4','#ff6b9d'];
 const A={
   authed:false,pdf:null,pdfJs:null,pdfName:'template',page:null,vp:null,sc:1.5,pw:0,ph:0,
   fields:[],sel:null,tool:'select',hist:[],hi:-1,drag:null,dpts:[],genHtml:'',
@@ -1165,7 +2317,7 @@ async function loadPdfFile(file){
     await renderPage();
     A.categories=[];A._catId=0;
     ['Dados Pessoais','Documento e Emissor','Foto e Assinatura','Datas'].forEach(n=>newCat(n));
-    showLd('Detectando campos de texto...');
+    showLd('Detectando campos em todas as páginas...');
     await extractFields();
     hideLd();updFL();updCatUI();redraw();
     // Auto-save new session after load
@@ -1215,6 +2367,15 @@ async function loadImgFile(file){
 }
 
 async function renderPage(){
+  // Invalidate PDF text mode caches whenever the base page is re-rendered
+  if(typeof PT!=='undefined'){
+    PT._bgCanvas=null;PT._rawCanvas=null;
+    // If the page changed since last extraction, discard live state so _ptInitPage re-runs
+    if(PT._lastPage!==-1&&PT._lastPage!==A.curPage){
+      PT.groups=[];PT.eraseRegions=[];PT.selGrp=null;PT.hist=[];
+      PT._lastPage=-1;
+    }
+  }
   const c=document.getElementById('pdf-canvas');
   const ov=document.getElementById('overlay-canvas');
   const dpr=window.devicePixelRatio||1;
@@ -1264,8 +2425,8 @@ async function goPage(dir){
   if(A.mode!=='pdf'||!A.pdfJs)return;
   const next=A.curPage+dir;
   if(next<0||next>=A.totalPages)return;
-  // save selection
-  clearSel();
+  // save selection and clear batch on page change
+  clearSel();clearGroup();
   A.curPage=next;
   A.page=await A.pdfJs.getPage(A.curPage+1); // PDF.js is 1-indexed
   const v1=A.page.getViewport({scale:1});
@@ -1350,9 +2511,65 @@ function _mapFontFamily(fn){
 }
 
 // ── EXTRACT FIELDS ──
+// Extrai campos de TODAS as páginas do PDF, renderizando cada uma em
+// um canvas offscreen para amostrar cores de fundo corretamente.
 async function extractFields(){
-  const tc=await A.page.getTextContent({includeMarkedContent:false});
   A.fields=[];A.hi=-1;A.hist=[];
+  const totalPages=A.pdfJs?A.pdfJs.numPages:1;
+  for(let pageNum=1;pageNum<=totalPages;pageNum++){
+    const pageIdx=pageNum-1;
+    const pg=await A.pdfJs.getPage(pageNum);
+    const v1=pg.getViewport({scale:1});
+    const pgW=v1.width,pgH=v1.height;
+    // Render offscreen para amostragem de cor de fundo
+    const oc=document.createElement('canvas');
+    const sc=A.sc||1;
+    const vp=pg.getViewport({scale:sc});
+    oc.width=Math.round(vp.width*(A._dpr||1));
+    oc.height=Math.round(vp.height*(A._dpr||1));
+    const octx=oc.getContext('2d');
+    octx.scale(A._dpr||1,A._dpr||1);
+    await pg.render({canvasContext:octx,viewport:vp}).promise;
+    await _extractFieldsFromPage(pg,pgW,pgH,sc,oc,pageIdx);
+  }
+  saveH();
+}
+
+// Extrai campos de uma única página dado page, dimensões, scale, canvas offscreen e índice.
+async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
+  const dpr=A._dpr||window.devicePixelRatio||1;
+  function _sampleBgOff(lx,ly,lw,lh){
+    const c=offCanvas;
+    const px=Math.max(0,Math.round(lx*dpr));
+    const py=Math.max(0,Math.round(ly*dpr));
+    const pw=Math.min(c.width-px,Math.max(1,Math.round(lw*dpr)));
+    const ph=Math.min(c.height-py,Math.max(1,Math.round(lh*dpr)));
+    if(pw<1||ph<1)return'#ffffff';
+    try{
+      const d=c.getContext('2d').getImageData(px,py,pw,ph).data;
+      const stride=Math.max(1,Math.round(Math.sqrt(pw*ph)/150));
+      const bins=new Map();
+      for(let i=0;i<d.length;i+=4*stride){
+        const r=(d[i]>>2)<<2,g=(d[i+1]>>2)<<2,b=(d[i+2]>>2)<<2;
+        const key=(r<<16)|(g<<8)|b;bins.set(key,(bins.get(key)||0)+1);
+      }
+      let bestKey=0xfcfcfc,bestCnt=0;
+      for(const[k,cnt]of bins){if(cnt>bestCnt){bestCnt=cnt;bestKey=k;}}
+      const bq_r=(bestKey>>16)&0xfc,bq_g=(bestKey>>8)&0xfc,bq_b=bestKey&0xfc;
+      let sumR=0,sumG=0,sumB=0,sumN=0;
+      for(let i=0;i<d.length;i+=4*stride){
+        const r=d[i],g=d[i+1],b=d[i+2];
+        if(Math.abs(r-bq_r)<20&&Math.abs(g-bq_g)<20&&Math.abs(b-bq_b)<20){
+          sumR+=r;sumG+=g;sumB+=b;sumN++;
+        }
+      }
+      if(sumN===0)return'#ffffff';
+      const fr=Math.round(sumR/sumN),fg=Math.round(sumG/sumN),fb=Math.round(sumB/sumN);
+      return'#'+fr.toString(16).padStart(2,'0')+fg.toString(16).padStart(2,'0')+fb.toString(16).padStart(2,'0');
+    }catch(_){return'#ffffff';}
+  }
+
+  const tc=await pg.getTextContent({includeMarkedContent:false});
   const raw=[];
   for(const item of tc.items){
     if(!item.str||!item.str.trim())continue;
@@ -1394,20 +2611,20 @@ async function extractFields(){
     return false;
   }
 
-  let idx=0;
+  let idx=A.fields.length; // base global p/ IDs únicos entre páginas
   for(const item of merged){
     const s=item.str.trim();
     if(!s)continue;
     // Skip labels — keep only editable data values
     if(_isLabel(s))continue;
     const pad=2;
-    const yt=A.ph-item.ty-item.h;
+    const yt=pgH-item.ty-item.h;
     const boxH=Math.max(item.h,item.sz*1.2)+pad;
     idx++;
     // ── Auto-detect background color + text color from canvas ──
-    const clx=item.tx*A.sc, cly=yt*A.sc;
-    const clw=Math.max(item.w*A.sc,10), clh=Math.max(boxH*A.sc,6);
-    const bg=sampleBgColor(clx,cly,clw,clh);
+    const clx=item.tx*sc, cly=yt*sc;
+    const clw=Math.max(item.w*sc,10), clh=Math.max(boxH*sc,6);
+    const bg=_sampleBgOff(clx,cly,clw,clh);
     const _rv=parseInt(bg.slice(1,3),16),_gv=parseInt(bg.slice(3,5),16),_bv=parseInt(bg.slice(5,7),16);
     const _lum=(0.299*_rv+0.587*_gv+0.114*_bv)/255;
     const autoColor=_lum<0.45?'#ffffff':'#000000';
@@ -1435,11 +2652,22 @@ async function extractFields(){
       rotation:0,locked:false,
       categoryId:catId,selectOptions:'',drawPts:[],
       maxLen:0,formHidden:false,useTemplate:false,templateStr:'',
-      pageIndex:A.curPage,
+      pageIndex:pageIdx,
+      borderRadius:0,
       baselineY:Math.round(item.ty*10)/10
     });
   }
-  saveH();
+}
+
+// ── ROUNDED RECT HELPER ──
+function _rrect(ctx,x,y,w,h,r){
+  r=Math.min(Math.max(0,r||0),w/2,h/2);
+  if(r<=0){ctx.rect(x,y,w,h);return;}
+  if(typeof ctx.roundRect==='function'){ctx.roundRect(x,y,w,h,r);return;}
+  ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r);ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h);ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r);ctx.arcTo(x,y,x+r,y,r);ctx.closePath();
 }
 
 // ── OVERLAY DRAW ──
@@ -1462,14 +2690,15 @@ function redraw(){
     ctx.save();
     ctx.translate(mcx,mcy);ctx.rotate(rot);
     const ec=f.eraseColor||'#ffffff';
+    const _br=(f.borderRadius||0)*A.sc;
     if(ec==='transparent'){
-      ctx.globalAlpha=0.18;ctx.fillStyle='#aaaaaa';ctx.fillRect(-cw/2,-ch/2,cw,ch);
+      ctx.globalAlpha=0.18;ctx.fillStyle='#aaaaaa';ctx.beginPath();_rrect(ctx,-cw/2,-ch/2,cw,ch,_br);ctx.fill();
     } else {
-      ctx.globalAlpha=1;ctx.fillStyle=ec;ctx.fillRect(-cw/2,-ch/2,cw,ch);
+      ctx.globalAlpha=1;ctx.fillStyle=ec;ctx.beginPath();_rrect(ctx,-cw/2,-ch/2,cw,ch,_br);ctx.fill();
     }
     if(sel){
       ctx.globalAlpha=0.75;ctx.strokeStyle='rgba(255,255,255,0.8)';
-      ctx.setLineDash([4,4]);ctx.strokeRect(-cw/2+0.5,-ch/2+0.5,cw,ch);ctx.setLineDash([]);
+      ctx.lineWidth=1.5;ctx.setLineDash([4,4]);ctx.beginPath();_rrect(ctx,-cw/2+0.5,-ch/2+0.5,cw-1,ch-1,_br);ctx.stroke();ctx.setLineDash([]);
     }
     ctx.restore();
     if(sel)drawHandles(ctx,cx,cy,cw,ch);
@@ -1492,9 +2721,10 @@ function redraw(){
     ctx.lineWidth=sel?2.5:inGrp?2:1;
     if(f.type==='static'){
       ctx.globalAlpha=sel?0.9:0.6;
-      ctx.strokeStyle=sel?'#4a9eff':inGrp?'#50c878':col;ctx.setLineDash([3,3]);
+      ctx.strokeStyle=sel?'#4a9eff':inGrp?'#4ade80':col;ctx.setLineDash([3,3]);
       ctx.strokeRect(-cw/2+0.5,-ch/2+0.5,cw,ch);ctx.setLineDash([]);
     } else {
+      const _br2=(f.borderRadius||0)*A.sc;
       if(f.bgSnapshot){
         // draw actual captured background pixels — pixel-perfect, no flat colour
         let bimg=A._bgCache.get(f.id);
@@ -1504,19 +2734,22 @@ function redraw(){
           A._bgCache.set(f.id,bimg);
         }
         ctx.globalAlpha=1;
-        if(bimg.complete&&bimg.naturalWidth){ctx.drawImage(bimg,-cw/2,-ch/2,cw,ch);}
-        else{ctx.fillStyle=f.eraseColor||'#ffffff';ctx.fillRect(-cw/2,-ch/2,cw,ch);}
+        if(bimg.complete&&bimg.naturalWidth){
+          ctx.save();ctx.beginPath();_rrect(ctx,-cw/2,-ch/2,cw,ch,_br2);ctx.clip();
+          ctx.drawImage(bimg,-cw/2,-ch/2,cw,ch);ctx.restore();
+        }
+        else{ctx.fillStyle=f.eraseColor||'#ffffff';ctx.beginPath();_rrect(ctx,-cw/2,-ch/2,cw,ch,_br2);ctx.fill();}
       } else {
         const ec=f.eraseColor||'#ffffff';
-        if(ec==='transparent'){ctx.globalAlpha=sel?0.9:0.6;ctx.fillStyle=col+'10';ctx.fillRect(-cw/2,-ch/2,cw,ch);}
-        else{ctx.globalAlpha=1;ctx.fillStyle=ec;ctx.fillRect(-cw/2,-ch/2,cw,ch);}
+        if(ec==='transparent'){ctx.globalAlpha=sel?0.9:0.6;ctx.fillStyle=col+'10';ctx.beginPath();_rrect(ctx,-cw/2,-ch/2,cw,ch,_br2);ctx.fill();}
+        else{ctx.globalAlpha=1;ctx.fillStyle=ec;ctx.beginPath();_rrect(ctx,-cw/2,-ch/2,cw,ch,_br2);ctx.fill();}
       }
       ctx.globalAlpha=sel?1:0.7;
-      ctx.strokeStyle=sel?'#4a9eff':inGrp?'#50c878':col;
+      ctx.strokeStyle=sel?'#4a9eff':inGrp?'#4ade80':col;
       ctx.setLineDash([]);
-      ctx.strokeRect(-cw/2+0.5,-ch/2+0.5,cw,ch);
+      ctx.beginPath();_rrect(ctx,-cw/2+0.5,-ch/2+0.5,cw-1,ch-1,_br2);ctx.stroke();
       // grouped: extra outer dashed green border
-      if(inGrp&&!sel){ctx.globalAlpha=0.6;ctx.strokeStyle='#50c878';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.strokeRect(-cw/2-2,-ch/2-2,cw+4,ch+4);ctx.setLineDash([]);}
+      if(inGrp&&!sel){ctx.globalAlpha=0.6;ctx.strokeStyle='#4ade80';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.strokeRect(-cw/2-2,-ch/2-2,cw+4,ch+4);ctx.setLineDash([]);}
       // locked indicator
       if(f.locked){ctx.globalAlpha=0.5;ctx.strokeStyle='#e05050';ctx.setLineDash([2,2]);ctx.strokeRect(-cw/2+2,-ch/2+2,cw-4,ch-4);ctx.setLineDash([]);}
       // text: always use the field's own color — NEVER white on selection
@@ -1524,9 +2757,10 @@ function redraw(){
       ctx.fillStyle=f.color||'#000000';
       const lfs=Math.min(Math.max(+(f.fontSize||10)*A.sc,7),ch*0.9);
       const ff=(f.fontFamily||'Arial').split(',')[0].trim().replace(/['"]/g,'');
-      ctx.font=lfs+'px "'+ff+'", system-ui, sans-serif';
+      const fbold=f.bold?'bold ':'' ;
+      ctx.font=fbold+lfs+'px "'+ff+'", system-ui, sans-serif';
       ctx.save();
-      ctx.rect(-cw/2,-ch/2,cw,ch);
+      ctx.beginPath();_rrect(ctx,-cw/2,-ch/2,cw,ch,_br2);
       ctx.clip();
       const talign=f.textAlign||'left';
       ctx.textAlign=talign;
@@ -1584,6 +2818,7 @@ function gcp(e){
 function hitTest(cp){
   let h=null;
   for(const f of A.fields){
+    if((f.pageIndex||0)!==A.curPage)continue;
     if(cp.x>=f.x*A.sc&&cp.x<=(f.x+f.w)*A.sc&&cp.y>=f.y*A.sc&&cp.y<=(f.y+f.h)*A.sc)h=f.id;
   }
   return h;
@@ -1659,7 +2894,7 @@ function omDown(e){
       if(e.shiftKey||A.groupMode){
         if(A.multiSel.has(hid)){A.multiSel.delete(hid);}
         else{A.multiSel.add(hid);}
-        updGroupBtn();redraw();
+        updGroupBtn();redraw();updFL();updBatchPanel();
         A.drag=null;lockScroll(false);return;
       }
       const h=hdlHit(cp,f);
@@ -1770,6 +3005,7 @@ function omUp(e){
         // só cria se o clique caiu em cima de um texto existente no PDF
         const cpx=d.x0/A.sc,cpy=d.y0/A.sc;
         const hit=A.fields.find(x=>x.type==='text'&&x.defaultValue&&
+          (x.pageIndex||0)===A.curPage&&
           cpx>=x.x&&cpx<=x.x+x.w&&cpy>=x.y&&cpy<=x.y+x.h);
         if(hit){runCover(hit.x*A.sc,hit.y*A.sc,hit.w*A.sc,hit.h*A.sc);}
       }
@@ -1837,7 +3073,7 @@ function nF(type,x,y,w,h){
     categoryId:catId,selectOptions:'',drawPts:[],
     genBtn:true,genMode:'fixed',genValue:'',genMaxLen:11,genAlpha:true,genPrefix:'',
     maxLen:0,formHidden:false,readOnly:false,previewText:'',useTemplate:false,templateStr:'',
-    pageIndex:A.curPage};
+    pageIndex:A.curPage,borderRadius:0};
 }
 
 // ── CATEGORIES ──
@@ -1861,7 +3097,7 @@ function updCatUI(){
     '<div style="display:flex;align-items:center;gap:5px;margin-bottom:5px">'+
     '<div style="width:10px;height:10px;border-radius:50%;background:'+c.color+';flex-shrink:0"></div>'+
     '<input type="text" value="'+c.name.replace(/"/g,'&quot;')+'" onblur="renameCat(\''+c.id+'\',this.value)" '+
-    'style="flex:1;background:var(--p3);border:1px solid #333;border-radius:4px;color:var(--txt);padding:3px 6px;font-size:11px;outline:none">'+
+    'style="flex:1;background:var(--p3);border:1px solid var(--p3);border-radius:4px;color:var(--txt);padding:3px 6px;font-size:11px;outline:none">'+
     '<span onclick="delCat(\''+c.id+'\')" style="cursor:pointer;color:#666;font-size:11px;padding:0 2px" title="Excluir">✕</span>'+
     '</div>'
   ).join('');
@@ -1873,6 +3109,8 @@ function updCatUI(){
 
 function selF(id){
   A.sel=id;
+  // Always hide batch panel when selecting a single field
+  const batchEl=document.getElementById('pf-batch');if(batchEl)batchEl.style.display='none';
   if(!id){document.getElementById('ph').style.display='';document.getElementById('pf').style.display='none';}
   else{
     const f=A.fields.find(x=>x.id===id);if(!f)return;
@@ -1918,8 +3156,11 @@ function selF(id){
     // sync font selector
     const pff=document.getElementById('p-ff');if(pff)pff.value=f.fontFamily||'Arial';
     updCoords(f);updPV();
+    const pbr=document.getElementById('p-br');if(pbr)pbr.value=f.borderRadius||0;
+    const pbrsl=document.getElementById('p-br-sl');if(pbrsl)pbrsl.value=Math.min(f.borderRadius||0,50);
   }
   updFL();redraw();
+  updBatchPanel();
 }
 
 function updCoords(f){
@@ -1969,6 +3210,67 @@ function apBlur(k,v){
 }
 
 // Returns the first field (by A.fields order) that has a given syncId — that is the "master"
+// ── BATCH EDIT (multi-select) ──
+function _batchFields(){return A.fields.filter(f=>A.multiSel.has(f.id));}
+function batchToggle(k,tid){
+  const fields=_batchFields();if(!fields.length)return;
+  // derive new value from majority state (flip if >half ON)
+  const onCount=fields.filter(f=>f[k]).length;
+  const newVal=onCount<Math.ceil(fields.length/2);
+  fields.forEach(f=>f[k]=newVal);
+  setTog(tid,newVal);
+  saveH();redraw();updFL();
+}
+function batchSet(k,v){
+  const fields=_batchFields();if(!fields.length)return;
+  fields.forEach(f=>f[k]=v);
+  if(k==='color'){const el=document.getElementById('bt-color-val');if(el)el.textContent=v;}
+  saveH();redraw();updFL();
+}
+function batchNudgeFontSize(dir){
+  const el=document.getElementById('bt-fs');
+  const fields=_batchFields();if(!fields.length)return;
+  fields.forEach(f=>{f.fontSize=Math.max(4,+(f.fontSize||10)+dir);});
+  // show average in input
+  const avg=Math.round(fields.reduce((s,f)=>s+(f.fontSize||10),0)/fields.length);
+  if(el)el.value=avg;
+  saveH();redraw();
+}
+function batchDelete(){
+  const ids=new Set([...A.multiSel]);
+  A.fields=A.fields.filter(f=>!ids.has(f.id));
+  A.multiSel.clear();A.groupMode=false;A.sel=null;
+  updGroupBtn();selF(null);saveH();redraw();updFL();
+}
+function updBatchPanel(){
+  const n=A.multiSel.size;
+  const batch=document.getElementById('pf-batch');
+  const pf=document.getElementById('pf');
+  const ph=document.getElementById('ph');
+  if(n>1){
+    if(batch)batch.style.display='flex';
+    if(pf)pf.style.display='none';
+    if(ph)ph.style.display='none';
+    const cnt=document.getElementById('batch-count');
+    if(cnt)cnt.textContent=n+' campos selecionados — edite abaixo para aplicar a todos';
+    // populate category select
+    const bc=document.getElementById('bt-cat');
+    if(bc){
+      bc.innerHTML='<option value="">— sem categoria —</option>';
+      A.categories.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;bc.appendChild(o);});
+    }
+    // reflect toggle states (majority)
+    ['bold','uppercase','required','formHidden'].forEach(k=>{
+      const fields=_batchFields();
+      const tid={bold:'bt-bold',uppercase:'bt-uc',required:'bt-req',formHidden:'bt-fh'}[k];
+      const onCount=fields.filter(f=>f[k]).length;
+      setTog(tid,onCount>=Math.ceil(fields.length/2));
+    });
+  } else {
+    if(batch)batch.style.display='none';
+  }
+}
+
 function syncMaster(syncId){
   if(!syncId)return null;
   return A.fields.find(f=>f.syncId===syncId)||null;
@@ -1985,7 +3287,7 @@ function updSyncStatus(f){
     return;
   }
   const isMaster=master&&master.id===f.id;
-  el.style.color=isMaster?'#50c878':'#c8a84b';
+  el.style.color=isMaster?'#4ade80':'#1db954';
   el.textContent=isMaster
     ?'✔ Mestre — aparece no formulário. '+((peers.length-1))+' campo(s) escravo(s) sincronizado(s).'
     :'🔁 Escravo — oculto no formulário. Valor vem de "'+master.label+'".';
@@ -2000,7 +3302,22 @@ function copySyncId(){
     if(el){const prev=el.textContent;el.style.color='#4a9eff';el.textContent='📋 Copiado!';setTimeout(()=>updSyncStatus(f),1200);}
   });
 }
-function togP(k,tid){if(!A.sel)return;const f=A.fields.find(x=>x.id===A.sel);if(!f)return;f[k]=!f[k];setTog(tid,f[k]);}
+function apBR(v){
+  v=Math.max(0,Math.round(+v||0));
+  const sl=document.getElementById('p-br-sl');if(sl)sl.value=Math.min(v,50);
+  const ni=document.getElementById('p-br');if(ni)ni.value=v;
+  ap('borderRadius',v);
+}
+function togP(k,tid){
+  if(!A.sel)return;
+  const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
+  f[k]=!f[k];setTog(tid,f[k]);
+  // Propagate to multiSel group if active
+  if(A.multiSel.size>1){
+    A.multiSel.forEach(id=>{if(id!==A.sel){const ff=A.fields.find(x=>x.id===id);if(ff)ff[k]=f[k];}});
+  }
+  saveH();redraw();updFL();
+}
 function setTog(id,v){const el=document.getElementById(id);if(!el)return;el.classList.toggle('on',!!v);}
 
 // ── AUTO-FILL SINGLE FIELD ──
@@ -2016,12 +3333,33 @@ function autoFillSelected(){
 
 function updFL(){
   const list=document.getElementById('fl');
-  document.getElementById('fc').textContent=A.fields.length;
+  // Count fields per page for the header label
+  const onThisPage=A.fields.filter(f=>(f.pageIndex||0)===A.curPage).length;
+  const fcEl=document.getElementById('fc');
+  if(fcEl){
+    if(A.totalPages>1)fcEl.textContent=onThisPage+' / '+A.fields.length;
+    else fcEl.textContent=A.fields.length;
+  }
   const TL={text:'T',state:'UF',select:'▾',photo:'📷',sig:'✍',erase:'◻',draw:'✏',static:'S'};
+  // ── Split into current page vs other pages ──
+  const curFields=A.fields.filter(f=>(f.pageIndex||0)===A.curPage);
+  const otherFields=A.totalPages>1?A.fields.filter(f=>(f.pageIndex||0)!==A.curPage):[];
+
+  function fieldRow(f,dimmed){
+    const otherPg=dimmed?' <span style="font-size:8px;color:var(--txt3);flex-shrink:0">p'+(( f.pageIndex||0)+1)+'</span>':'';
+    return '<div class="fl-item'+(f.id===A.sel?' sel':A.multiSel.has(f.id)?' sel" style="border-left:2px solid #4ade80':'')+
+      (dimmed?'" style="opacity:0.4':'')+'" onclick="selF(\''+f.id+'\')">'+
+      '<span style="font-size:9px;font-weight:700;width:16px;text-align:center;color:'+(FC[f.type]||'#999')+';flex-shrink:0">'+(TL[f.type]||'?')+'</span>'+
+      (A.multiSel.has(f.id)?'<span style="font-size:9px;color:#4ade80;flex-shrink:0">🔗</span>':'')+
+      (f.locked?'<span style="font-size:9px;color:#e05050;flex-shrink:0">🔒</span>':'')+
+      '<span class="fl-label">'+f.label+'</span>'+otherPg+
+      '<span class="fl-del" onclick="event.stopPropagation();rmF(\''+f.id+'\')">✕</span></div>';
+  }
+
   const groups=[];
   A.categories.forEach(c=>groups.push({cat:c,fields:[]}));
   const uncat={cat:null,fields:[]};
-  A.fields.forEach(f=>{
+  curFields.forEach(f=>{
     const g=groups.find(g=>g.cat&&g.cat.id===f.categoryId);
     if(g)g.fields.push(f);else uncat.fields.push(f);
   });
@@ -2030,14 +3368,13 @@ function updFL(){
   for(const g of groups){
     if(!g.fields.length)continue;
     if(g.cat)html+='<div style="font-size:9px;font-weight:700;color:'+g.cat.color+';letter-spacing:1px;text-transform:uppercase;padding:4px 2px 2px;margin-top:4px">● '+g.cat.name+'</div>';
-    else if(A.categories.length>0)html+='<div style="font-size:9px;color:#555;padding:4px 2px 2px;margin-top:4px">Sem categoria</div>';
-    html+=g.fields.map(f=>'<div class="fl-item'+(f.id===A.sel?' sel':A.multiSel.has(f.id)?' sel" style="border-left:2px solid #50c878':'')+'" onclick="selF(\''+f.id+'\')">'+
-      '<span style="font-size:9px;font-weight:700;width:16px;text-align:center;color:'+(FC[f.type]||'#999')+';flex-shrink:0">'+(TL[f.type]||'?')+'</span>'+
-      (A.multiSel.has(f.id)?'<span style="font-size:9px;color:#50c878;flex-shrink:0">🔗</span>':'')+
-      (f.locked?'<span style="font-size:9px;color:#e05050;flex-shrink:0">🔒</span>':'')+
-      '<span class="fl-label">'+f.label+'</span>'+
-      '<span class="fl-del" onclick="event.stopPropagation();rmF(\''+f.id+'\')">✕</span></div>'
-    ).join('');
+    else if(A.categories.length>0)html+='<div style="font-size:9px;color:var(--txt3);padding:4px 2px 2px;margin-top:4px">Sem categoria</div>';
+    html+=g.fields.map(f=>fieldRow(f,false)).join('');
+  }
+  // other-page fields shown dimmed at the bottom
+  if(otherFields.length){
+    html+='<div style="font-size:9px;color:var(--txt3);padding:6px 2px 2px;margin-top:6px;border-top:1px solid var(--p3)">Outras páginas</div>';
+    html+=otherFields.map(f=>fieldRow(f,true)).join('');
   }
   list.innerHTML=html;
   const sb=document.getElementById('ed-status');if(!sb)return;
@@ -2051,7 +3388,7 @@ function updFL(){
   if(counts.erase)parts.push('◻ '+counts.erase+' apagar');
   if(!A.fields.length){sb.style.display='none';return;}
   sb.style.display='flex';
-  sb.innerHTML=parts.join('<span style="color:#444;margin:0 2px">|</span>');
+  sb.innerHTML=parts.join('<span style="color:var(--txt3);margin:0 2px">|</span>');
   updCatUI();
 }
 
@@ -2233,6 +3570,7 @@ function runCover(lx,ly,lw,lh){
   // copia tipografia do campo detectado que mais se sobrepõe à região
   const flxPdf=flx/A.sc,flyPdf=fly/A.sc,flwPdf=flw/A.sc,flhPdf=flh/A.sc;
   const over=A.fields.filter(x=>x.type==='text'&&x.defaultValue&&
+    (x.pageIndex||0)===A.curPage&&
     x.x<flxPdf+flwPdf&&x.x+x.w>flxPdf&&x.y<flyPdf+flhPdf&&x.y+x.h>flyPdf);
   if(over.length){
     const src=over[0];
@@ -2346,7 +3684,7 @@ function updAlignUI(align){
   ['left','center','right'].forEach(a=>{
     const btn=document.getElementById('ta-'+a);if(!btn)return;
     const on=a===align;
-    btn.style.background=on?'#c8a84b18':'';
+    btn.style.background=on?'var(--acc-bg)':'';
     btn.style.borderColor=on?'var(--acc)':'';
     btn.style.color=on?'var(--acc)':'';
     // Show alignment lines visually in each button
@@ -2400,7 +3738,8 @@ function clearGroup(){
   A.multiSel.clear();
   A.groupMode=false;
   updGroupBtn();
-  redraw();
+  updBatchPanel();
+  redraw();updFL();
 }
 
 function updGroupBtn(){
@@ -2599,21 +3938,21 @@ function showTestModal(){
         const row=document.createElement('div');row.className='prop-row';
         const sts=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
         if(f.type==='state'){
-          row.innerHTML='<label>'+f.label+'</label><select data-fid="'+f.id+'" style="background:var(--p3);border:1px solid #333;border-radius:5px;color:var(--txt);padding:7px 9px;font-size:13px;width:100%;outline:none"><option value="">Selecione...</option>'+sts.map(s=>'<option'+(f.defaultValue===s?' selected':'')+'>'+s+'</option>').join('')+'</select>';
+          row.innerHTML='<label>'+f.label+'</label><select data-fid="'+f.id+'" style="background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:7px 9px;font-size:13px;width:100%;outline:none"><option value="">Selecione...</option>'+sts.map(s=>'<option'+(f.defaultValue===s?' selected':'')+'>'+s+'</option>').join('')+'</select>';
         } else if(f.type==='select'){
           const opts=(f.selectOptions||'').split('\n').filter(Boolean);
-          row.innerHTML='<label>'+f.label+'</label><select data-fid="'+f.id+'" style="background:var(--p3);border:1px solid #333;border-radius:5px;color:var(--txt);padding:7px 9px;font-size:13px;width:100%;outline:none"><option value="">Selecione...</option>'+opts.map(o=>'<option'+(f.defaultValue===o?' selected':'')+'>'+o+'</option>').join('')+'</select>';
+          row.innerHTML='<label>'+f.label+'</label><select data-fid="'+f.id+'" style="background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:7px 9px;font-size:13px;width:100%;outline:none"><option value="">Selecione...</option>'+opts.map(o=>'<option'+(f.defaultValue===o?' selected':'')+'>'+o+'</option>').join('')+'</select>';
         } else if(f.type==='photo'){
           // Photo field — gallery + camera, with thumbnail if already loaded
           const hasFile=!!A._photoFiles[f.id];
-          const thumb=hasFile?'<img id="adm_pv_'+f.id+'" src="'+URL.createObjectURL(A._photoFiles[f.id])+'" style="width:70px;height:88px;object-fit:cover;border-radius:5px;border:1px solid #333;flex-shrink:0">':'<div id="adm_pv_'+f.id+'" style="width:70px;height:88px;border:2px dashed #333;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">📷</div>';
+          const thumb=hasFile?'<img id="adm_pv_'+f.id+'" src="'+URL.createObjectURL(A._photoFiles[f.id])+'" style="width:70px;height:88px;object-fit:cover;border-radius:5px;border:1px solid var(--p3);flex-shrink:0">':'<div id="adm_pv_'+f.id+'" style="width:70px;height:88px;border:2px dashed #333;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">📷</div>';
           row.innerHTML='<label>'+f.label+'</label>'
             +'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
             +thumb
             +'<div style="display:flex;flex-direction:column;gap:6px">'
             +'<input type="file" id="adm_inp_'+f.id+'" accept="image/*" style="display:none" onchange="admPhotoChange(\''+f.id+'\')">'
-            +'<button type="button" onclick="admPhotoTrigger(\''+f.id+'\',\'gallery\')" style="padding:6px 12px;background:var(--p3);border:1px solid #444;border-radius:5px;color:var(--txt);cursor:pointer;font-size:11px">🖼 Galeria</button>'
-            +'<button type="button" onclick="admPhotoTrigger(\''+f.id+'\',\'camera\')" style="padding:6px 12px;background:var(--p3);border:1px solid #444;border-radius:5px;color:var(--txt);cursor:pointer;font-size:11px">📷 Câmera</button>'
+            +'<button type="button" onclick="admPhotoTrigger(\''+f.id+'\',\'gallery\')" style="padding:6px 12px;background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);cursor:pointer;font-size:11px">🖼 Galeria</button>'
+            +'<button type="button" onclick="admPhotoTrigger(\''+f.id+'\',\'camera\')" style="padding:6px 12px;background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);cursor:pointer;font-size:11px">📷 Câmera</button>'
             +(hasFile?'<button type="button" onclick="admPhotoClear(\''+f.id+'\')" style="padding:4px 8px;background:#e0505020;border:1px solid #e0505040;border-radius:5px;color:var(--red);cursor:pointer;font-size:10px">✕ Remover</button>':'')
             +'</div>'
             +'</div>';
@@ -2621,11 +3960,11 @@ function showTestModal(){
           // Signature canvas — draw or clear; restores previous drawing if present
           const prevUrl=A._sigDataUrls[f.id]||'';
           row.innerHTML='<label>'+f.label+'</label>'
-            +'<div style="border:1px solid #333;border-radius:5px;padding:6px;background:#0a0a0a">'
+            +'<div style="border:1px solid var(--p3);border-radius:5px;padding:6px;background:#0a0a0a">'
             +'<canvas id="adm_sg_'+f.id+'" width="460" height="100" style="width:100%;background:#fff;border-radius:3px;cursor:crosshair;display:block;touch-action:none"></canvas>'
             +'<div style="display:flex;gap:6px;margin-top:5px">'
-            +'<button type="button" onclick="admSigClear(\''+f.id+'\')" style="padding:4px 10px;background:var(--p3);border:1px solid #444;border-radius:5px;color:var(--txt2);cursor:pointer;font-size:10px">◻ Limpar</button>'
-            +'<span style="font-size:10px;color:#555;align-self:center">Desenhe a assinatura acima</span>'
+            +'<button type="button" onclick="admSigClear(\''+f.id+'\')" style="padding:4px 10px;background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt2);cursor:pointer;font-size:10px">◻ Limpar</button>'
+            +'<span style="font-size:10px;color:var(--txt2);align-self:center">Desenhe a assinatura acima</span>'
             +'</div></div>';
           // Init canvas after DOM insertion
           setTimeout(()=>admSigInit(f.id, prevUrl),0);
@@ -2638,15 +3977,15 @@ function showTestModal(){
             html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">'
               +'<span style="font-size:10px;color:#888;min-width:22px">['+( i+1)+']</span>'
               +'<input type="text" data-tmpl-fid="'+f.id+'" data-tmpl-idx="'+i+'" value="'+s.text+'" placeholder="'+s.text+'"'
-              +' style="flex:1;background:var(--p3);border:1px solid #c8a84b55;border-radius:5px;color:var(--txt);padding:5px 8px;font-size:12px;outline:none"'
+              +' style="flex:1;background:var(--p3);border:1px solid var(--acc-bd);border-radius:5px;color:var(--txt);padding:5px 8px;font-size:12px;outline:none"'
               +' oninput="tmplAssembleAdmin(\''+f.id+'\')">'
               +'</div>';
           });
           html+='<input type="hidden" data-fid="'+f.id+'" id="tmpl_hidden_'+f.id+'" value="'+segs.map(s=>s.text).join('')+'">';
-          html+='<div style="font-size:10px;color:#c8a84b;margin-top:3px">Resultado: <span id="tmpl_out_'+f.id+'">'+segs.map(s=>s.text).join('')+'</span></div>';
+          html+='<div style="font-size:10px;color:var(--acc);margin-top:3px">Resultado: <span id="tmpl_out_'+f.id+'">'+segs.map(s=>s.text).join('')+'</span></div>';
           row.innerHTML=html;
         } else {
-          row.innerHTML='<label>'+f.label+'</label><input type="text" data-fid="'+f.id+'" value="'+(f.defaultValue||'')+'" placeholder="'+(f.placeholder||f.label)+'" onfocus="this.select()" style="background:var(--p3);border:1px solid #333;border-radius:5px;color:var(--txt);padding:7px 9px;font-size:13px;width:100%;outline:none">';
+          row.innerHTML='<label>'+f.label+'</label><input type="text" data-fid="'+f.id+'" value="'+(f.defaultValue||'')+'" placeholder="'+(f.placeholder||f.label)+'" onfocus="this.select()" style="background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:7px 9px;font-size:13px;width:100%;outline:none">';
         }
         wrap.appendChild(row);
       });
@@ -2670,7 +4009,7 @@ function admPhotoChange(fid){
     if(thumb.tagName==='IMG'){thumb.src=URL.createObjectURL(file);}
     else{
       const img=document.createElement('img');
-      img.id='adm_pv_'+fid;img.style.cssText='width:70px;height:88px;object-fit:cover;border-radius:5px;border:1px solid #333;flex-shrink:0';
+      img.id='adm_pv_'+fid;img.style.cssText='width:70px;height:88px;object-fit:cover;border-radius:5px;border:1px solid var(--p3);flex-shrink:0';
       img.src=URL.createObjectURL(file);
       thumb.parentNode.replaceChild(img,thumb);
     }
@@ -2787,10 +4126,30 @@ async function bldPdf(vals){
   const _normAscii=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'');
   // Pass 1: erase — wipe every editable field area before writing so original
   // PDF content doesn't bleed through under the new values.
+  function _pdfRRect(x,y,w,h,r){
+    // Returns a PDF SVG path string for a rounded rect (y-up PDF coords)
+    r=Math.min(Math.max(0,r),w/2,h/2);
+    if(r<=0)return null; // use drawRectangle instead
+    const k=0.5523;
+    return[`M ${x+r} ${y}`,`L ${x+w-r} ${y}`,
+      `C ${x+w-r+r*k} ${y} ${x+w} ${y+r-r*k} ${x+w} ${y+r}`,
+      `L ${x+w} ${y+h-r}`,
+      `C ${x+w} ${y+h-r+r*k} ${x+w-r+r*k} ${y+h} ${x+w-r} ${y+h}`,
+      `L ${x+r} ${y+h}`,
+      `C ${x+r-r*k} ${y+h} ${x} ${y+h-r+r*k} ${x} ${y+h-r}`,
+      `L ${x} ${y+r}`,
+      `C ${x} ${y+r-r*k} ${x+r-r*k} ${y} ${x+r} ${y}`,`Z`].join(' ');
+  }
   for(const f of A.fields){
     if(f.type==='draw')continue; // draw fields carry no erasable area
     const yb=pgH-f.y-f.h;
-    if(f.eraseColor!=='transparent'){const c=h2r(f.eraseColor||'#ffffff');page.drawRectangle({x:f.x,y:yb,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}
+    if(f.eraseColor!=='transparent'){
+      const c=h2r(f.eraseColor||'#ffffff');
+      const br=+(f.borderRadius||0);
+      const path=br>0?_pdfRRect(f.x,yb,f.w,f.h,br):null;
+      if(path){try{page.drawSvgPath(path,{color:rgb(c[0],c[1],c[2])});}catch(_){page.drawRectangle({x:f.x,y:yb,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}}
+      else{page.drawRectangle({x:f.x,y:yb,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}
+    }
   }
   // Pass 2: text, state, select, static
   const{pushGraphicsState,popGraphicsState,concatTransformationMatrix,
@@ -3010,9 +4369,9 @@ async function runImg2Pdf(){
       if(!ob){ob=document.createElement('div');ob.id='_i2p_overlay';
         ob.style.cssText='position:fixed;inset:0;background:#0009;z-index:500;display:flex;align-items:center;justify-content:center';
         const box=document.createElement('div');
-        box.style.cssText='background:#1a1a1a;border:1px solid #333;border-radius:12px;padding:24px;text-align:center;max-width:320px';
+        box.style.cssText='background:#1a1a1a;border:1px solid var(--p3);border-radius:12px;padding:24px;text-align:center;max-width:320px';
         box.innerHTML='<div style="font-size:14px;color:#e0e0e0;margin-bottom:14px">PDF gerado! Toque para abrir:</div>'+
-          '<a id="_i2p_link" href="'+url+'" target="_blank" style="display:inline-block;padding:11px 22px;background:#50c878;color:#000;border-radius:7px;font-weight:700;text-decoration:none;font-size:14px">📄 Abrir PDF</a>'+
+          '<a id="_i2p_link" href="'+url+'" target="_blank" style="display:inline-block;padding:11px 22px;background:#4ade80;color:#000;border-radius:7px;font-weight:700;text-decoration:none;font-size:14px">📄 Abrir PDF</a>'+
           '<div style="margin-top:12px"><button onclick="document.getElementById(\'_i2p_overlay\').remove()" style="background:none;border:none;color:#666;cursor:pointer;font-size:12px">Fechar</button></div>';
         ob.appendChild(box);document.body.appendChild(ob);
       }
@@ -3052,7 +4411,7 @@ async function dlEditedPdf(){
         _ob.innerHTML='<div style="background:#1a1a1a;border-radius:14px;padding:28px;max-width:320px;width:90%;text-align:center;box-shadow:0 8px 32px #000a">'
           +'<div style="font-size:36px;margin-bottom:12px">📄</div>'
           +'<p style="color:#e0e0e0;font-size:14px;margin-bottom:16px;line-height:1.5">PDF gerado. Toque no botão para abrir ou baixar.</p>'
-          +'<a id="_dl_link" href="'+url+'" target="_blank" style="display:block;padding:13px;background:#c8a84b;color:#000;border-radius:8px;font-weight:700;font-size:14px;text-decoration:none;margin-bottom:10px">📥 Abrir PDF</a>'
+          +'<a id="_dl_link" href="'+url+'" target="_blank" style="display:block;padding:13px;background:var(--acc);color:#06100a;border-radius:8px;font-weight:700;font-size:14px;text-decoration:none;margin-bottom:10px">📥 Abrir PDF</a>'
           +'<button onclick="document.getElementById(\'_dl_overlay\').remove()" style="background:#333;border:none;color:#888;border-radius:8px;padding:10px 20px;cursor:pointer;font-size:13px;width:100%">Fechar</button>'
           +'</div>';
         document.body.appendChild(_ob);
@@ -4257,14 +5616,735 @@ document.addEventListener('keydown',e=>{
     redraw();saveH();
   }
   else if(ae!=='INPUT'&&ae!=='SELECT'&&ae!=='TEXTAREA'&&!e.ctrlKey){
-    const km={v:'select',t:'text',f:'photo',a:'sig',e:'erase',d:'draw',c:'eye',i:'inpaint'};
+    const km={v:'select',t:'text',f:'photo',a:'sig',e:'erase',d:'draw',c:'eye',i:'inpaint',q:'pdftxt',w:'pdfadd',r:'pdfera'};
     if(km[e.key])setTool(km[e.key]);
-    if(e.key==='Escape'){clearSel();clearGroup();}
+    if(e.key==='Escape'){
+      if(['pdftxt','pdfadd','pdfera'].includes(A.tool)){closePdfSB();setTool('select');}
+      else{clearSel();clearGroup();}
+    }
     if(e.key==='+'||e.key==='=')changeScale(0.25);
     if(e.key==='-')changeScale(-0.25);
   }
 });
 document.getElementById('pass-in').addEventListener('keydown',e=>{if(e.key==='Enter')tryLogin();});
+
+// ═══════════════════════════════════════════════════════════════
+// ── PDF TEXT EDIT ENGINE (from Editor PDF, integrated) ──
+// ═══════════════════════════════════════════════════════════════
+
+// ── STATE ──
+const PT={
+  groups:[],       // current page text groups
+  selGrp:null,     // selected group id
+  hist:[],         // undo stack [{groups, regions}]
+  eraseRegions:[], // pixel erase regions current page
+  pageStore:{},    // {pageIdx: {groups, regions}}
+  era:{on:false,sx:0,sy:0,ex:0,ey:0},
+  _lastPage:-1,    // page index of last extraction (-1 = none)
+  _bgCanvas:null,  // no-text background canvas for current page
+  _rawCanvas:null, // full render canvas for current page
+  _dpr:1,
+  _scale:1,        // A.sc * dpr at time of init
+  _addGid:50000,
+  _nudgeStep:5
+};
+
+// ── TOAST ──
+let _ptToastT=null;
+function ptToast(m){
+  const el=document.getElementById('pdf-toast');
+  el.textContent=m;el.classList.add('show');
+  clearTimeout(_ptToastT);_ptToastT=setTimeout(()=>el.classList.remove('show'),2600);
+}
+
+// ── HELPERS ──
+function _ptNoTextCtx(ctx){
+  return new Proxy(ctx,{
+    get(t,p){
+      if(p==='fillText'||p==='strokeText')return()=>{};
+      const v=t[p];return typeof v==='function'?v.bind(t):v;
+    },
+    set(t,p,v){t[p]=v;return true}
+  });
+}
+
+function _ptParseFontInfo(raw){
+  const r=(raw||'').toLowerCase();
+  const bold=r.includes('bold')||r.includes('black')||r.includes('heavy')||r.includes('demi');
+  const italic=r.includes('italic')||r.includes('oblique')||r.includes('slant');
+  let family='Arial';
+  if(r.includes('times')||r.includes('garamond')||r.includes('palatino'))family='Times New Roman';
+  else if(r.includes('courier')||r.includes('mono')||r.includes('consolas'))family='Courier New';
+  else if(r.includes('helvetica'))family='Helvetica';
+  else if(r.includes('georgia'))family='Georgia';
+  else if(r.includes('verdana'))family='Verdana';
+  else if(r.includes('tahoma'))family='Tahoma';
+  else if(r.includes('trebuchet'))family='Trebuchet MS';
+  else if(r.includes('calibri'))family='Calibri,Arial';
+  else if(r.includes('cambria'))family='Cambria,Georgia';
+  return{family,bold,italic};
+}
+
+function _ptSampleColor(t,c1,cbg){
+  const ctx1=c1.getContext('2d');
+  const ctxb=cbg.getContext('2d');
+  const n=Math.min(20,Math.max(3,Math.floor(t.w/5)));
+  let br=0,bg_=0,bb=0,bd=0;
+  for(let i=0;i<n;i++){
+    const frac=(i+0.5)/n;
+    const px=Math.round(t.bx+Math.cos(t.angle)*t.w*frac-Math.sin(t.angle)*t.h*0.4);
+    const py=Math.round(t.by+Math.sin(t.angle)*t.w*frac+Math.cos(t.angle)*(-t.h*0.4));
+    if(px<0||py<0||px>=c1.width||py>=c1.height)continue;
+    const fg=ctx1.getImageData(px,py,1,1).data;
+    const bg2=ctxb.getImageData(px,py,1,1).data;
+    const diff=Math.abs(fg[0]-bg2[0])+Math.abs(fg[1]-bg2[1])+Math.abs(fg[2]-bg2[2]);
+    if(diff>bd){bd=diff;br=fg[0];bg_=fg[1];bb=fg[2];}
+  }
+  if(bd<10)return'#000000';
+  return'#'+[br,bg_,bb].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+
+function _ptCanMerge(g,item){
+  if(Math.abs(item.angleDeg-g.angleDeg)>2)return false;
+  if(Math.abs(item.by-g.by)>Math.max(g.h,item.h)*0.45)return false;
+  if(item.bx<g.bx-g.h)return false;
+  const groupEnd=g.bx+g.w;
+  const gap=item.bx-groupEnd;
+  if(gap<-g.h*0.3)return false;
+  if(gap>g.h*2.8)return false;
+  return true;
+}
+
+function _ptBuildGroups(raw){
+  if(!raw.length)return[];
+  const sorted=[...raw].sort((a,b)=>{
+    const adDiff=Math.abs(a.angleDeg-b.angleDeg);
+    if(adDiff>5)return a.angleDeg-b.angleDeg;
+    const lineH=Math.max(a.h,b.h);
+    const aLine=Math.round(a.by/Math.max(lineH*0.6,4));
+    const bLine=Math.round(b.by/Math.max(lineH*0.6,4));
+    if(aLine!==bLine)return aLine-bLine;
+    return a.bx-b.bx;
+  });
+  const result=[];const used=new Set();let gid=0;
+  for(const item of sorted){
+    if(used.has(item.id))continue;
+    used.add(item.id);
+    const g={
+      id:gid++,members:[item],str:item.str,
+      bx:item.bx,by:item.by,w:item.w,h:item.h,
+      angle:item.angle,angleDeg:item.angleDeg,
+      fontSize:item.fontSize,fontName:item.fontName,
+      bold:item.bold,italic:item.italic,color:item.color,
+      deleted:false,edited:false,added:false,
+      newStr:null,newColor:null,newFont:null,newFontSize:null,newBold:null,newItalic:null,
+    };
+    for(const next of sorted){
+      if(used.has(next.id))continue;
+      if(!_ptCanMerge(g,next))continue;
+      used.add(next.id);
+      g.str+=next.str;g.members.push(next);
+      const newEnd=next.bx+next.w;const curEnd=g.bx+g.w;
+      if(newEnd>curEnd)g.w=newEnd-g.bx;
+      g.h=Math.max(g.h,next.h);
+    }
+    result.push(g);
+  }
+  return result;
+}
+
+function _ptGroupAABB(g){
+  const a=g.angle,cos=Math.cos(a),sin=Math.sin(a);
+  const TEXT_TOP=0.78,TEXT_BOT=0.20;
+  const ht=g.h*TEXT_TOP,hb=g.h*TEXT_BOT;
+  const pts=[
+    {x:g.bx-ht*sin,y:g.by-ht*cos},
+    {x:g.bx+g.w*cos-ht*sin,y:g.by+g.w*sin-ht*cos},
+    {x:g.bx+hb*sin,y:g.by+hb*cos},
+    {x:g.bx+g.w*cos+hb*sin,y:g.by+g.w*sin+hb*cos}
+  ];
+  return{minX:Math.min(...pts.map(p=>p.x)),maxX:Math.max(...pts.map(p=>p.x)),
+         minY:Math.min(...pts.map(p=>p.y)),maxY:Math.max(...pts.map(p=>p.y))};
+}
+
+// ── INIT TEXT MODE ──
+// Called when switching to pdftxt/pdfadd/pdfera tool AND when pdf-canvas was just rendered
+async function _ptInitPage(){
+  if(A.mode!=='pdf'||!A.page)return;
+  const dpr=window.devicePixelRatio||1;
+  const sc=A.sc;
+  const SCALE=sc*dpr;
+  PT._dpr=dpr;PT._scale=SCALE;
+
+  const page=A.page;
+  const viewport=page.getViewport({scale:SCALE});
+
+  // Render raw canvas (with text)
+  const c1=document.createElement('canvas');
+  c1.width=viewport.width;c1.height=viewport.height;
+  await page.render({canvasContext:c1.getContext('2d'),viewport}).promise;
+
+  // Render background canvas (no text)
+  const cbg=document.createElement('canvas');
+  cbg.width=viewport.width;cbg.height=viewport.height;
+  await page.render({canvasContext:_ptNoTextCtx(cbg.getContext('2d')),viewport}).promise;
+
+  PT._rawCanvas=c1;
+  PT._bgCanvas=cbg;
+
+  // Load saved page state or parse fresh
+  const pi=A.curPage;
+  PT._lastPage=pi;
+  if(PT.pageStore[pi]){
+    _ptLoadPageState(pi);
+  } else {
+    PT.eraseRegions=[];
+    const tc=await page.getTextContent({includeMarkedContent:false});
+    const raw=[];
+    tc.items.forEach((item,i)=>{
+      if(!item.str||!item.str.trim())return;
+      const tx=pdfjsLib.Util.transform(viewport.transform,item.transform);
+      const angle=Math.atan2(tx[1],tx[0]);
+      const angleDeg=angle*180/Math.PI;
+      const fontScale=Math.sqrt(tx[0]*tx[0]+tx[1]*tx[1]);
+      const h=fontScale;
+      const w=Math.max(item.width*SCALE,h*0.5,8);
+      const bx=tx[4],by=tx[5];
+      const fi=_ptParseFontInfo(item.fontName||'');
+      raw.push({id:i,str:item.str,bx,by,w,h,angle,angleDeg,
+        fontSize:Math.round((fontScale/SCALE)*10)/10,
+        fontName:fi.family,bold:fi.bold,italic:fi.italic,color:'#000000',
+        orig:{bx,by,w:Math.max(item.width*SCALE,h*0.5,8),h:fontScale,angle}});
+    });
+    raw.forEach(r=>{r.color=_ptSampleColor(r,c1,cbg);});
+    PT.groups=_ptBuildGroups(raw);
+  }
+
+  // Composite edits onto pdf-canvas
+  _ptRebuildCanvas();
+  _ptPositionOverlays();
+}
+
+function _ptSavePageState(pi){
+  PT.pageStore[pi]={
+    groups:PT.groups.map(g=>JSON.parse(JSON.stringify(g))),
+    regions:PT.eraseRegions.map(r=>({...r}))
+  };
+}
+
+function _ptLoadPageState(pi){
+  if(PT.pageStore[pi]){
+    PT.groups=PT.pageStore[pi].groups.map(g=>JSON.parse(JSON.stringify(g)));
+    PT.eraseRegions=PT.pageStore[pi].regions.map(r=>({...r}));
+  } else {PT.groups=[];PT.eraseRegions=[];}
+}
+
+// ── REBUILD CANVAS ──
+// Composite text edits and erase regions onto the visible #pdf-canvas
+function _ptRebuildCanvas(){
+  const c=document.getElementById('pdf-canvas');
+  if(!c||!PT._rawCanvas||!PT._bgCanvas)return;
+  const ctx=c.getContext('2d');
+  const dpr=PT._dpr;
+  // Fill with raw render
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.drawImage(PT._rawCanvas,0,0);
+  const TEXT_TOP=0.78,TEXT_BOT=0.20;
+  // Apply pixel erase regions
+  for(const r of PT.eraseRegions){
+    const w=r.x2-r.x1,h=r.y2-r.y1;
+    if(w>0&&h>0)ctx.drawImage(PT._bgCanvas,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
+  }
+  // Apply group edits / deletions
+  for(const g of PT.groups){
+    if(g.deleted){
+      if(!g.added)g.members.forEach(m=>_ptEraseOrig(ctx,PT._bgCanvas,m.orig,TEXT_TOP,TEXT_BOT));
+      _ptEraseGroupPixels(ctx,PT._bgCanvas,g,c.width,c.height);
+    } else if(g.edited||g.added){
+      if(!g.added)g.members.forEach(m=>_ptEraseOrig(ctx,PT._bgCanvas,m.orig,TEXT_TOP,TEXT_BOT));
+      _ptDrawGroup(ctx,g,PT._scale);
+    }
+  }
+}
+
+function _ptEraseOrig(ctx,cbg,orig,TEXT_TOP,TEXT_BOT){
+  const mg=4;
+  const top=orig.h*TEXT_TOP+mg,bot=orig.h*TEXT_BOT+mg;
+  ctx.save();
+  ctx.translate(orig.bx,orig.by);ctx.rotate(orig.angle);
+  ctx.beginPath();ctx.rect(-mg,-top,orig.w+mg*2,top+bot);ctx.clip();
+  ctx.rotate(-orig.angle);ctx.translate(-orig.bx,-orig.by);
+  ctx.drawImage(cbg,0,0);ctx.restore();
+}
+
+function _ptEraseGroupPixels(ctx,cbg,g,maxW,maxH){
+  const aabb=_ptGroupAABB(g);const PAD=2;
+  const x1=Math.max(0,Math.floor(aabb.minX-PAD));
+  const y1=Math.max(0,Math.floor(aabb.minY-PAD));
+  const x2=Math.min(maxW,Math.ceil(aabb.maxX+PAD));
+  const y2=Math.min(maxH,Math.ceil(aabb.maxY+PAD));
+  if(x2>x1&&y2>y1)ctx.drawImage(cbg,x1,y1,x2-x1,y2-y1,x1,y1,x2-x1,y2-y1);
+}
+
+function _ptDrawGroup(ctx,g,SCALE){
+  const str=g.newStr!==null?g.newStr:g.str;
+  const color=g.newColor||g.color;
+  const fsize=(g.newFontSize!==null?g.newFontSize:g.fontSize)*SCALE;
+  const fname=g.newFont||g.fontName;
+  const bold=(g.newBold!==null?g.newBold:g.bold)?'bold ':'';
+  const ital=(g.newItalic!==null?g.newItalic:g.italic)?'italic ':'';
+  ctx.save();
+  ctx.translate(g.bx,g.by);ctx.rotate(g.angle);
+  ctx.font=`${ital}${bold}${fsize}px "${fname}",Arial,sans-serif`;
+  ctx.fillStyle=color;ctx.textBaseline='alphabetic';
+  ctx.fillText(str,0,0);ctx.restore();
+}
+
+// ── OVERLAYS ──
+const TEXT_TOP=0.78,TEXT_BOT=0.20;
+function _ptPositionOverlays(){
+  const ov=document.getElementById('pdf-txt-ov');if(!ov)return;
+  ov.innerHTML='';
+  if(!['pdftxt','pdfadd','pdfera'].includes(A.tool))return;
+  const dpr=PT._dpr;
+  for(const g of PT.groups){
+    if(g.deleted)continue;
+    const div=document.createElement('div');
+    div.className='ptb'+(g.id===PT.selGrp?' psel':'');
+    div.id='ptb'+g.id;
+    // Positions are in physical px; convert to logical px for CSS
+    div.style.left=(g.bx/dpr)+'px';
+    div.style.top=((g.by-g.h*TEXT_TOP)/dpr)+'px';
+    div.style.width=(g.w/dpr)+'px';
+    div.style.height=(g.h*(TEXT_TOP+TEXT_BOT)/dpr)+'px';
+    div.style.transformOrigin='0 100%';
+    div.style.transform=`rotate(${g.angleDeg}deg)`;
+    const preview=g.str.length>50?g.str.slice(0,50)+'…':g.str;
+    div.title=`"${preview}" | ${g.fontSize.toFixed(1)}pt`;
+    if(A.tool==='pdftxt'){
+      div.addEventListener('click',e=>{e.stopPropagation();selectPdfGroup(g.id);});
+    }
+    ov.appendChild(div);
+  }
+}
+
+// ── SELECT / SIDEBAR ──
+function selectPdfGroup(id){
+  PT.selGrp=id;
+  document.querySelectorAll('.ptb').forEach(d=>d.classList.remove('psel'));
+  const el=document.getElementById('ptb'+id);if(el)el.classList.add('psel');
+  openPdfSB(id);
+}
+
+function openPdfSB(id){
+  const g=PT.groups.find(x=>x.id===id);if(!g)return;
+  const str=g.newStr!==null?g.newStr:g.str;
+  const color=g.newColor||g.color;
+  const font=g.newFont||g.fontName;
+  const fsize=g.newFontSize!==null?g.newFontSize:g.fontSize;
+  const bold=g.newBold!==null?g.newBold:g.bold;
+  const ital=g.newItalic!==null?g.newItalic:g.italic;
+  const rot=Math.abs(g.angleDeg)<0.5?'0°':g.angleDeg.toFixed(1)+'°';
+  const noSel=document.getElementById('pt-no-sel');if(noSel)noSel.style.display='none';
+  const fields=document.getElementById('pt-fields');if(!fields)return;
+  fields.style.display='flex';
+  const esc2=s=>(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  fields.innerHTML=`
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">
+      ${g.added?'<span class="ptbadge" style="color:var(--grn)">✦ Novo</span>':''}
+      <span class="ptbadge">Fonte <span>${esc2(font.split(',')[0])}</span></span>
+      <span class="ptbadge">Tam <span>${fsize.toFixed(1)}pt</span></span>
+      <span class="ptbadge">Rot <span>${rot}</span></span>
+    </div>
+    <div class="prow"><label>Frase</label><textarea id="pt-str" rows="3" oninput="livePdfEdit()">${esc2(str)}</textarea></div>
+    <div class="prow"><label>Cor do texto</label>
+      <div style="display:flex;gap:5px;align-items:center">
+        <input type="color" id="pt-col" value="${color}" oninput="syncPtCol('p')" style="width:36px;height:32px;padding:2px;border-radius:5px;border:1px solid var(--p3);background:var(--p3);cursor:pointer;flex-shrink:0">
+        <input type="text" id="pt-hex" value="${color}" maxlength="7" placeholder="#000000" oninput="syncPtCol('h')" style="flex:1">
+      </div>
+    </div>
+    <div class="prow"><label>Fonte</label>
+      <select id="pt-font" onchange="livePdfEdit()">
+        ${['Arial','Helvetica','Times New Roman','Courier New','Georgia','Verdana','Tahoma','Trebuchet MS','Calibri,Arial','Cambria,Georgia'].map(f=>`<option value="${f}" ${font===f?'selected':''}>${f.split(',')[0]}</option>`).join('')}
+      </select>
+    </div>
+    <div class="pg2">
+      <div class="prow"><label>Tamanho (pt)</label><input type="number" id="pt-size" value="${fsize.toFixed(1)}" min="1" max="500" step="0.5" oninput="livePdfEdit()"></div>
+      <div class="prow"><label>Estilo</label>
+        <select id="pt-style" onchange="livePdfEdit()">
+          <option value="00" ${!bold&&!ital?'selected':''}>Normal</option>
+          <option value="10" ${bold&&!ital?'selected':''}>Negrito</option>
+          <option value="01" ${!bold&&ital?'selected':''}>Itálico</option>
+          <option value="11" ${bold&&ital?'selected':''}>N+I</option>
+        </select>
+      </div>
+    </div>
+    <div class="prow"><label>Mover (passo: <select class="pstep" onchange="PT._nudgeStep=parseInt(this.value)" style="display:inline;width:auto;padding:2px 4px;font-size:10px"><option value="1">1</option><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select> px)</label>
+      <div class="parws">
+        <div></div><button class="parw" onclick="nudgePdfGroup(0,-1)">↑</button><div></div>
+        <button class="parw" onclick="nudgePdfGroup(-1,0)">←</button><div class="parc">•</div><button class="parw" onclick="nudgePdfGroup(1,0)">→</button>
+        <div></div><button class="parw" onclick="nudgePdfGroup(0,1)">↓</button><div></div>
+      </div>
+    </div>
+    <div class="prow"><label>Posição (px físicos)</label>
+      <div class="pg2">
+        <div><label style="font-size:9px;color:var(--txt3)">X</label><input type="number" id="pt-bx" value="${Math.round(g.bx)}" step="1" oninput="livePdfEdit()"></div>
+        <div><label style="font-size:9px;color:var(--txt3)">Y</label><input type="number" id="pt-by" value="${Math.round(g.by)}" step="1" oninput="livePdfEdit()"></div>
+        <div><label style="font-size:9px;color:var(--txt3)">Largura</label><input type="number" id="pt-w" value="${Math.round(g.w)}" step="1" oninput="livePdfEdit()"></div>
+        <div><label style="font-size:9px;color:var(--txt3)">Rot°</label><input type="number" id="pt-rot" value="${g.angleDeg.toFixed(1)}" step="0.5" oninput="livePdfEdit()"></div>
+      </div>
+    </div>
+    ${g.added?'':`<button class="prst" onclick="resetPdfGroup()">↺ Restaurar original</button>`}
+    <button class="pdel" onclick="deletePdfGroup()">🗑 Apagar frase</button>
+  `;
+}
+
+function syncPtCol(src){
+  if(src==='p'){const v=document.getElementById('pt-col').value;const h=document.getElementById('pt-hex');if(h)h.value=v;}
+  else{const v=document.getElementById('pt-hex').value;if(/^#[0-9a-f]{6}$/i.test(v)){const c=document.getElementById('pt-col');if(c)c.value=v;}}
+  livePdfEdit();
+}
+
+function closePdfSB(){
+  PT.selGrp=null;
+  document.querySelectorAll('.ptb').forEach(d=>d.classList.remove('psel'));
+  const noSel=document.getElementById('pt-no-sel');if(noSel)noSel.style.display='';
+  const fields=document.getElementById('pt-fields');if(fields)fields.style.display='none';
+}
+
+// ── LIVE EDIT ──
+let _ptLiveT=null;
+function livePdfEdit(){
+  if(PT.selGrp===null)return;
+  const g=PT.groups.find(x=>x.id===PT.selGrp);if(!g)return;
+  const str=document.getElementById('pt-str')?.value;
+  const hex=document.getElementById('pt-hex')?.value;
+  const col=document.getElementById('pt-col')?.value;
+  const font=document.getElementById('pt-font')?.value;
+  const size=parseFloat(document.getElementById('pt-size')?.value);
+  const style=document.getElementById('pt-style')?.value||'00';
+  const nbx=parseFloat(document.getElementById('pt-bx')?.value);
+  const nby=parseFloat(document.getElementById('pt-by')?.value);
+  const nrot=parseFloat(document.getElementById('pt-rot')?.value)*Math.PI/180;
+  const nw=parseFloat(document.getElementById('pt-w')?.value);
+  if(str!==undefined)g.newStr=(str!==g.str||g.added)?str:null;
+  const finalCol=(/^#[0-9a-f]{6}$/i.test(hex))?hex:col;
+  if(finalCol)g.newColor=finalCol;
+  if(font)g.newFont=font;
+  if(!isNaN(size))g.newFontSize=size;
+  g.newBold=style[0]==='1';g.newItalic=style[1]==='1';
+  g.edited=true;
+  if(!isNaN(nbx)&&!isNaN(nby)&&!isNaN(nrot)&&!isNaN(nw)){
+    if(Math.abs(nbx-g.bx)>0.5||Math.abs(nby-g.by)>0.5||Math.abs(nrot-g.angle)>0.01||Math.abs(nw-g.w)>0.5){
+      g.bx=nbx;g.by=nby;g.angle=nrot;g.angleDeg=nrot*180/Math.PI;g.w=nw;
+    }
+  }
+  _ptRebuildCanvas();_ptPositionOverlays();
+  clearTimeout(_ptLiveT);_ptLiveT=setTimeout(pushPdfHist,700);
+}
+
+// ── NUDGE ──
+function nudgePdfGroup(dx,dy){
+  if(PT.selGrp===null)return;
+  const g=PT.groups.find(x=>x.id===PT.selGrp);if(!g)return;
+  pushPdfHist();
+  g.bx+=dx*PT._nudgeStep;g.by+=dy*PT._nudgeStep;
+  g.edited=true;
+  _ptRebuildCanvas();_ptPositionOverlays();
+  // Re-open sidebar to refresh position values without losing selection
+  const bxe=document.getElementById('pt-bx');if(bxe)bxe.value=Math.round(g.bx);
+  const bye=document.getElementById('pt-by');if(bye)bye.value=Math.round(g.by);
+  clearTimeout(_ptLiveT);_ptLiveT=setTimeout(pushPdfHist,400);
+}
+
+// ── RESET / DELETE ──
+function resetPdfGroup(){
+  if(PT.selGrp===null)return;
+  const g=PT.groups.find(x=>x.id===PT.selGrp);if(!g||g.added)return;
+  pushPdfHist();
+  g.newStr=null;g.newColor=null;g.newFont=null;g.newFontSize=null;g.newBold=null;g.newItalic=null;g.edited=false;
+  if(g.members.length){
+    const m=g.members[0];
+    g.bx=m.orig.bx;g.by=m.orig.by;g.angle=m.orig.angle;g.angleDeg=m.orig.angle*180/Math.PI;
+    let minX=m.orig.bx,maxX=m.orig.bx+m.orig.w;
+    g.members.forEach(mm=>{minX=Math.min(minX,mm.orig.bx);maxX=Math.max(maxX,mm.orig.bx+mm.orig.w);});
+    g.w=maxX-minX;
+  }
+  _ptRebuildCanvas();_ptPositionOverlays();selectPdfGroup(PT.selGrp);
+  ptToast('Restaurado');
+}
+
+function deletePdfGroup(){
+  if(PT.selGrp===null)return;
+  const g=PT.groups.find(x=>x.id===PT.selGrp);if(!g)return;
+  pushPdfHist();g.deleted=true;
+  closePdfSB();_ptRebuildCanvas();_ptPositionOverlays();
+  ptToast('Apagado — Ctrl+Z');
+}
+
+// ── DRAG TO MOVE — via sidebar nudge/position fields only (no overlay drag to avoid scroll conflict) ──
+
+// ── ADD TEXT ──
+function _ptAddText(bx,by){
+  pushPdfHist();
+  const dpr=PT._dpr;const SCALE=PT._scale;
+  const id=PT._addGid++;
+  const g={
+    id,members:[],str:'Novo texto',
+    bx:bx*dpr,by:by*dpr,w:200,h:14*SCALE,
+    angle:0,angleDeg:0,
+    fontSize:12,fontName:'Arial',bold:false,italic:false,color:'#000000',
+    deleted:false,edited:true,added:true,
+    newStr:'Novo texto',newColor:'#000000',newFont:'Arial',newFontSize:12,
+    newBold:false,newItalic:false,
+    orig:{bx:bx*dpr,by:by*dpr,w:200,h:14*SCALE,angle:0}
+  };
+  PT.groups.push(g);_ptRebuildCanvas();_ptPositionOverlays();
+  setTool('pdftxt');selectPdfGroup(id);
+  ptToast('Texto adicionado — clique para editar');
+}
+
+// ── ERASE AREA ──
+const _ptEraEl=()=>document.getElementById('pdf-era-rect');
+
+document.getElementById('overlay-canvas').addEventListener('mousedown',e=>{
+  if(A.tool!=='pdfera')return;
+  e.preventDefault();
+  PT.era.on=true;PT.era.sx=e.clientX;PT.era.sy=e.clientY;
+  PT.era.ex=e.clientX;PT.era.ey=e.clientY;
+  _ptUpdEraRect();_ptEraEl().style.display='block';
+});
+document.addEventListener('mousemove',e=>{if(PT.era.on){PT.era.ex=e.clientX;PT.era.ey=e.clientY;_ptUpdEraRect();}});
+document.addEventListener('mouseup',()=>{if(PT.era.on){PT.era.on=false;_ptEraEl().style.display='none';if(A.tool==='pdfera')_ptApplyErase();}});
+document.getElementById('overlay-canvas').addEventListener('touchstart',e=>{
+  if(A.tool!=='pdfera')return;e.preventDefault();
+  const t=e.touches[0];PT.era.on=true;PT.era.sx=t.clientX;PT.era.sy=t.clientY;PT.era.ex=t.clientX;PT.era.ey=t.clientY;
+  _ptUpdEraRect();_ptEraEl().style.display='block';
+},{passive:false});
+document.addEventListener('touchmove',e=>{if(PT.era.on){const t=e.touches[0];PT.era.ex=t.clientX;PT.era.ey=t.clientY;_ptUpdEraRect();}},{passive:false});
+document.addEventListener('touchend',()=>{if(PT.era.on){PT.era.on=false;_ptEraEl().style.display='none';if(A.tool==='pdfera')_ptApplyErase();}});
+
+function _ptUpdEraRect(){
+  const r=_ptEraEl();
+  const x=Math.min(PT.era.sx,PT.era.ex),y=Math.min(PT.era.sy,PT.era.ey);
+  r.style.left=x+'px';r.style.top=y+'px';
+  r.style.width=Math.abs(PT.era.ex-PT.era.sx)+'px';r.style.height=Math.abs(PT.era.ey-PT.era.sy)+'px';
+}
+
+function _ptApplyErase(){
+  const cc=document.getElementById('cc');
+  const r=cc.getBoundingClientRect();
+  const dpr=PT._dpr;
+  // screen coords → logical canvas coords → physical canvas coords
+  const x1=(Math.min(PT.era.sx,PT.era.ex)-r.left)*dpr;
+  const y1=(Math.min(PT.era.sy,PT.era.ey)-r.top)*dpr;
+  const x2=(Math.max(PT.era.sx,PT.era.ex)-r.left)*dpr;
+  const y2=(Math.max(PT.era.sy,PT.era.ey)-r.top)*dpr;
+  if(x2-x1<4&&y2-y1<4)return;
+  pushPdfHist();
+  // Delete overlapping text groups
+  let hitCount=0;
+  for(const g of PT.groups){
+    if(g.deleted)continue;
+    const aabb=_ptGroupAABB(g);
+    if(aabb.maxX>=x1&&aabb.minX<=x2&&aabb.maxY>=y1&&aabb.minY<=y2){g.deleted=true;hitCount++;}
+  }
+  const c=document.getElementById('pdf-canvas');
+  const PAD=4;
+  PT.eraseRegions.push({
+    x1:Math.max(0,Math.floor(x1-PAD)),y1:Math.max(0,Math.floor(y1-PAD)),
+    x2:Math.min(c.width,Math.ceil(x2+PAD)),y2:Math.min(c.height,Math.ceil(y2+PAD))
+  });
+  _ptRebuildCanvas();_ptPositionOverlays();
+  ptToast(hitCount>0?`${hitCount} frase${hitCount>1?'s':''} apagada${hitCount>1?'s':''} — Ctrl+Z`:'Área apagada — Ctrl+Z');
+}
+
+// ── UNDO ──
+function pushPdfHist(){
+  PT.hist.push({
+    groups:PT.groups.map(g=>JSON.parse(JSON.stringify(g))),
+    regions:[...PT.eraseRegions.map(r=>({...r}))]
+  });
+  if(PT.hist.length>40)PT.hist.shift();
+}
+
+function undoPdfLast(){
+  if(!PT.hist.length){ptToast('Nada para desfazer');return;}
+  const snap=PT.hist.pop();
+  PT.groups=snap.groups;PT.eraseRegions=snap.regions;
+  _ptRebuildCanvas();_ptPositionOverlays();
+  if(PT.selGrp!==null){const g=PT.groups.find(x=>x.id===PT.selGrp);if(!g||g.deleted)closePdfSB();else openPdfSB(PT.selGrp);}
+  ptToast('Desfeito');
+}
+
+// ── TOOL SWITCH — patch into Gerador's setTool ──
+function _ptSetToolHook(t){
+  const pdfTools=['pdftxt','pdfadd','pdfera'];
+  const wasInPdf=pdfTools.includes(A.tool);
+  const goingIntoPdf=pdfTools.includes(t);
+  if(wasInPdf&&!goingIntoPdf){
+    document.getElementById('pdf-txt-ov').innerHTML='';
+    document.getElementById('pdf-era-hint').classList.remove('vis');
+    document.getElementById('pdf-add-hint').classList.remove('vis');
+    closePdfSB();
+    document.getElementById('pdf-txt-props').style.display='none';
+    document.getElementById('ph').style.display='';
+    if(A.sel)document.getElementById('pf').style.display='flex';
+    document.getElementById('overlay-canvas').className='';
+  }
+  // call original behaviour
+  A.tool=t;
+  document.querySelectorAll('.tool-btn[data-t]').forEach(b=>b.classList.toggle('active',b.dataset.t===t));
+  document.getElementById('overlay-canvas').style.cursor={select:'default',eye:'crosshair',draw:'crosshair'}[t]||'crosshair';
+  if(goingIntoPdf){
+    document.getElementById('pdf-txt-props').style.display='flex';
+    document.getElementById('ph').style.display='none';
+    document.getElementById('pf').style.display='none';
+    document.getElementById('pdf-era-hint').classList.toggle('vis', t==='pdfera');
+    document.getElementById('pdf-add-hint').classList.toggle('vis', t==='pdfadd');
+    document.getElementById('overlay-canvas').className=t==='pdfera'?'pdftxt-era':t==='pdfadd'?'pdftxt-add':'';
+    const needsInit=A.mode==='pdf'&&A.page&&(!PT._bgCanvas||PT._lastPage!==A.curPage);
+    if(needsInit){showLd('Extraindo texto do PDF...');_ptInitPage().then(()=>hideLd());}
+    else _ptPositionOverlays();
+  }
+}
+// Replace setTool globally for pdf text tools; fall through to original for others
+(function(){
+  const _orig=window.setTool||setTool;
+  window.setTool=function(t){
+    if(['pdftxt','pdfadd','pdfera'].includes(t)||['pdftxt','pdfadd','pdfera'].includes(A.tool)){
+      _ptSetToolHook(t);
+    } else {
+      _orig(t);
+    }
+  };
+})();
+
+// ── CLICK ON CANVAS FOR pdfadd ──
+(function(){
+  const ov=document.getElementById('overlay-canvas');
+  const origDown=ov.onpointerdown;
+  ov.addEventListener('click',e=>{
+    if(A.tool!=='pdfadd')return;
+    const cc=document.getElementById('cc');
+    const r=cc.getBoundingClientRect();
+    const lx=e.clientX-r.left;
+    const ly=e.clientY-r.top;
+    _ptAddText(lx,ly);
+  });
+})();
+
+// ── CTRL+Z INTERCEPT for pdf text undo ──
+(function(){
+  const origHandler=document.onkeydown;
+  document.addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&e.key==='z'&&['pdftxt','pdfadd','pdfera'].includes(A.tool)){
+      e.preventDefault();e.stopImmediatePropagation();
+      undoPdfLast();
+    }
+  },true);// capture phase — fires before the existing handler
+})();
+
+// ── PAGE NAVIGATION — save/load PT state across pages ──
+(function(){
+  const _orig=window.goPage||goPage;
+  window.goPage=async function(dir){
+    const inPdfMode=['pdftxt','pdfadd','pdfera'].includes(A.tool);
+    // Save current page PT state before navigating
+    if(inPdfMode||PT._lastPage===A.curPage){
+      _ptSavePageState(A.curPage);
+    }
+    closePdfSB();
+    // Clear live state — renderPage() will also clear bgCanvas/rawCanvas
+    PT.groups=[];PT.eraseRegions=[];PT.selGrp=null;PT.hist=[];PT._lastPage=-1;
+    PT._bgCanvas=null;PT._rawCanvas=null;
+    // Navigate
+    await _orig(dir);
+    // Re-extract for new page if in PDF text mode
+    if(inPdfMode&&A.mode==='pdf'&&A.page){
+      showLd('Extraindo texto — página '+(A.curPage+1)+'...');
+      await _ptInitPage();
+      hideLd();
+    }
+  };
+})();
+
+// ── EXPORT PDF WITH EDITS ──
+async function exportPdfWithEdits(){
+  if(A.mode!=='pdf'||!A.pdf){alert('Nenhum PDF carregado.');return;}
+  // Save current page state
+  if(['pdftxt','pdfadd','pdfera'].includes(A.tool))_ptSavePageState(A.curPage);
+
+  showLd('Exportando PDF com edições...');
+  try{
+    const{PDFDocument}=PDFLib;
+    const doc=await PDFDocument.create();
+    const totalPgs=A.pdfJs?A.pdfJs.numPages:1;
+
+    for(let p=1;p<=totalPgs;p++){
+      const pageIdx=p-1;
+      showLd(`Renderizando página ${p} de ${totalPgs}...`);
+      const pdfPage=await A.pdfJs.getPage(p);
+      const dpr=PT._dpr||window.devicePixelRatio||1;
+      const sc=A.sc;const SCALE=sc*dpr;
+      const vp=pdfPage.getViewport({scale:SCALE});
+
+      // Render raw
+      const c1=document.createElement('canvas');c1.width=vp.width;c1.height=vp.height;
+      await pdfPage.render({canvasContext:c1.getContext('2d'),viewport:vp}).promise;
+
+      // Render bg
+      const cbg=document.createElement('canvas');cbg.width=vp.width;cbg.height=vp.height;
+      await pdfPage.render({canvasContext:_ptNoTextCtx(cbg.getContext('2d')),viewport:vp}).promise;
+
+      // Compose edits
+      const off=document.createElement('canvas');off.width=vp.width;off.height=vp.height;
+      const ctx=off.getContext('2d');
+      ctx.drawImage(c1,0,0);
+
+      const st=PT.pageStore[pageIdx];
+      const pageGroups=st?st.groups:(pageIdx===A.curPage?PT.groups:[]);
+      const pageRegions=st?st.regions:(pageIdx===A.curPage?PT.eraseRegions:[]);
+      const TEXT_TOP_e=0.78,TEXT_BOT_e=0.20;
+
+      for(const r of pageRegions){
+        const w=r.x2-r.x1,h=r.y2-r.y1;
+        if(w>0&&h>0)ctx.drawImage(cbg,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
+      }
+      for(const g of pageGroups){
+        if(g.deleted){
+          if(!g.added)g.members.forEach(m=>_ptEraseOrig(ctx,cbg,m.orig,TEXT_TOP_e,TEXT_BOT_e));
+          _ptEraseGroupPixels(ctx,cbg,g,vp.width,vp.height);
+        } else if(g.edited||g.added){
+          if(!g.added)g.members.forEach(m=>_ptEraseOrig(ctx,cbg,m.orig,TEXT_TOP_e,TEXT_BOT_e));
+          _ptDrawGroup(ctx,g,SCALE);
+        }
+      }
+
+      // Embed into pdf-lib at original PDF page dimensions
+      const pageW=vp.width/SCALE;const pageH=vp.height/SCALE;
+      const newPage=doc.addPage([pageW,pageH]);
+      const pngBytes=await new Promise((res,rej)=>{
+        off.toBlob(blob=>{if(!blob)rej(new Error('toBlob failed'));else blob.arrayBuffer().then(ab=>res(new Uint8Array(ab))).catch(rej);},'image/png',1.0);
+      });
+      const img=await doc.embedPng(pngBytes);
+      newPage.drawImage(img,{x:0,y:0,width:pageW,height:pageH});
+    }
+
+    const bytes=await doc.save();
+    const blob=new Blob([bytes],{type:'application/pdf'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=(A.pdfName||'editado')+'_editado.pdf';
+    a.style.position='fixed';a.style.opacity='0';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),8000);
+    ptToast(`PDF exportado — ${totalPgs} página${totalPgs>1?'s':''}!`);
+  }catch(e){alert('Erro ao exportar: '+e.message);}
+  hideLd();
+  // Re-render current page
+  await renderPage();redraw();
+}
 
 // ── AUTO-LOGIN & SESSION RESTORE ──
 (function(){
