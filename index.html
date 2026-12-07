@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PDF Module Builder — Admin v6</title>
+<title>PDF Module Builder — Admin v7</title>
 <style>
 /* ═══════════════════════════════════════════════
    PDF MODULE BUILDER — Green Professional Theme
@@ -1000,6 +1000,16 @@ body{
 #overlay-canvas.pdftxt-era{cursor:crosshair}
 #overlay-canvas.pdftxt-add{cursor:crosshair}
 
+/* ── SESSION CARDS ── */
+.sess-card{
+  display:flex;align-items:center;gap:8px;
+  background:var(--p2);border:1.5px solid var(--acc-bd);
+  border-left:3px solid var(--acc);border-radius:var(--r-md);
+  padding:9px 11px;cursor:pointer;
+  transition:background .15s;margin-bottom:6px;width:100%
+}
+.sess-card:hover{background:var(--p3)}
+
 /* ══════════════════════════════════
    TOOLBAR — labeled buttons + groups
    ══════════════════════════════════ */
@@ -1173,16 +1183,8 @@ body{
     <div class="home-logo-mark">📄</div>
     <h1>PDF / Imagem Builder</h1>
     <p>Carregue um PDF ou imagem para criar um módulo gerador de documentos com campos personalizados</p>
-    <!-- Session restore badge -->
-    <div id="session-badge" onclick="restoreSession()">
-      <span style="font-size:20px">📂</span>
-      <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:600;color:var(--acc)" class="sb-name">Sessão salva</div>
-        <div style="font-size:11px;color:var(--txt2)" class="sb-time"></div>
-      </div>
-      <button class="btn btn-acc" style="flex-shrink:0;font-size:11px">Continuar ▶</button>
-      <button class="btn btn-sec" style="flex-shrink:0;font-size:10px;padding:4px 8px" onclick="event.stopPropagation();_sessionClear();_updSessionBadge()" title="Descartar sessão">✕</button>
-    </div>
+    <!-- Session list -->
+    <div id="session-list-wrap" style="display:none;width:100%;margin-bottom:12px"></div>
     <div class="drop-zone" id="dz" ondragover="dzOver(event)" ondragleave="dzLeave()" ondrop="dzDrop(event)">
       <input type="file" accept=".pdf,image/*" onchange="loadAnyFile(this.files[0])">
       <div class="dz-icon">⬆</div>
@@ -1220,6 +1222,7 @@ body{
     <div class="tb-div"></div>
     <!-- Group 4: PDF tools -->
     <div class="tb-group">
+      <button class="btn btn-sec" onclick="promptSaveSession()" title="Salvar sessão com nome">💾 Salvar</button>
       <button class="btn btn-sec" onclick="showTestModal()" title="Prévia do formulário">👁 Prévia</button>
       <button class="btn btn-sec" onclick="dlEditedPdf()" title="Baixar PDF com campos aplicados">⬇ PDF</button>
       <button class="btn btn-sec" id="btn-img2pdf" onclick="showImg2Pdf()" title="Converter imagem para PDF" style="display:none;background:#4ade8014;border-color:#4ade8030;color:#4ade80">🖼→PDF</button>
@@ -1333,6 +1336,12 @@ body{
       <button class="tool-btn" id="btn-fh" onclick="toggleFHSel()" title="Ocultar no formulário">
         <span class="ti">🙈</span><span class="tl">Ocultar</span>
       </button>
+      <button class="tool-btn" onclick="joinSelectedFields()" title="Juntar campos selecionados em grupo (movem juntos)" style="color:var(--grn)">
+        <span class="ti">⛓</span><span class="tl">Juntar</span>
+      </button>
+      <button class="tool-btn" onclick="unjoinField()" title="Remover campo do grupo de layout">
+        <span class="ti" style="font-size:12px">⛓️‍💥</span><span class="tl">Separar</span>
+      </button>
 
       <!-- ── ZOOM (bottom-pinned) ── -->
       <div style="flex:1;min-height:8px"></div>
@@ -1397,6 +1406,16 @@ body{
               <option value="">— sem categoria —</option>
             </select>
           </div>
+          <div class="prop-row" style="margin-top:4px">
+            <label>Rotação (todos)</label>
+            <div style="display:flex;gap:5px;align-items:center">
+              <button class="btn-ndg" onclick="batchNudgeRotation(-1)" style="flex:1">−1°</button>
+              <button class="btn-ndg" onclick="batchNudgeRotation(-5)" style="flex:1">−5°</button>
+              <button class="btn-ndg" onclick="batchNudgeRotation(5)"  style="flex:1">+5°</button>
+              <button class="btn-ndg" onclick="batchNudgeRotation(1)"  style="flex:1">+1°</button>
+            </div>
+          </div>
+          <button onclick="joinSelectedFields()" style="width:100%;margin-top:6px;padding:7px;background:#4ade8014;border:1px solid #4ade8030;color:#4ade80;border-radius:5px;cursor:pointer;font-size:11px;font-family:inherit">⛓ Juntar — movem juntos</button>
           <button onclick="batchDelete()" class="btn-del" style="margin-top:6px">🗑 Excluir todos selecionados</button>
           <button onclick="clearGroup()" style="width:100%;margin-top:4px;padding:7px;background:var(--p2);border:1px solid var(--p3);color:var(--txt2);border-radius:5px;cursor:pointer;font-size:11px">✕ Desfazer seleção</button>
         </div>
@@ -1411,6 +1430,10 @@ body{
         </div>
       </div>
       <div id="pf" style="display:none;flex-direction:column;gap:8px">
+        <div id="pf-grp-banner" style="display:none;background:#4ade8010;border:1px solid #4ade8028;border-radius:6px;padding:6px 10px;margin:8px 8px 0;font-size:11px;color:#4ade80;display:flex;align-items:center;justify-content:space-between;gap:6px">
+          <span>⛓ Em grupo de layout</span>
+          <button onclick="unjoinField()" style="background:#e0505014;border:1px solid #e0505030;color:var(--red);border-radius:4px;padding:2px 7px;cursor:pointer;font-size:10px;font-family:inherit">Separar</button>
+        </div>
         <div class="prop-sec">
           <h4>Campo</h4>
           <div class="prop-row"><label>Rótulo no formulário</label><input type="text" id="p-label" oninput="ap('label',this.value)" onblur="apBlur('label',this.value)"></div>
@@ -2593,13 +2616,18 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     const charEst=sz*item.str.length*0.58;
     const w=Math.max(item.width&&item.width>1?item.width:charEst,6);
     const h=Math.max(item.height&&item.height>1?item.height:sz*1.1,5);
-    raw.push({str:item.str.trim(),tx,ty,sz,w,h,fontName:item.fontName||''});
+    // Extract rotation angle from the transform matrix [a,b,c,d,e,f]
+    // PDF Y-axis is inverted vs canvas, so negate the angle
+    const rawAngleRad=Math.atan2(item.transform[1],item.transform[0]);
+    const rotationDeg=Math.round((-rawAngleRad*180/Math.PI)*100)/100;
+    raw.push({str:item.str.trim(),tx,ty,sz,w,h,fontName:item.fontName||'',rotationDeg});
   }
   raw.sort((a,b)=>(Math.round(b.ty*2)/2-Math.round(a.ty*2)/2)||a.tx-b.tx);
   const merged=[];
   for(const item of raw){
     const last=merged[merged.length-1];
-    const sameBaseline=last&&Math.abs(last.ty-item.ty)<5;
+    // Only merge items with the same rotation (within 1°)
+    const sameBaseline=last&&Math.abs(last.ty-item.ty)<5&&Math.abs((last.rotationDeg||0)-(item.rotationDeg||0))<1;
     const gap=last?(item.tx-(last.tx+last.w)):Infinity;
     const charW=Math.max(item.sz,last?last.sz:0)*0.62;
     if(sameBaseline&&gap>=0&&gap<charW*5){
@@ -2611,7 +2639,7 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       last.h=Math.max(last.h,item.h);last.sz=Math.max(last.sz,item.sz);
       if(!last.fontName&&item.fontName)last.fontName=item.fontName;
     } else {
-      merged.push({str:item.str,tx:item.tx,ty:item.ty,sz:item.sz,w:item.w,h:item.h,fontName:item.fontName||''});
+      merged.push({str:item.str,tx:item.tx,ty:item.ty,sz:item.sz,w:item.w,h:item.h,fontName:item.fontName||'',rotationDeg:item.rotationDeg||0});
     }
   }
   // ── Label detector ──
@@ -2660,7 +2688,7 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       fontFamily:autoFont,color:autoColor,eraseColor:bg,
       bold:autoBold,uppercase:false,required:false,
       defaultValue:s,placeholder:s,
-      rotation:0,locked:false,
+      rotation:Math.round((item.rotationDeg||0)*10)/10,locked:false,
       categoryId:catId,selectOptions:'',drawPts:[],
       maxLen:0,formHidden:false,useTemplate:false,templateStr:'',
       pageIndex:pageIdx,
@@ -2910,7 +2938,8 @@ function omDown(e){
       }
       const h=hdlHit(cp,f);
       selF(hid);
-      // if dragging a grouped field, move all in multiSel together
+      // After selF, multiSel may have been expanded for layout group
+      // if dragging a grouped field (layout group or manual multiSel), move all together
       if(A.multiSel.has(hid)&&A.multiSel.size>1&&!h&&!f.locked){
         // snapshot origin positions for all grouped fields
         const origins={};
@@ -3084,7 +3113,7 @@ function nF(type,x,y,w,h){
     categoryId:catId,selectOptions:'',drawPts:[],
     genBtn:true,genMode:'fixed',genValue:'',genMaxLen:11,genAlpha:true,genPrefix:'',
     maxLen:0,formHidden:false,readOnly:false,previewText:'',useTemplate:false,templateStr:'',
-    pageIndex:A.curPage,borderRadius:0};
+    pageIndex:A.curPage,borderRadius:0,layoutGroupId:''};
 }
 
 // ── CATEGORIES ──
@@ -3122,6 +3151,16 @@ function selF(id){
   // If the field belongs to another page, navigate there instead of showing on current page
   if(id){const _tf=A.fields.find(x=>x.id===id);if(_tf&&((_tf.pageIndex||0)!==A.curPage)){_goToPage(_tf.pageIndex||0);return;}}
   A.sel=id;
+  // Auto-expand multiSel for layout group members
+  if(id){
+    const _sf=A.fields.find(x=>x.id===id);
+    if(_sf&&_sf.layoutGroupId){
+      const _grpMembers=A.fields.filter(x=>x.layoutGroupId===_sf.layoutGroupId);
+      if(_grpMembers.length>1){
+        _grpMembers.forEach(x=>A.multiSel.add(x.id));
+      }
+    }
+  }
   // Always hide batch panel when selecting a single field
   const batchEl=document.getElementById('pf-batch');if(batchEl)batchEl.style.display='none';
   if(!id){document.getElementById('ph').style.display='';document.getElementById('pf').style.display='none';}
@@ -3160,6 +3199,9 @@ function selF(id){
     // formHidden
     setTog('t-fh',f.formHidden);
     updFHBtn();
+    // layout group banner
+    const grpBanner=document.getElementById('pf-grp-banner');
+    if(grpBanner)grpBanner.style.display=f.layoutGroupId?'flex':'none';
     // syncId
     const psync=document.getElementById('p-sync');if(psync)psync.value=f.syncId||'';
     updSyncStatus(f);
@@ -3255,6 +3297,47 @@ function batchDelete(){
   A.multiSel.clear();A.groupMode=false;A.sel=null;
   updGroupBtn();selF(null);saveH();redraw();updFL();
 }
+// ── LAYOUT GROUPS (move/edit together) ──
+function joinSelectedFields(){
+  const ids=[...A.multiSel];
+  if(ids.length<2){alert('Selecione 2 ou mais campos para juntar.');return;}
+  // Use existing group if all share one, else create new
+  const fields=ids.map(id=>A.fields.find(x=>x.id===id)).filter(Boolean);
+  const existingGid=fields[0].layoutGroupId;
+  const allSameGid=existingGid&&fields.every(f=>f.layoutGroupId===existingGid);
+  const gid=allSameGid?existingGid:'lg'+(Date.now());
+  fields.forEach(f=>f.layoutGroupId=gid);
+  saveH();redraw();updFL();
+  ptToast('🔗 '+ids.length+' campos juntados — movem juntos');
+}
+function unjoinField(){
+  if(!A.sel)return;
+  const f=A.fields.find(x=>x.id===A.sel);if(!f||!f.layoutGroupId)return;
+  const gid=f.layoutGroupId;
+  const peers=A.fields.filter(x=>x.layoutGroupId===gid);
+  if(peers.length<=2){
+    // last 2 or single — dissolve whole group
+    peers.forEach(x=>x.layoutGroupId='');
+    ptToast('Grupo desfeito');
+  } else {
+    f.layoutGroupId='';
+    ptToast('Campo removido do grupo');
+  }
+  A.multiSel.clear();
+  saveH();redraw();updFL();updBatchPanel();
+}
+function clearAllLayoutGroups(){
+  A.fields.forEach(f=>f.layoutGroupId='');
+  A.multiSel.clear();
+  saveH();redraw();updFL();updBatchPanel();
+  ptToast('Todos os grupos desfeitos');
+}
+function batchNudgeRotation(dir){
+  const fields=_batchFields();if(!fields.length)return;
+  fields.forEach(f=>{f.rotation=(+(f.rotation||0)+dir);});
+  saveH();redraw();
+}
+
 function updBatchPanel(){
   const n=A.multiSel.size;
   const batch=document.getElementById('pf-batch');
@@ -3363,7 +3446,7 @@ function updFL(){
     return '<div class="fl-item'+(f.id===A.sel?' sel':A.multiSel.has(f.id)?' sel" style="border-left:2px solid #4ade80':'')+
       (dimmed?'" style="opacity:0.4':'')+'" onclick="selF(\''+f.id+'\')">'+
       '<span style="font-size:9px;font-weight:700;width:16px;text-align:center;color:'+(FC[f.type]||'#999')+';flex-shrink:0">'+(TL[f.type]||'?')+'</span>'+
-      (A.multiSel.has(f.id)?'<span style="font-size:9px;color:#4ade80;flex-shrink:0">🔗</span>':'')+
+      (f.layoutGroupId?'<span style="font-size:9px;color:#4ade80;flex-shrink:0" title="Grupo de layout">⛓</span>':(A.multiSel.has(f.id)?'<span style="font-size:9px;color:#4ade80;flex-shrink:0">🔗</span>':''))+
       (f.locked?'<span style="font-size:9px;color:#e05050;flex-shrink:0">🔒</span>':'')+
       '<span class="fl-label">'+f.label+'</span>'+otherPg+
       '<span class="fl-del" onclick="event.stopPropagation();rmF(\''+f.id+'\')">✕</span></div>';
@@ -4598,7 +4681,9 @@ async function genHtml(){
     maxLen:+(f.maxLen||0),
     formHidden:f.formHidden||false,
     useTemplate:f.useTemplate||false,
-    templateStr:f.templateStr||''
+    templateStr:f.templateStr||'',
+    rotation:+(f.rotation||0),
+    layoutGroupId:f.layoutGroupId||''
   })));
 
   // Build steps from categories
@@ -5450,43 +5535,69 @@ function sgClear(fid){
 </html>`;
 }
 
-// ── SESSION PERSISTENCE ──
-const _SESSION_KEY='pb_session';
+// ── SESSION PERSISTENCE — multi-slot ──
+const _SESSIONS_KEY='pb_sessions';
+const _SESSIONS_MAX=6;
 
+function _sessionsLoad(){
+  try{const r=localStorage.getItem(_SESSIONS_KEY);return r?JSON.parse(r):[];}catch(_){return[];}
+}
+function _sessionsSave(list){
+  try{localStorage.setItem(_SESSIONS_KEY,JSON.stringify(list));}catch(_){}
+}
+
+// Auto-save: updates the slot named _auto (the most recent autosave)
 function _sessionSave(){
   if(!A.authed)return;
-  try{
-    const b64=A.mode==='image'?A.imgB64:(A.pdf?ab64Adm(A.pdf):'');
-    const data={
-      pdfName:A.pdfName,
-      mode:A.mode||'pdf',
-      pdfB64:b64,
-      imgMime:A.imgMime||'',
-      imgW:A.pw||0,imgH:A.ph||0,
-      fields:A.fields,
-      categories:A.categories,
-      _catId:A._catId,
-      _fid:A._fid,
-      savedAt:Date.now()
-    };
-    localStorage.setItem(_SESSION_KEY,JSON.stringify(data));
-  }catch(e){
-    try{
-      const data={
-        pdfName:A.pdfName,
-        mode:A.mode||'pdf',
-        pdfB64:'',
-        fields:A.fields,
-        categories:A.categories,
-        _catId:A._catId,
-        _fid:A._fid,
-        savedAt:Date.now(),
-        noPdf:true
-      };
-      localStorage.setItem(_SESSION_KEY,JSON.stringify(data));
-    }catch(_){}
+  _sessionSaveNamed('_auto');
+}
+
+function _sessionSaveNamed(slotName){
+  if(!A.authed)return;
+  let b64='';
+  try{b64=A.mode==='image'?A.imgB64:(A.pdf?ab64Adm(A.pdf):'');}catch(_){}
+  const data={
+    id:slotName,
+    pdfName:A.pdfName,
+    mode:A.mode||'pdf',
+    pdfB64:b64,
+    imgMime:A.imgMime||'',
+    imgW:A.pw||0,imgH:A.ph||0,
+    fields:A.fields,
+    categories:A.categories,
+    _catId:A._catId,
+    _fid:A._fid,
+    savedAt:Date.now(),
+    noPdf:!b64
+  };
+  let list=_sessionsLoad();
+  const idx=list.findIndex(s=>s.id===slotName);
+  if(idx>=0)list[idx]=data;
+  else{
+    list.unshift(data);
+    if(list.length>_SESSIONS_MAX)list=list.slice(0,_SESSIONS_MAX);
+  }
+  // Try saving with PDF; on quota error, strip PDF and retry
+  try{_sessionsSave(list);}
+  catch(e){
+    data.pdfB64='';data.noPdf=true;
+    if(idx>=0)list[idx]=data;else list[0]=data;
+    try{_sessionsSave(list);}catch(_){}
   }
   _updSessionBadge();
+}
+
+function promptSaveSession(){
+  const name=prompt('Nome para esta sessão:',A.pdfName||'Sessão');
+  if(!name)return;
+  const slotId='slot_'+Date.now();
+  // Build and save directly with the user-chosen name as pdfName
+  const prevName=A.pdfName;
+  A.pdfName=name;
+  _sessionSaveNamed(slotId);
+  A.pdfName=prevName;
+  _updSessionBadge();
+  ptToast('💾 Salvo: '+name);
 }
 
 function ab64Adm(buf){
@@ -5495,51 +5606,56 @@ function ab64Adm(buf){
   return btoa(s);
 }
 
-function _sessionClear(){
-  try{localStorage.removeItem(_SESSION_KEY);}catch(_){}
+function _sessionClear(id){
+  if(id){
+    let list=_sessionsLoad();
+    list=list.filter(s=>s.id!==id);
+    _sessionsSave(list);
+  } else {
+    // clear all
+    try{localStorage.removeItem(_SESSIONS_KEY);}catch(_){}
+  }
   _updSessionBadge();
 }
 
 function _updSessionBadge(){
-  const badge=document.getElementById('session-badge');if(!badge)return;
-  try{
-    const raw=localStorage.getItem(_SESSION_KEY);
-    if(!raw){badge.style.display='none';return;}
-    const d=JSON.parse(raw);
+  const wrap=document.getElementById('session-list-wrap');if(!wrap)return;
+  const list=_sessionsLoad();
+  if(!list.length){wrap.style.display='none';return;}
+  wrap.style.display='block';
+  wrap.innerHTML=list.map(d=>{
     const ago=Math.round((Date.now()-d.savedAt)/60000);
     const agoStr=ago<1?'agora':ago<60?ago+'min':Math.round(ago/60)+'h';
-    badge.style.display='flex';
-    badge.querySelector('.sb-name').textContent=d.pdfName||'Sessão';
-    badge.querySelector('.sb-time').textContent='Salvo '+agoStr+' atrás'+(d.noPdf?' (sem PDF)':'');
-  }catch(_){badge.style.display='none';}
+    const isAuto=d.id==='_auto';
+    const label=isAuto?'Autosave':(d.pdfName||'Sessão');
+    return `<div class="sess-card" onclick="restoreSession('${d.id}')">
+      <span style="font-size:18px">${isAuto?'🔄':'📂'}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:600;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${label}</div>
+        <div style="font-size:10px;color:var(--txt2)">${agoStr} atrás${d.noPdf?' · sem PDF':''}</div>
+      </div>
+      <button class="btn btn-acc" style="flex-shrink:0;font-size:10px;padding:4px 8px">▶</button>
+      <button class="btn btn-sec" style="flex-shrink:0;font-size:10px;padding:4px 7px" onclick="event.stopPropagation();_sessionClear('${d.id}')">✕</button>
+    </div>`;
+  }).join('');
 }
 
 function _checkSavedSession(){
-  try{
-    const raw=localStorage.getItem(_SESSION_KEY);
-    if(raw){
-      const d=JSON.parse(raw);
-      if(d&&d.fields&&d.fields.length>0){
-        // Show home with the restore option visible
-        showScreen('s-home');
-        _updSessionBadge();
-        return;
-      }
-    }
-  }catch(_){}
   showScreen('s-home');
+  _updSessionBadge();
 }
 
-async function restoreSession(){
+async function restoreSession(id){
   try{
-    const raw=localStorage.getItem(_SESSION_KEY);if(!raw)return;
-    const d=JSON.parse(raw);
-    if(!d||!d.fields||!d.fields.length){alert('Sessão vazia ou corrompida.');return;}
+    const list=_sessionsLoad();
+    const d=id?list.find(s=>s.id===id):list[0];
+    if(!d){alert('Sessão não encontrada.');return;}
+    if(!d.fields||!d.fields.length){alert('Sessão vazia ou corrompida.');return;}
     if(d.noPdf||!d.pdfB64){
-      alert('Esta sessão foi salva sem o PDF (limite de armazenamento atingido).\nCarregue o PDF manualmente.');
-      // restore fields/categories only — user will reload PDF
-      A.fields=d.fields;A.categories=d.categories||[];A._catId=d._catId||0;A._fid=d._fid||0;
-      A.pdfName=d.pdfName||'template';
+      if(confirm('Esta sessão foi salva sem o PDF (limite de armazenamento).\nRestaurar apenas campos e categorias?')){
+        A.fields=d.fields;A.categories=d.categories||[];A._catId=d._catId||0;A._fid=d._fid||0;
+        A.pdfName=d.pdfName||'template';
+      }
       showScreen('s-home');
       return;
     }
@@ -5961,7 +6077,11 @@ function _ptPositionOverlays(){
     div.style.top=((g.by-g.h*TEXT_TOP)/dpr)+'px';
     div.style.width=(g.w/dpr)+'px';
     div.style.height=(g.h*(TEXT_TOP+TEXT_BOT)/dpr)+'px';
-    div.style.transformOrigin='0 100%';
+    // Pivot must align with the canvas baseline point (g.bx, g.by).
+    // The div top is at (g.by - g.h*TEXT_TOP), height is g.h*(TEXT_TOP+TEXT_BOT).
+    // Baseline sits TEXT_TOP/(TEXT_TOP+TEXT_BOT) from the top of the div.
+    const baselinePct=(TEXT_TOP/(TEXT_TOP+TEXT_BOT)*100).toFixed(2);
+    div.style.transformOrigin=`0 ${baselinePct}%`;
     div.style.transform=`rotate(${g.angleDeg}deg)`;
     const preview=g.str.length>50?g.str.slice(0,50)+'…':g.str;
     div.title=`"${preview}" | ${g.fontSize.toFixed(1)}pt`;
