@@ -1744,7 +1744,10 @@ body{
           <span id="grp-info-txt">🔗 0 agrupados</span>
           <button onclick="clearGroup()" style="background:none;border:none;color:#4ade80;cursor:pointer;font-size:11px;padding:0 2px" title="Limpar grupo">✕</button>
         </div>
-        <div style="font-size:9px;color:var(--txt3);margin-bottom:4px">Shift+clique para agrupar campos e mover juntos</div>
+        <div style="display:flex;align-items:center;gap:5px;margin-bottom:5px">
+          <div style="font-size:9px;color:var(--txt3);flex:1">Shift+clique para selecionar vários e editar em lote</div>
+          <button onclick="selectAllOnPage()" title="Selecionar todos os campos desta página" style="background:var(--acc-bg);border:1px solid var(--acc-bd);border-radius:4px;color:var(--acc);cursor:pointer;font-size:9px;padding:2px 6px;white-space:nowrap;flex-shrink:0">✓ Todos</button>
+        </div>
         <div id="fl" style="max-height:260px;overflow-y:auto"></div>
       </div>
     </div>
@@ -2439,6 +2442,14 @@ async function goPage(dir){
   updFL();redraw();
 }
 
+async function _goToPage(pageIdx){
+  if(A.mode!=='pdf'||!A.pdfJs)return;
+  if(pageIdx<0||pageIdx>=A.totalPages)return;
+  const dir=pageIdx-A.curPage;
+  if(dir===0)return;
+  await goPage(dir);
+}
+
 function autoFitScale(){
   const cw=document.getElementById('cw');
   if(!cw||!A.pw||!A.ph)return;
@@ -3108,6 +3119,8 @@ function updCatUI(){
 }
 
 function selF(id){
+  // If the field belongs to another page, navigate there instead of showing on current page
+  if(id){const _tf=A.fields.find(x=>x.id===id);if(_tf&&((_tf.pageIndex||0)!==A.curPage)){_goToPage(_tf.pageIndex||0);return;}}
   A.sel=id;
   // Always hide batch panel when selecting a single field
   const batchEl=document.getElementById('pf-batch');if(batchEl)batchEl.style.display='none';
@@ -3371,10 +3384,18 @@ function updFL(){
     else if(A.categories.length>0)html+='<div style="font-size:9px;color:var(--txt3);padding:4px 2px 2px;margin-top:4px">Sem categoria</div>';
     html+=g.fields.map(f=>fieldRow(f,false)).join('');
   }
-  // other-page fields shown dimmed at the bottom
+  // other-page fields: show count chip only — clicking navigates to their page
   if(otherFields.length){
-    html+='<div style="font-size:9px;color:var(--txt3);padding:6px 2px 2px;margin-top:6px;border-top:1px solid var(--p3)">Outras páginas</div>';
-    html+=otherFields.map(f=>fieldRow(f,true)).join('');
+    // group by page index
+    const byPage={};
+    otherFields.forEach(f=>{const pi=(f.pageIndex||0);if(!byPage[pi])byPage[pi]=0;byPage[pi]++;});
+    html+='<div style="margin-top:8px;border-top:1px solid var(--p3);padding-top:6px">';
+    Object.entries(byPage).forEach(([pi,cnt])=>{
+      html+='<div onclick="_goToPage('+pi+')" style="display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:5px;cursor:pointer;font-size:10px;color:var(--txt2);transition:background .12s" onmouseover="this.style.background=\'var(--p3)\'" onmouseout="this.style.background=\'\'">'
+        +'<span style="color:var(--acc)">↗</span> Ir para Pág '+(+pi+1)+' <span style="margin-left:auto;background:var(--p3);border-radius:10px;padding:1px 6px;font-size:9px">'+cnt+' campo'+(cnt>1?'s':'')+'</span>'
+        +'</div>';
+    });
+    html+='</div>';
   }
   list.innerHTML=html;
   const sb=document.getElementById('ed-status');if(!sb)return;
@@ -3740,6 +3761,18 @@ function clearGroup(){
   updGroupBtn();
   updBatchPanel();
   redraw();updFL();
+}
+
+function selectAllOnPage(){
+  A.multiSel.clear();
+  A.fields.filter(f=>(f.pageIndex||0)===A.curPage&&!f.locked).forEach(f=>A.multiSel.add(f.id));
+  if(A.multiSel.size>0){
+    A.groupMode=false;
+    // set primary sel to first
+    const first=[...A.multiSel][0];
+    A.sel=first;
+  }
+  updGroupBtn();redraw();updFL();updBatchPanel();
 }
 
 function updGroupBtn(){
@@ -4142,13 +4175,15 @@ async function bldPdf(vals){
   }
   for(const f of A.fields){
     if(f.type==='draw')continue; // draw fields carry no erasable area
-    const yb=pgH-f.y-f.h;
+    const _fPg=A.mode==='pdf'&&A.totalPages>1?doc.getPage(Math.min(f.pageIndex||0,doc.getPageCount()-1)):page;
+    const _fPgH=_fPg.getSize().height;
+    const yb=_fPgH-f.y-f.h;
     if(f.eraseColor!=='transparent'){
       const c=h2r(f.eraseColor||'#ffffff');
       const br=+(f.borderRadius||0);
       const path=br>0?_pdfRRect(f.x,yb,f.w,f.h,br):null;
-      if(path){try{page.drawSvgPath(path,{color:rgb(c[0],c[1],c[2])});}catch(_){page.drawRectangle({x:f.x,y:yb,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}}
-      else{page.drawRectangle({x:f.x,y:yb,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}
+      if(path){try{_fPg.drawSvgPath(path,{color:rgb(c[0],c[1],c[2])});}catch(_){_fPg.drawRectangle({x:f.x,y:yb,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}}
+      else{_fPg.drawRectangle({x:f.x,y:yb,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}
     }
   }
   // Pass 2: text, state, select, static
@@ -4157,9 +4192,16 @@ async function bldPdf(vals){
   for(const f of A.fields){
     if(!['text','state','select','static'].includes(f.type))continue;
     let v=(f.type==='static'?f.defaultValue:(vals[f.id]||f.defaultValue))||'';
+    // Template: assemble segments — editable parts use their default text
+    if(f.useTemplate&&f.templateStr){
+      try{v=assembleTmpl(f.templateStr,null);}catch(_){}
+    }
     if(f.uppercase)v=v.toUpperCase();
     if(_needNorm)v=_normAscii(v);
     if(!v)continue;
+    // Resolve page for this field (multi-page support)
+    const _fPg2=A.mode==='pdf'&&A.totalPages>1?doc.getPage(Math.min(f.pageIndex||0,doc.getPageCount()-1)):page;
+    const _fPgH2=_fPg2.getSize().height;
     const c=h2r(f.color||'#000000');
     const sz=Math.max(4,+(f.fontSize||10));
     // Y placement: use exact PDF baseline captured at extraction when available;
@@ -4168,7 +4210,7 @@ async function bldPdf(vals){
     if(f.baselineY&&f.baselineY>0){
       textY=Math.max(1,f.baselineY);
     } else {
-      textY=Math.max(1,pgH-f.y-f.h*0.5-sz*0.3);
+      textY=Math.max(1,_fPgH2-f.y-f.h*0.5-sz*0.3);
     }
     const rot=(f.rotation||0);
     const talign=f.textAlign||'left';
@@ -4193,25 +4235,25 @@ async function bldPdf(vals){
     textX=Math.max(f.x,textX);
     const finalY=Math.max(1,textY+toy);
     // Clip rect as safety net — after font-shrink, should rarely activate
-    const clipX=f.x, clipY=pgH-f.y-f.h, clipW=Math.max(f.w,1), clipH=Math.max(f.h,1);
+    const clipX=f.x, clipY=_fPgH2-f.y-f.h, clipW=Math.max(f.w,1), clipH=Math.max(f.h,1);
     try{
       if(rot!==0){
         const rad=rot*Math.PI/180;
         const cos=Math.cos(rad),sin=Math.sin(rad);
-        const cx=f.x+f.w/2, cy=pgH-f.y-f.h/2;
-        page.pushOperators(
+        const cx=f.x+f.w/2, cy=_fPgH2-f.y-f.h/2;
+        _fPg2.pushOperators(
           pushGraphicsState(),
           concatTransformationMatrix(cos,-sin,sin,cos,cx*(1-cos)+cy*sin,cy*(1-cos)-cx*sin)
         );
-        page.drawText(v,{x:textX,y:finalY,size:fitSz,font:usedFont,color:rgb(c[0],c[1],c[2])});
-        page.pushOperators(popGraphicsState());
+        _fPg2.drawText(v,{x:textX,y:finalY,size:fitSz,font:usedFont,color:rgb(c[0],c[1],c[2])});
+        _fPg2.pushOperators(popGraphicsState());
       } else {
-        page.pushOperators(
+        _fPg2.pushOperators(
           pushGraphicsState(),
           _mt(clipX,clipY),_lt(clipX+clipW,clipY),_lt(clipX+clipW,clipY+clipH),_lt(clipX,clipY+clipH),_cp(),_cl(),_ep()
         );
-        page.drawText(v,{x:textX,y:finalY,size:fitSz,font:usedFont,color:rgb(c[0],c[1],c[2])});
-        page.pushOperators(popGraphicsState());
+        _fPg2.drawText(v,{x:textX,y:finalY,size:fitSz,font:usedFont,color:rgb(c[0],c[1],c[2])});
+        _fPg2.pushOperators(popGraphicsState());
       }
     }catch(_){}
   }
@@ -4220,8 +4262,9 @@ async function bldPdf(vals){
     if(f.type!=='photo')continue;
     const file=A._photoFiles[f.id];if(!file)continue;
     try{
+      const _fPg3=A.mode==='pdf'&&A.totalPages>1?doc.getPage(Math.min(f.pageIndex||0,doc.getPageCount()-1)):page;
       const pdfImg=await _admEmbedImg(doc,file);
-      page.drawImage(pdfImg,{x:f.x,y:pgH-f.y-f.h,width:f.w,height:f.h});
+      _fPg3.drawImage(pdfImg,{x:f.x,y:_fPg3.getSize().height-f.y-f.h,width:f.w,height:f.h});
     }catch(_){}
   }
   // Pass 4: signature fields
@@ -4229,10 +4272,11 @@ async function bldPdf(vals){
     if(f.type!=='sig')continue;
     const dataUrl=A._sigDataUrls[f.id];if(!dataUrl)continue;
     try{
+      const _fPg4=A.mode==='pdf'&&A.totalPages>1?doc.getPage(Math.min(f.pageIndex||0,doc.getPageCount()-1)):page;
       const raw=atob(dataUrl.split(',')[1]);const sd=new Uint8Array(raw.length);
       for(let i=0;i<raw.length;i++)sd[i]=raw.charCodeAt(i);
       const img=await doc.embedPng(sd);
-      page.drawImage(img,{x:f.x,y:pgH-f.y-f.h,width:f.w,height:f.h,opacity:0.9});
+      _fPg4.drawImage(img,{x:f.x,y:_fPg4.getSize().height-f.y-f.h,width:f.w,height:f.h,opacity:0.9});
     }catch(_){}
   }
   return await doc.save();
