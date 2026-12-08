@@ -528,7 +528,8 @@ body{
   border-left:1px solid var(--p3);
   overflow-y:auto;padding:8px;
   display:flex;flex-direction:column;gap:6px;
-  flex-shrink:0;transition:width .2s
+  flex-shrink:0;transition:width .2s;
+  overflow-anchor:none
 }
 .ed-props.collapsed{width:0;padding:0;overflow:hidden;border:none}
 
@@ -3132,6 +3133,7 @@ function renameCat(id,name){
   const c=A.categories.find(x=>x.id===id);if(c)c.name=name;saveH();updFL();
 }
 function updCatUI(){
+  const _ep2=document.querySelector('.ed-props');const _st2=_ep2?_ep2.scrollTop:0;
   const el=document.getElementById('cat-list');if(!el)return;
   el.innerHTML=A.categories.map(c=>
     '<div style="display:flex;align-items:center;gap:5px;margin-bottom:5px">'+
@@ -3145,11 +3147,15 @@ function updCatUI(){
   sel.innerHTML='<option value="">— sem categoria —</option>'+
     A.categories.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
   if(A.sel){const f=A.fields.find(x=>x.id===A.sel);if(f)sel.value=f.categoryId||'';}
+  if(_ep2)requestAnimationFrame(()=>requestAnimationFrame(()=>{_ep2.scrollTop=_st2;}));
 }
 
 function selF(id){
   // If the field belongs to another page, navigate there instead of showing on current page
   if(id){const _tf=A.fields.find(x=>x.id===id);if(_tf&&((_tf.pageIndex||0)!==A.curPage)){_goToPage(_tf.pageIndex||0);return;}}
+  // Preserve right-sidebar scroll position across field switches
+  const _epEl=document.querySelector('.ed-props');
+  const _epST=_epEl?_epEl.scrollTop:0;
   A.sel=id;
   // Auto-expand multiSel for layout group members
   if(id){
@@ -3216,6 +3222,8 @@ function selF(id){
   }
   updFL();redraw();
   updBatchPanel();
+  // Restore sidebar scroll — double RAF ensures we're past the browser's post-layout pass
+  if(_epEl)requestAnimationFrame(()=>requestAnimationFrame(()=>{_epEl.scrollTop=_epST;}));
 }
 
 function updCoords(f){
@@ -3946,6 +3954,7 @@ function redoA(){if(A.hi>=A.hist.length-1)return;A.hi++;A.fields=JSON.parse(JSON
 
 // ── SELECT OPTIONS EDITOR ──
 function rebuildOptList(raw){
+  const _ep3=document.querySelector('.ed-props');const _st3=_ep3?_ep3.scrollTop:0;
   const items=(raw||'').split('\n').filter(Boolean);
   const el=document.getElementById('opt-list');if(!el)return;
   el.innerHTML=items.map((v,i)=>
@@ -3954,6 +3963,7 @@ function rebuildOptList(raw){
     '<button class="opt-del" onclick="delOptItem('+i+')" title="Remover">✕</button>'+
     '</div>'
   ).join('');
+  if(_ep3)requestAnimationFrame(()=>requestAnimationFrame(()=>{_ep3.scrollTop=_st3;}));
 }
 function getOptItems(){
   return Array.from(document.querySelectorAll('#opt-list .opt-item input')).map(i=>i.value.trim()).filter(Boolean);
@@ -5713,10 +5723,32 @@ function showCoordsExport(){
     w:Math.round(f.w*10)/10,
     h:Math.round(f.h*10)/10,
     fontSize:+(f.fontSize||10),
+    color:f.color||'#000000',
+    bold:!!f.bold,
+    italic:!!f.italic,
+    fontFamily:f.fontFamily||'',
+    textAlign:f.textAlign||'left',
     rotation:f.rotation||0,
     categoryId:f.categoryId||''
   }));
-  const json=JSON.stringify(data,null,2);
+  // Include PDF text layer edits (font/color/bold/position) from PT engine
+  const ptEdits=PT.groups.filter(g=>!g.deleted&&(g.edited||g.added)).map(g=>({
+    type:'pdf_text_edit',
+    id:'ptg_'+g.id,
+    text:g.newStr!==null?g.newStr:g.str,
+    bx:Math.round(g.bx*10)/10,
+    by:Math.round(g.by*10)/10,
+    w:Math.round(g.w*10)/10,
+    fontSize:+(g.newFontSize!==null?g.newFontSize:g.fontSize),
+    color:g.newColor||g.color,
+    bold:g.newBold!==null?g.newBold:g.bold,
+    italic:g.newItalic!==null?g.newItalic:g.italic,
+    fontFamily:(g.newFont||g.fontName||'Arial').split(',')[0],
+    angleDeg:Math.round(g.angleDeg*10)/10,
+    added:!!g.added
+  }));
+  const exportObj=ptEdits.length?{fields:data,pdfTextEdits:ptEdits}:{fields:data};
+  const json=JSON.stringify(exportObj,null,2);
   const box=document.getElementById('exp-code');if(box)box.textContent=json;
   A._coordsExportJson=json;
   document.getElementById('modal-exp').classList.add('open');
@@ -6111,6 +6143,10 @@ function openPdfSB(id){
   const rot=Math.abs(g.angleDeg)<0.5?'0°':g.angleDeg.toFixed(1)+'°';
   const noSel=document.getElementById('pt-no-sel');if(noSel)noSel.style.display='none';
   const fields=document.getElementById('pt-fields');if(!fields)return;
+  // Save sidebar scroll before innerHTML wipe
+  const _ep=document.querySelector('.ed-props');
+  const _epST2=_ep?_ep.scrollTop:0;
+  const _isSameGroup=(PT.selGrp===id);
   fields.style.display='flex';
   const esc2=s=>(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   fields.innerHTML=`
@@ -6152,15 +6188,17 @@ function openPdfSB(id){
     </div>
     <div class="prow"><label>Posição (px físicos)</label>
       <div class="pg2">
-        <div><label style="font-size:9px;color:var(--txt3)">X</label><input type="number" id="pt-bx" value="${Math.round(g.bx)}" step="1" oninput="livePdfEdit()"></div>
-        <div><label style="font-size:9px;color:var(--txt3)">Y</label><input type="number" id="pt-by" value="${Math.round(g.by)}" step="1" oninput="livePdfEdit()"></div>
-        <div><label style="font-size:9px;color:var(--txt3)">Largura</label><input type="number" id="pt-w" value="${Math.round(g.w)}" step="1" oninput="livePdfEdit()"></div>
+        <div><label style="font-size:9px;color:var(--txt3)">X</label><input type="number" id="pt-bx" value="${g.bx.toFixed(1)}" step="0.5" oninput="livePdfEdit()"></div>
+        <div><label style="font-size:9px;color:var(--txt3)">Y</label><input type="number" id="pt-by" value="${g.by.toFixed(1)}" step="0.5" oninput="livePdfEdit()"></div>
+        <div><label style="font-size:9px;color:var(--txt3)">Largura</label><input type="number" id="pt-w" value="${g.w.toFixed(1)}" step="0.5" oninput="livePdfEdit()"></div>
         <div><label style="font-size:9px;color:var(--txt3)">Rot°</label><input type="number" id="pt-rot" value="${g.angleDeg.toFixed(1)}" step="0.5" oninput="livePdfEdit()"></div>
       </div>
     </div>
     ${g.added?'':`<button class="prst" onclick="resetPdfGroup()">↺ Restaurar original</button>`}
     <button class="pdel" onclick="deletePdfGroup()">🗑 Apagar frase</button>
   `;
+  // Restore scroll when refreshing the same group (nudge, style change); let scroll reset for new selections
+  if(_ep&&_isSameGroup)requestAnimationFrame(()=>requestAnimationFrame(()=>{_ep.scrollTop=_epST2;}));
 }
 
 function syncPtCol(src){
@@ -6198,8 +6236,13 @@ function livePdfEdit(){
   if(!isNaN(size))g.newFontSize=size;
   g.newBold=style[0]==='1';g.newItalic=style[1]==='1';
   g.edited=true;
+  // Keep coord inputs in sync with current float state after any style/font change
+  const _bxe=document.getElementById('pt-bx');if(_bxe&&document.activeElement!==_bxe)_bxe.value=g.bx.toFixed(1);
+  const _bye=document.getElementById('pt-by');if(_bye&&document.activeElement!==_bye)_bye.value=g.by.toFixed(1);
+  const _we=document.getElementById('pt-w');if(_we&&document.activeElement!==_we)_we.value=g.w.toFixed(1);
+  const _rote=document.getElementById('pt-rot');if(_rote&&document.activeElement!==_rote)_rote.value=g.angleDeg.toFixed(1);
   if(!isNaN(nbx)&&!isNaN(nby)&&!isNaN(nrot)&&!isNaN(nw)){
-    if(Math.abs(nbx-g.bx)>0.5||Math.abs(nby-g.by)>0.5||Math.abs(nrot-g.angle)>0.01||Math.abs(nw-g.w)>0.5){
+    if(Math.abs(nbx-g.bx)>0.01||Math.abs(nby-g.by)>0.01||Math.abs(nrot-g.angle)>0.001||Math.abs(nw-g.w)>0.01){
       g.bx=nbx;g.by=nby;g.angle=nrot;g.angleDeg=nrot*180/Math.PI;g.w=nw;
     }
   }
@@ -6216,8 +6259,8 @@ function nudgePdfGroup(dx,dy){
   g.edited=true;
   _ptRebuildCanvas();_ptPositionOverlays();
   // Re-open sidebar to refresh position values without losing selection
-  const bxe=document.getElementById('pt-bx');if(bxe)bxe.value=Math.round(g.bx);
-  const bye=document.getElementById('pt-by');if(bye)bye.value=Math.round(g.by);
+  const bxe=document.getElementById('pt-bx');if(bxe)bxe.value=g.bx.toFixed(1);
+  const bye=document.getElementById('pt-by');if(bye)bye.value=g.by.toFixed(1);
   clearTimeout(_ptLiveT);_ptLiveT=setTimeout(pushPdfHist,400);
 }
 
