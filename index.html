@@ -696,9 +696,29 @@ button{font-family:inherit}
 .sty-btn:hover{background:var(--line2);color:var(--txt)}
 .sty-btn.on{background:var(--acc-bg);border-color:var(--acc-bd);color:var(--acc)}
 .sty-btn.sty-i{font-style:italic;font-weight:600}
+/* ── Assinatura rica (admin) ── */
+.asg-tabs{display:flex;gap:6px;margin-bottom:8px}
+.asg-tab-btn{padding:6px 14px;border-radius:7px;border:1.5px solid var(--p3);background:var(--p2);color:var(--txt2);cursor:pointer;font-size:11px;transition:all .15s}
+.asg-tab-btn.on{border-color:var(--acc);background:var(--acc-bg,#1a56db12);color:var(--acc);font-weight:600}
+.asg-panel{margin-bottom:6px}
+.asg-draw-panel{display:none}
+.asg-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.asg-lbl{font-size:10px;color:var(--txt2);min-width:56px;flex-shrink:0}
+.asg-sl{flex:1;accent-color:var(--acc)}
+.asg-sws{display:flex;gap:6px;flex-wrap:wrap}
+.asg-sw{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;flex-shrink:0}
+.asg-sw.on{box-shadow:0 0 0 2px var(--acc)}
+.asg-name-in{width:100%;padding:8px 10px;background:var(--p3);border:1px solid var(--p3);border-radius:5px;font-size:15px;color:var(--txt);outline:none;margin-bottom:6px}
+.asg-font-sel{flex:1;padding:6px 8px;background:var(--p3);border:1px solid var(--p3);border-radius:5px;font-size:11px;color:var(--txt);outline:none}
+/* ── Cropper de foto (admin + módulo) ── */
+.crop-bg{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}
+.crop-bg.open{display:flex}
+.crop-box{background:#0d1a12;border-radius:16px;width:100%;max-width:380px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.5);border:1px solid rgba(74,222,128,.15)}
+.crop-area{position:relative;width:220px;height:275px;border-radius:10px;border:2px solid var(--acc);overflow:hidden;background:#111;cursor:grab;touch-action:none;margin:0 auto}
+.crop-area.dragging{cursor:grabbing}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;700&family=Open+Sans:wght@300;400;700&family=Montserrat:wght@100;300;400;700&family=Lato:wght@100;300;400;700&family=Raleway:wght@100;300;400;700&family=Nunito:wght@200;300;400;700&family=Poppins:wght@100;200;300;400;700&family=Ubuntu:wght@300;400;700&family=Josefin+Sans:wght@100;300;400;700&family=Quicksand:wght@300;400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;700&family=Open+Sans:wght@300;400;700&family=Montserrat:wght@100;300;400;700&family=Lato:wght@100;300;400;700&family=Raleway:wght@100;300;400;700&family=Nunito:wght@200;300;400;700&family=Poppins:wght@100;200;300;400;700&family=Ubuntu:wght@300;400;700&family=Josefin+Sans:wght@100;300;400;700&family=Quicksand:wght@300;400;700&family=Inter:wght@400;700&family=Great+Vibes&family=Dancing+Script:wght@400;700&family=Sacramento&family=Pacifico&family=Caveat:wght@400;700&family=Satisfy&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -780,6 +800,7 @@ button{font-family:inherit}
       <button class="btn btn-sec btn-icon" onclick="goPage(-1)" title="Página anterior">‹</button>
       <span id="page-label">Pág 1/1</span>
       <button class="btn btn-sec btn-icon" onclick="goPage(1)" title="Próxima página">›</button>
+      <button class="btn btn-sec btn-icon" onclick="showCopyFieldsModal()" title="Copiar campos desta página para outras páginas">⧉</button>
     </div>
     <div class="seg">
       <button class="btn btn-sec btn-icon" onclick="undoA()" title="Desfazer Ctrl+Z">↩</button>
@@ -787,6 +808,7 @@ button{font-family:inherit}
       <button class="btn-lockx locked" id="btn-lockx" onclick="toggleLockX()" title="Travar/destravar rolagem horizontal">🔒 X</button>
     </div>
     <div class="ed-actions">
+      <button class="btn btn-sec" onclick="showFieldCfgModal()" title="Configurar todos os campos em uma lista, sem precisar abrir cada um no canvas">📋 Configurar campos</button>
       <button class="btn btn-sec" onclick="showTestModal()" title="Prévia do formulário">👁 Prévia</button>
       <button class="btn btn-sec" onclick="promptSaveSession()" title="Salvar sessão com nome">💾 Salvar</button>
       <button class="btn btn-sec" onclick="dlEditedPdf()" title="Baixar PDF com campos aplicados">⬇ PDF</button>
@@ -796,6 +818,7 @@ button{font-family:inherit}
     <details class="ed-more">
       <summary class="btn btn-sec btn-icon" title="Mais opções">⋯</summary>
       <div class="ed-more-menu">
+        <button onclick="this.closest('details').open=false;detectAllFields()" title="Configura placeholder, máscara e limite de todos os campos de texto de uma vez, pelo rótulo/valor de cada um">🪄 Detectar todos os campos</button>
         <button onclick="this.closest('details').open=false;showCoordsExport()">📐 Coordenadas JSON</button>
         <button onclick="this.closest('details').open=false;reloadPdfBase()">🔄 Recarregar PDF base</button>
         <button onclick="this.closest('details').open=false;showHelp()">? Ajuda</button>
@@ -844,6 +867,9 @@ button{font-family:inherit}
           </button>
           <button class="tool-btn" data-t="eye" onclick="setTool('eye')" title="Conta-gotas (C)">
             <span class="ti">💉</span><span class="tl">Cor</span>
+          </button>
+          <button class="tool-btn" data-t="delarea" onclick="setTool('delarea')" title="Arraste sobre os campos e clique em Apagar (X)">
+            <span class="ti">🗑</span><span class="tl">Apagar campos</span>
           </button>
       </div>
     </div>
@@ -1027,6 +1053,7 @@ button{font-family:inherit}
               <option value="erase">Apagar área</option>
               <option value="draw">Desenho livre</option>
               <option value="static">Estático (template)</option>
+              <option value="timestamp">Data/Hora de geração (automático)</option>
               <option value="qr">QR Code (URL fixa)</option>
               <option value="wm">Marca d'água (só prévia)</option>
             </select></div>
@@ -1049,6 +1076,8 @@ button{font-family:inherit}
           </div>
           <!-- Auto-fill para o campo selecionado -->
           <button class="btn-autofill" onclick="autoFillSelected()">🎲 Gerar valor automático</button>
+          <button class="btn-autofill" onclick="detectFieldKind(A.sel,true)" title="Lê o rótulo/valor do campo e configura máscara, placeholder e limite automaticamente (CPF, data, idade, nome, etc.)">🪄 Detectar e configurar</button>
+          <div id="detect-result" style="font-size:10px;color:var(--grn);margin-top:3px;min-height:13px"></div>
         </div>
         <div class="prop-sec" id="pv-text">
           <h4>Texto</h4>
@@ -1236,8 +1265,31 @@ button{font-family:inherit}
         </div>
         <div class="prop-sec" id="pv-extra" style="display:none">
           <h4 id="pv-extra-h">QR Code</h4>
-          <div class="prop-row"><label id="pv-extra-l">URL do QR</label><input type="text" id="p-extra" placeholder="https://..." oninput="ap('defaultValue',this.value)" onblur="apBlur('defaultValue',this.value)"></div>
+          <div class="tog-row" id="pv-qrphoto-row" style="display:none">
+            <span style="font-size:11px;color:var(--txt2)" title="O QR passa a abrir uma página com a foto e os dados preenchidos no formulário, em vez de um link fixo">📇 QR com foto (carteira digital)</span>
+            <div class="tog" id="t-qrphoto" onclick="togQrPhoto()"></div>
+          </div>
+          <div id="qrphoto-cfg" style="display:none;margin-top:8px">
+            <div class="prop-row"><label>Campo de foto a usar</label>
+              <select id="p-qr-photofid" onchange="apBlur('qrPhotoFid',this.value)"></select>
+            </div>
+            <div class="tmpl-hint">O QR sobe a foto (Imgur/catbox, anônimo) e gera um link com os dados do PDF atual — funciona com qualquer tipo de documento.</div>
+          </div>
+          <div class="prop-row" id="pv-extra-url-row"><label id="pv-extra-l">URL do QR</label><input type="text" id="p-extra" placeholder="https://..." oninput="ap('defaultValue',this.value)" onblur="apBlur('defaultValue',this.value)"></div>
           <div class="tmpl-hint" id="pv-extra-hint"></div>
+        </div>
+        <div class="prop-sec" id="pv-timestamp" style="display:none">
+          <h4>Data/Hora de geração</h4>
+          <div class="prop-row"><label>Formato</label>
+            <select id="p-ts-fmt" onchange="apGen('genValue',this.value);updTsPreview()">
+              <option value="datahora">Data e hora (ex: 15/12/2026 14:32)</option>
+              <option value="data">Só a data (ex: 15/12/2026)</option>
+              <option value="hora">Só a hora (ex: 14:32)</option>
+              <option value="dataextenso">Data por extenso (ex: 15 de dezembro de 2026)</option>
+              <option value="iso">ISO (ex: 2026-12-15T14:32:00)</option>
+            </select>
+          </div>
+          <div class="tmpl-hint">Preenchido sozinho com o momento exato em que o documento (prévia ou final) é gerado — ninguém digita nada. Exemplo agora: <strong id="p-ts-preview">—</strong></div>
         </div>
         <div class="prop-sec" id="pv-erase">
           <h4>Cor de fundo do campo</h4>
@@ -1337,6 +1389,8 @@ button{font-family:inherit}
             </div>
           </div>
         </div>
+        <button class="btn-dup" onclick="splitSel(2)" title="Separa um campo que juntou label+valor (ou duas palavras) em dois campos independentes, no lugar certo, com a mesma fonte/cor/tamanho">✂ Dividir campo em dois</button>
+        <button class="btn-dup" onclick="splitSel(3)" title="Separa um campo que juntou três partes (ex: label + valor + sufixo) em três campos independentes">✂ Dividir campo em três</button>
         <button class="btn-dup" onclick="dupSel()">📋 Duplicar campo</button>
         <button class="btn-del" onclick="delSel()">🗑 Excluir este campo</button>
       </div>
@@ -1438,6 +1492,106 @@ button{font-family:inherit}
     <div class="modal-foot">
       <button class="btn btn-sec" onclick="closeM('modal-img2pdf')">Cancelar</button>
       <button class="btn btn-acc" onclick="runImg2Pdf()" style="background:#4ade80;color:#000">⬇ Baixar PDF de Alta Qualidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- COPY FIELDS TO PAGES MODAL -->
+<div class="modal-bg" id="modal-copypages">
+  <div class="modal" style="width:min(92vw,440px)">
+    <div class="modal-head"><h2>⧉ Copiar campos para outras páginas</h2><button class="btn btn-sec btn-icon" onclick="closeM('modal-copypages')">✕</button></div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+      <div style="background:var(--p2);border-radius:6px;padding:8px 10px;font-size:11px;color:var(--txt2);line-height:1.6" id="cp-info"></div>
+      <div class="prop-row">
+        <label>O que copiar</label>
+        <select id="cp-what">
+          <option value="all">Todos os campos desta página</option>
+          <option value="sel">Só os campos selecionados</option>
+        </select>
+      </div>
+      <div class="prop-row">
+        <label>Para onde</label>
+        <select id="cp-target" onchange="_cpUpdInfo()">
+          <option value="all">Todas as outras páginas</option>
+          <option value="one">Uma página específica</option>
+        </select>
+      </div>
+      <div class="prop-row" id="cp-onepage-row" style="display:none">
+        <label>Página destino</label>
+        <input type="number" id="cp-onepage" min="1" value="2">
+      </div>
+      <div class="prop-row">
+        <label>Se já existir campo igual lá</label>
+        <select id="cp-dupe">
+          <option value="skip">Pular (não duplica)</option>
+          <option value="add">Copiar mesmo assim (duplica)</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sec" onclick="closeM('modal-copypages')">Cancelar</button>
+      <button class="btn btn-acc" onclick="runCopyFieldsToPages()">⧉ Copiar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-fieldcfg">
+  <div class="modal" style="width:min(96vw,1180px);max-height:90vh">
+    <div class="modal-head">
+      <h2>📋 Configurar campos</h2>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="text" id="fcfg-filter" placeholder="Filtrar por rótulo..." oninput="_fcfgRender()"
+          style="background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:5px 9px;font-size:11px;outline:none;width:180px">
+        <button class="btn btn-sec btn-icon" onclick="closeM('modal-fieldcfg')">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" style="padding:0;display:flex;flex-direction:column;overflow:hidden">
+      <div style="background:var(--p2);padding:8px 14px;font-size:11px;color:var(--txt2);line-height:1.5;flex-shrink:0">
+        Configure todos os campos de texto aqui em sequência — exemplo, geração automática, página, visibilidade e edição — sem precisar clicar em cada um no canvas. As mudanças são aplicadas direto no campo.
+      </div>
+      <div style="overflow:auto;flex:1 1 auto">
+        <table style="width:100%;border-collapse:collapse;font-size:11px" id="fcfg-table">
+          <thead>
+            <tr style="position:sticky;top:0;background:var(--p2);z-index:1;text-align:left;color:var(--txt2)">
+              <th style="padding:6px 8px;min-width:150px">Campo</th>
+              <th style="padding:6px 8px;width:70px">Pág.</th>
+              <th style="padding:6px 8px;min-width:150px">Exemplo / Valor fixo</th>
+              <th style="padding:6px 8px;min-width:230px">Geração automática</th>
+              <th style="padding:6px 8px;width:70px;text-align:center">Oculto</th>
+              <th style="padding:6px 8px;width:70px;text-align:center">Editável</th>
+              <th style="padding:6px 8px;width:50px"></th>
+            </tr>
+          </thead>
+          <tbody id="fcfg-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span style="font-size:10px;color:var(--txt3);margin-right:auto" id="fcfg-count"></span>
+      <button class="btn btn-sec" onclick="closeM('modal-fieldcfg')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CROPPER DE FOTO (admin — teste/prévia) ══ -->
+<div class="crop-bg" id="crop-bg">
+  <div class="crop-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h2 style="font-size:15px;font-weight:700;color:#fff;margin:0">Ajustar foto</h2>
+      <button onclick="admCropCancel()" style="background:none;border:none;font-size:18px;color:#aaa;cursor:pointer;line-height:1">✕</button>
+    </div>
+    <div class="crop-area" id="crop-area">
+      <canvas id="crop-canvas" width="220" height="275"></canvas>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin:12px 0 6px">
+      <span style="font-size:13px;color:var(--acc)">⊕</span>
+      <input type="range" id="crop-zoom" min="50" max="400" step="1" value="100" style="flex:1;accent-color:var(--acc)" oninput="admCropZoom(this.value)">
+    </div>
+    <p style="font-size:10px;color:var(--txt2);text-align:center;margin:0 0 12px">Arraste a foto para posicionar.</p>
+    <div style="display:flex;justify-content:space-between;gap:6px">
+      <button class="btn btn-sec" style="font-size:11px;padding:8px 10px" onclick="admCropReset()">↺ Resetar</button>
+      <button class="btn btn-sec" style="font-size:11px;padding:8px 10px" onclick="admCropCancel()">Pular ajuste</button>
+      <button class="btn btn-acc" style="font-size:11px;padding:8px 14px" onclick="admCropUse()">✓ Usar foto</button>
     </div>
   </div>
 </div>
@@ -1803,11 +1957,12 @@ button{font-family:inherit}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/fontkit.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-const FC={text:'#4a9eff',photo:'#4ade80',sig:'#a070ff',erase:'#e05050',draw:'#ff9020',state:'#4ecdc4',select:'#ff6b9d',static:'#555555',inpaint:'#1db954',qr:'#f5c542',wm:'#ff5c5c'};
+const FC={text:'#4a9eff',photo:'#4ade80',sig:'#a070ff',erase:'#e05050',draw:'#ff9020',state:'#4ecdc4',select:'#ff6b9d',static:'#555555',inpaint:'#1db954',qr:'#f5c542',wm:'#ff5c5c',timestamp:'#6d8cff'};
 const CAT_COLORS=['#4a9eff','#4ade80','#a070ff','#ff9020','#1db954','#e05050','#4ecdc4','#ff6b9d'];
 const A={
   authed:false,pdf:null,pdfJs:null,pdfName:'template',page:null,vp:null,sc:1.5,pw:0,ph:0,
@@ -1846,6 +2001,7 @@ function showScreen(id){
   document.getElementById(id).classList.add('active');
   setTimeout(checkRotation,100);
   if(id==='s-home')setTimeout(_updSessionBadge,0);
+  if(id!=='s-editor'&&typeof _dismissBoxSuggestions==='function')_dismissBoxSuggestions();
 }
 function closeM(id){document.getElementById(id).classList.remove('open');}
 function showHelp(){document.getElementById('modal-help').classList.add('open');switchHelp(0);}
@@ -2015,6 +2171,140 @@ function _updPageNav(){
   if(multi)lbl.textContent='Pág '+(A.curPage+1)+'/'+A.totalPages;
 }
 
+// ── COPIAR CAMPOS ENTRE PÁGINAS — reduz o retrabalho de recriar cabeçalho/rodapé
+// em cada página de um módulo multi-página (ex: prontuário, CNH com verso, etc.) ──
+function showCopyFieldsModal(){
+  if(A.mode!=='pdf'||A.totalPages<=1){
+    ptToast('Este PDF tem só 1 página — nada para copiar entre páginas.');
+    return;
+  }
+  const info=document.getElementById('cp-info');
+  const onPage=A.fields.filter(f=>(f.pageIndex||0)===A.curPage).length;
+  const selN=A.multiSel.size>1?A.multiSel.size:(A.sel?1:0);
+  if(info)info.textContent='Página atual: '+(A.curPage+1)+'/'+A.totalPages+' · '+onPage+' campo(s) nesta página'+(selN?' · '+selN+' selecionado(s)':'');
+  const whatSel=document.getElementById('cp-what');
+  if(whatSel)whatSel.value=selN>0?'sel':'all';
+  const onePageInp=document.getElementById('cp-onepage');
+  if(onePageInp){onePageInp.max=A.totalPages;onePageInp.value=A.curPage===0?2:1;}
+  _cpUpdInfo();
+  document.getElementById('modal-copypages').classList.add('open');
+}
+function _cpUpdInfo(){
+  const t=document.getElementById('cp-target');
+  const row=document.getElementById('cp-onepage-row');
+  if(row)row.style.display=(t&&t.value==='one')?'flex':'none';
+}
+function runCopyFieldsToPages(){
+  const what=document.getElementById('cp-what').value;
+  const target=document.getElementById('cp-target').value;
+  const dupeMode=document.getElementById('cp-dupe').value;
+  const onePageN=Math.max(1,Math.min(A.totalPages,+document.getElementById('cp-onepage').value||1))-1;
+
+  let source;
+  if(what==='sel'){
+    source=A.multiSel.size>1?A.fields.filter(f=>A.multiSel.has(f.id)):(A.sel?A.fields.filter(f=>f.id===A.sel):[]);
+  } else {
+    source=A.fields.filter(f=>(f.pageIndex||0)===A.curPage);
+  }
+  if(!source.length){ptToast('Nenhum campo para copiar.');return;}
+
+  let targets=[];
+  if(target==='all'){
+    for(let p=0;p<A.totalPages;p++)if(p!==A.curPage)targets.push(p);
+  } else {
+    if(onePageN===A.curPage){ptToast('A página destino é a mesma que você está editando.');return;}
+    targets=[onePageN];
+  }
+  if(!targets.length){ptToast('Nenhuma página destino válida.');return;}
+
+  let added=0,skipped=0;
+  for(const pIdx of targets){
+    const existing=A.fields.filter(f=>(f.pageIndex||0)===pIdx);
+    for(const src of source){
+      if(dupeMode==='skip'){
+        const dupe=existing.some(e=>e.label===src.label&&e.type===src.type&&Math.abs(e.x-src.x)<2&&Math.abs(e.y-src.y)<2);
+        if(dupe){skipped++;continue;}
+      }
+      A._fid++;
+      const clone={...src,id:'u'+A._fid,pageIndex:pIdx,layoutGroupId:''};
+      A.fields.push(clone);
+      added++;
+    }
+  }
+  saveH();updFL();redraw();
+  closeM('modal-copypages');
+  ptToast('⧉ '+added+' campo(s) copiado(s)'+(skipped?' · '+skipped+' ignorado(s) por já existir':''));
+}
+
+// ── CONFIGURAR CAMPOS EM LOTE (lista/tabela, sem abrir cada um no canvas) ──
+const GEN_MODE_LABEL={fixed:'Texto fixo',random:'Aleatório',renach:'RENACH'};
+function showFieldCfgModal(){
+  document.getElementById('fcfg-filter').value='';
+  _fcfgRender();
+  document.getElementById('modal-fieldcfg').classList.add('open');
+}
+function _fcfgFields(){
+  const q=(document.getElementById('fcfg-filter').value||'').trim().toLowerCase();
+  let fs=A.fields.filter(f=>f.type==='text'||f.type==='state'||f.type==='select'||f.type==='timestamp');
+  if(q)fs=fs.filter(f=>(f.label||'').toLowerCase().includes(q));
+  return fs.slice().sort((a,b)=>(a.pageIndex||0)-(b.pageIndex||0)||(a.y-b.y)||(a.x-b.x));
+}
+function _fcfgRender(){
+  const fs=_fcfgFields();
+  const tb=document.getElementById('fcfg-tbody');
+  if(!fs.length){
+    tb.innerHTML='<tr><td colspan="7" style="padding:18px;text-align:center;color:var(--txt3)">Nenhum campo encontrado.</td></tr>';
+    document.getElementById('fcfg-count').textContent='';
+    return;
+  }
+  document.getElementById('fcfg-count').textContent=fs.length+' campo(s)';
+  tb.innerHTML=fs.map(f=>{
+    const kindLbl=f._autoKind&&typeof FIELD_KIND_LABELS!=='undefined'&&FIELD_KIND_LABELS[f._autoKind]?' <span style="color:var(--txt3);font-weight:400">— '+FIELD_KIND_LABELS[f._autoKind]+'</span>':'';
+    const genOn=!!f.genBtn;
+    const mode=f.genMode||'fixed';
+    return '<tr data-fid="'+f.id+'" style="border-top:1px solid var(--p3)">'
+      +'<td style="padding:5px 8px;font-weight:600">'+(f.locked?'🔒 ':'')+esc(f.label)+kindLbl+'</td>'
+      +'<td style="padding:5px 8px">'
+        +'<input type="number" min="1" max="'+Math.max(1,A.totalPages)+'" value="'+((f.pageIndex||0)+1)+'" style="width:46px" onchange="_fcfgSet(\''+f.id+'\',\'pageIndex\',Math.max(0,Math.min('+(A.totalPages-1)+',(+this.value||1)-1)))">'
+      +'</td>'
+      +'<td style="padding:5px 8px">'
+        +'<input type="text" value="'+esc(f.defaultValue||'')+'" placeholder="valor de exemplo" style="width:100%" '+(genOn?'disabled title="Desative a geração automática para digitar um valor fixo manual"':'')+' onchange="_fcfgSet(\''+f.id+'\',\'defaultValue\',this.value)">'
+      +'</td>'
+      +'<td style="padding:5px 8px">'
+        +'<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">'
+        +'<div class="tog'+(genOn?' on':'')+'" style="flex-shrink:0" onclick="_fcfgToggleGen(\''+f.id+'\')" title="Gerar automaticamente"></div>'
+        +(genOn?(
+          '<select style="width:84px" onchange="_fcfgSet(\''+f.id+'\',\'genMode\',this.value)">'
+            +Object.keys(GEN_MODE_LABEL).map(m=>'<option value="'+m+'"'+(m===mode?' selected':'')+'>'+GEN_MODE_LABEL[m]+'</option>').join('')
+          +'</select>'
+          +(mode==='fixed'?'<input type="text" value="'+esc(f.genValue||'')+'" placeholder="valor fixo" style="width:90px" onchange="_fcfgSet(\''+f.id+'\',\'genValue\',this.value)">':'')
+          +(mode==='random'?'<input type="number" min="1" max="30" value="'+(f.genMaxLen||11)+'" title="Máx. caracteres" style="width:50px" onchange="_fcfgSet(\''+f.id+'\',\'genMaxLen\',+this.value)">'
+            +'<label style="font-size:9px;color:var(--txt2);display:flex;align-items:center;gap:2px;white-space:nowrap"><input type="checkbox" '+(f.genAlpha!==false?'checked':'')+' onchange="_fcfgSet(\''+f.id+'\',\'genAlpha\',this.checked)">letras</label>':'')
+          +(mode==='renach'?'<input type="number" min="3" max="20" value="'+(f.genMaxLen||11)+'" title="Total de caracteres" style="width:50px" onchange="_fcfgSet(\''+f.id+'\',\'genMaxLen\',+this.value)">':'')
+        ):'<span style="font-size:10px;color:var(--txt3)">manual</span>')
+        +'</div>'
+      +'</td>'
+      +'<td style="padding:5px 8px;text-align:center"><div class="tog'+(f.formHidden?' on':'')+'" onclick="_fcfgSet(\''+f.id+'\',\'formHidden\',!'+(!!f.formHidden)+')" title="Oculto no formulário" style="display:inline-block"></div></td>'
+      +'<td style="padding:5px 8px;text-align:center"><div class="tog'+(!f.readOnly?' on':'')+'" onclick="_fcfgSet(\''+f.id+'\',\'readOnly\',!'+(!f.readOnly)+')" title="Editável pelo usuário" style="display:inline-block"></div></td>'
+      +'<td style="padding:5px 8px"><button class="btn btn-sec btn-icon" style="width:24px;height:24px;font-size:10px" title="Abrir no canvas" onclick="closeM(\'modal-fieldcfg\');_goToPage('+(f.pageIndex||0)+');selF(\''+f.id+'\')">↗</button></td>'
+      +'</tr>';
+  }).join('');
+}
+function _fcfgSet(id,k,v){
+  const f=A.fields.find(x=>x.id===id);if(!f)return;
+  f[k]=v;
+  saveH();updFL();redraw();
+  _fcfgRender();
+}
+function _fcfgToggleGen(id){
+  const f=A.fields.find(x=>x.id===id);if(!f)return;
+  f.genBtn=!f.genBtn;
+  if(f.genBtn&&!f.genMode)f.genMode='fixed';
+  saveH();updFL();redraw();
+  _fcfgRender();
+}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
 async function goPage(dir){
   if(A.mode!=='pdf'||!A.pdfJs)return;
   const next=A.curPage+dir;
@@ -2117,6 +2407,7 @@ function _mapFontFamily(fn){
 // um canvas offscreen para amostrar cores de fundo corretamente.
 async function extractFields(){
   A.fields=[];A.hi=-1;A.hist=[];
+  A._boxSuggestions=[]; // candidatos a foto/assinatura/QR, oferecidos (não criados sozinhos)
   const totalPages=A.pdfJs?A.pdfJs.numPages:1;
   for(let pageNum=1;pageNum<=totalPages;pageNum++){
     const pageIdx=pageNum-1;
@@ -2133,9 +2424,142 @@ async function extractFields(){
     octx.scale(A._dpr||1,A._dpr||1);
     await pg.render({canvasContext:octx,viewport:vp}).promise;
     await _extractFieldsFromPage(pg,pgW,pgH,sc,oc,pageIdx);
+    _detectBoxCandidates(oc,pgW,pgH,sc,pageIdx);
   }
   saveH();
+  _showBoxSuggestions();
 }
+
+// ── DETECÇÃO DE RETÂNGULOS VAZIOS (foto 3x4, assinatura, QR) ──
+// Varre a imagem renderizada atrás dos textos já extraídos procurando contornos
+// retangulares (borda sólida, miolo uniforme, sem texto dentro). Isso resolve
+// o maior ponto de atrito ao montar um módulo novo: hoje só o texto do PDF vira
+// campo automaticamente — espaço de foto/assinatura/QR nunca tem texto, então
+// nunca era sugerido, e tinha que ser desenhado manualmente toda vez.
+// Nunca cria o campo sozinho (visual é fácil de dar falso positivo) — só sugere,
+// o usuário confirma com 1 clique em cada um.
+function _detectBoxCandidates(offCanvas,pgW,pgH,sc,pageIdx){
+  try{
+    const ctx=offCanvas.getContext('2d');
+    const dpr=A._dpr||window.devicePixelRatio||1;
+    const cw=offCanvas.width,ch=offCanvas.height;
+    const data=ctx.getImageData(0,0,cw,ch).data;
+    const lum=(x,y)=>{
+      const i=((y*cw)+x)*4;
+      return 0.299*data[i]+0.587*data[i+1]+0.114*data[i+2];
+    };
+    // Áreas já ocupadas por texto extraído ou campos existentes — não sugerir ali dentro
+    const occupied=A.fields.filter(f=>(f.pageIndex||0)===pageIdx)
+      .map(f=>({x:f.x*sc*dpr,y:f.y*sc*dpr,w:f.w*sc*dpr,h:f.h*sc*dpr}));
+    function overlapsOccupied(x,y,w,h){
+      return occupied.some(o=>x<o.x+o.w&&x+w>o.x&&y<o.y+o.h&&y+h>o.y);
+    }
+    const minDark=90; // luminância abaixo disso conta como "linha de borda"
+    // Fase 1 (barata, O(cw*ch/step²)): acha só os CANTOS superior-esquerdo plausíveis —
+    // um pixel escuro com vizinho escuro à direita e abaixo (começo de uma borda em L).
+    // Fase 2 (cara, só roda nos poucos cantos achados): testa os tamanhos candidatos
+    // de verdade com a checagem de borda completa nos 4 lados.
+    const step=Math.max(5,Math.round(7*dpr));
+    const corners=[];
+    for(let y=0;y<ch-10;y+=step){
+      for(let x=0;x<cw-10;x+=step){
+        if(lum(x,y)>=minDark)continue;
+        if(lum(x+6,y)>=minDark)continue; // borda continua pra direita
+        if(lum(x,y+6)>=minDark)continue; // borda continua pra baixo
+        corners.push({x,y});
+      }
+    }
+    const found=[];
+    function edgeRatio(x0,y0,x1,y1,horiz){
+      let dark=0,total=0;
+      if(horiz){
+        for(let x=x0;x<=x1;x+=3){if(x<0||x>=cw||y0<0||y0>=ch)continue;total++;if(lum(x,y0)<minDark)dark++;}
+      } else {
+        for(let y=y0;y<=y1;y+=3){if(y<0||y>=ch||x0<0||x0>=cw)continue;total++;if(lum(x0,y)<minDark)dark++;}
+      }
+      return total?dark/total:0;
+    }
+    const candidates=[
+      {label:'Foto 3x4',type:'photo',wRange:[60,130],hRange:[75,170],ratioRange:[0.65,0.95]},
+      {label:'Assinatura',type:'sig',wRange:[100,260],hRange:[25,70],ratioRange:[2.2,8]},
+      {label:'QR Code',type:'qr',wRange:[50,140],hRange:[50,140],ratioRange:[0.85,1.18]},
+    ];
+    const MAX_CORNERS=400; // teto de segurança — PDF com textura/ruído não trava a aba
+    for(const {x,y} of corners.slice(0,MAX_CORNERS)){
+      for(const cand of candidates){
+        const[wMin,wMax]=cand.wRange.map(v=>v*sc*dpr),[hMin,hMax]=cand.hRange.map(v=>v*sc*dpr);
+        // só 2 tamanhos testados por candidato neste canto: mínimo e máximo do range
+        for(const w of [wMin,wMax]){
+          for(const h of [hMin,hMax]){
+            const ratio=w/h;
+            if(ratio<cand.ratioRange[0]||ratio>cand.ratioRange[1])continue;
+            if(x+w>=cw||y+h>=ch)continue;
+            if(overlapsOccupied(x,y,w,h))continue;
+            const top=edgeRatio(x,y,x+w,y,true);
+            const bot=edgeRatio(x,y+h,x+w,y+h,true);
+            const lft=edgeRatio(x,y,x,y+h,false);
+            const rgt=edgeRatio(x+w,y,x+w,y+h,false);
+            const borderScore=(top+bot+lft+rgt)/4;
+            if(borderScore<0.55)continue; // precisa ter contorno consistente, não é foto/texto solto
+            // miolo não pode ser majoritariamente escuro (senão é bloco de texto/imagem já preenchida)
+            let darkInside=0,sampleN=0;
+            for(let iy=y+8;iy<y+h-8;iy+=8){for(let ix=x+8;ix<x+w-8;ix+=8){sampleN++;if(lum(ix,iy)<minDark)darkInside++;}}
+            const innerDarkRatio=sampleN?darkInside/sampleN:0;
+            if(innerDarkRatio>0.35)continue;
+            found.push({x:x/(sc*dpr),y:y/(sc*dpr),w:w/(sc*dpr),h:h/(sc*dpr),label:cand.label,type:cand.type,pageIndex:pageIdx,score:borderScore});
+          }
+        }
+      }
+    }
+    // Deduplica candidatos muito próximos (mesmo retângulo detectado em vários passos),
+    // mantendo o de maior score, e limita a poucos por página pra não virar ruído.
+    found.sort((a,b)=>b.score-a.score);
+    const kept=[];
+    for(const f of found){
+      const dupe=kept.some(k=>k.type===f.type&&Math.abs(k.x-f.x)<20&&Math.abs(k.y-f.y)<20);
+      if(!dupe)kept.push(f);
+      if(kept.length>=6)break;
+    }
+    A._boxSuggestions.push(...kept);
+  }catch(e){console.warn('Detecção de caixas (foto/assinatura/QR) falhou:',e);}
+}
+
+// Mostra as sugestões detectadas (se houver) como pills clicáveis sobre o canvas,
+// cada uma criando o campo certo com 1 clique — ou descarta tudo de uma vez.
+function _showBoxSuggestions(){
+  const list=A._boxSuggestions||[];
+  _dismissBoxSuggestions();
+  if(!list.length)return;
+  const cw=document.getElementById('cw');if(!cw)return;
+  const bar=document.createElement('div');
+  bar.id='box-sugg-bar';
+  bar.style.cssText='position:absolute;z-index:45;top:8px;left:50%;transform:translateX(-50%);'+
+    'display:flex;gap:6px;flex-wrap:wrap;max-width:min(560px,92%);background:#1a1d24;border:1px solid var(--acc-bd);'+
+    'border-radius:9px;padding:8px 9px;box-shadow:0 10px 26px rgba(0,0,0,.45);font-size:12px';
+  const icon={photo:'🖼',sig:'✍',qr:'▦'};
+  bar.innerHTML='<div style="width:100%;font-size:10.5px;color:var(--txt3);padding:0 2px 2px">'+
+    'Possíveis campos encontrados pela imagem do PDF — clique pra criar:</div>'+
+    list.map((f,i)=>'<button type="button" data-i="'+i+'" style="background:var(--p3);color:var(--txt);border:1px solid var(--acc-bd);'+
+      'border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px;white-space:nowrap">'+(icon[f.type]||'▢')+' '+f.label+' (pág '+(f.pageIndex+1)+')</button>').join('')+
+    '<button type="button" data-i="dismiss" style="background:#20252f;color:#9aa3b5;border:1px solid #303746;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px">✕ Ignorar tudo</button>';
+  bar.querySelectorAll('button[data-i]').forEach(btn=>{
+    btn.onclick=()=>{
+      const i=btn.dataset.i;
+      if(i==='dismiss'){_dismissBoxSuggestions();return;}
+      const cand=list[+i];
+      if(cand){
+        const f=nF(cand.type,cand.x,cand.y,cand.w,cand.h);
+        f.label=cand.label;f.pageIndex=cand.pageIndex;
+        A.fields.push(f);saveH();updFL();
+        if((cand.pageIndex||0)===A.curPage)redraw();
+      }
+      btn.remove();
+      if(!bar.querySelectorAll('button[data-i]:not([data-i="dismiss"])').length)_dismissBoxSuggestions();
+    };
+  });
+  cw.appendChild(bar);
+}
+function _dismissBoxSuggestions(){const b=document.getElementById('box-sugg-bar');if(b)b.remove();}
 
 // Extrai campos de uma única página dado page, dimensões, scale, canvas offscreen e índice.
 async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
@@ -2198,7 +2622,10 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     const sameBaseline=last&&Math.abs(last.ty-item.ty)<5&&Math.abs((last.rotationDeg||0)-(item.rotationDeg||0))<1;
     const gap=last?(item.tx-(last.tx+last.w)):Infinity;
     const charW=Math.max(item.sz,last?last.sz:0)*0.62;
-    if(sameBaseline&&gap>=0&&gap<charW*5){
+    // Cap de junção: até ~1.6 larguras de caractere, nunca mais que 9pt —
+    // cobre espaço duplo dentro do mesmo rótulo, mas não atravessa colunas (label……valor).
+    const mergeCap=Math.min(charW*1.6,9);
+    if(sameBaseline&&gap>=0&&gap<mergeCap){
       last.str+=(gap>charW*0.5?' ':'')+item.str;
       last.w=(item.tx+item.w)-last.tx;last.h=Math.max(last.h,item.h);last.sz=Math.max(last.sz,item.sz);
       if(!last.fontName&&item.fontName)last.fontName=item.fontName;
@@ -2245,6 +2672,11 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     if(/\d{2}\/\d{2}\/\d{4}|\d{4}|nasc|valid|emiss|venc/.test(lbl)&&A.categories.length>=4)catId=A.categories[3].id;
     else if(/foto|assin|digit|impressão/.test(lbl)&&A.categories.length>=3)catId=A.categories[2].id;
     else if(/cnh|rg|cpf|habili|registro|renach|espelho|categ|órgão|orgao|emissor/.test(lbl)&&A.categories.length>=2)catId=A.categories[1].id;
+    // ── Detecta o tipo do campo (CPF, nome, data, etc.) já na extração, pelo
+    // mesmo FIELD_KIND_RULES usado em "🪄 Detectar todos os campos" — assim
+    // o campo já nasce com máscara/placeholder/limite certos, sem precisar
+    // rodar a detecção manualmente depois de criar o PDF do zero.
+    const kindRule=(typeof FIELD_KIND_RULES!=='undefined')?FIELD_KIND_RULES.find(r=>r.test.test(s)):null;
     A.fields.push({
       id:'s'+idx,type:'text',
       label:s||('Campo '+idx),
@@ -2254,14 +2686,16 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       h:Math.round(Math.max(2,boxH-2)*10)/10,
       fontSize:Math.round(Math.max(item.sz, boxH*0.65)*10)/10,
       fontFamily:autoFont,color:autoColor,eraseColor:bg,
-      bold:autoBold,uppercase:false,required:false,
-      defaultValue:s,placeholder:s,
+      bold:autoBold,uppercase:kindRule?!!kindRule.uppercase:false,required:false,
+      defaultValue:s,placeholder:kindRule?kindRule.placeholder:s,
       rotation:Math.round((item.rotationDeg||0)*10)/10,locked:false,
       categoryId:catId,selectOptions:'',drawPts:[],
-      maxLen:0,formHidden:false,useTemplate:false,templateStr:'',
+      maxLen:kindRule&&kindRule.maxLen?kindRule.maxLen:0,
+      formHidden:false,useTemplate:false,templateStr:'',mask:kindRule?kindRule.mask:'',
       pageIndex:pageIdx,
       borderRadius:0,
-      baselineY:Math.round(item.ty*10)/10
+      baselineY:Math.round(item.ty*10)/10,
+      _autoKind:kindRule?kindRule.kind:''
     });
   }
 }
@@ -2389,11 +2823,78 @@ function redraw(){
     ctx.globalAlpha=1;
   }
   if(A.drag&&A.drag.cr){
-    const d=A.drag,col=FC[A.tool]||'#999';
+    const d=A.drag,col=d.del?'#f0606a':(FC[A.tool]||'#999');
+    const rx=Math.min(d.x0,d.x1),ry=Math.min(d.y0,d.y1),rw=Math.abs(d.x1-d.x0),rh=Math.abs(d.y1-d.y0);
+    if(d.del){
+      // live highlight: fields the rectangle currently covers get a solid red outline.
+      // Campos bloqueados aparecem com contorno pontilhado cinza — ainda visíveis,
+      // mas deixando claro que precisam ser destravados antes de serem apagados.
+      const prx=rx/A.sc,pry=ry/A.sc,prw=rw/A.sc,prh=rh/A.sc;
+      ctx.save();
+      for(const f of A.fields){
+        if((f.pageIndex||0)!==A.curPage)continue;
+        if(f.x<prx+prw&&f.x+f.w>prx&&f.y<pry+prh&&f.y+f.h>pry){
+          if(f.locked){
+            ctx.fillStyle='rgba(154,163,181,0.14)';ctx.fillRect(f.x*A.sc,f.y*A.sc,f.w*A.sc,f.h*A.sc);
+            ctx.strokeStyle='#9aa3b5';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);
+            ctx.strokeRect(f.x*A.sc,f.y*A.sc,f.w*A.sc,f.h*A.sc);
+            ctx.setLineDash([]);
+          } else {
+            ctx.fillStyle='rgba(240,96,106,0.18)';ctx.fillRect(f.x*A.sc,f.y*A.sc,f.w*A.sc,f.h*A.sc);
+            ctx.strokeStyle='#f0606a';ctx.lineWidth=2;ctx.strokeRect(f.x*A.sc,f.y*A.sc,f.w*A.sc,f.h*A.sc);
+          }
+        }
+      }
+      ctx.restore();
+    }
     ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash([4,4]);
-    ctx.strokeRect(Math.min(d.x0,d.x1),Math.min(d.y0,d.y1),Math.abs(d.x1-d.x0),Math.abs(d.y1-d.y0));
+    ctx.strokeRect(rx,ry,rw,rh);
     ctx.setLineDash([]);
   }
+}
+
+// ── PILL DE CONFIRMAÇÃO: apagar campos por área ──
+function _dismissDelAreaPill(){const p=document.getElementById('delarea-pill');if(p)p.remove();}
+function _showDelAreaPill(ids,lx,ly,lw,lh,lockedCount){
+  _dismissDelAreaPill();
+  const cw=document.getElementById('cw');if(!cw)return;
+  const pill=document.createElement('div');
+  pill.id='delarea-pill';
+  pill.style.cssText='position:absolute;z-index:40;display:flex;gap:6px;flex-wrap:wrap;max-width:min(320px,90%);background:#1a1d24;border:1px solid #f0606a55;'+
+    'border-radius:9px;padding:6px 7px;box-shadow:0 10px 26px rgba(0,0,0,.45);font-size:12px;white-space:nowrap';
+  pill.style.left=(lx+lw/2)+'px';
+  pill.style.top=Math.max(0,ly-40)+'px';
+  pill.style.transform='translateX(-50%)';
+  const n=ids.length;
+  const lockedN=lockedCount||0;
+  const lockedNote=lockedN>0?('<div style="width:100%;font-size:10px;color:#9aa3b5;padding:0 2px 2px">+'+lockedN+(lockedN===1?' campo bloqueado nessa área (não incluído)':' campos bloqueados nessa área (não incluídos)')+'</div>'):'';
+  pill.innerHTML=lockedNote+
+    '<button type="button" data-act="del" style="background:#f0606a;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-weight:700;cursor:pointer;font-size:12px">🗑 Apagar '+n+(n===1?' campo':' campos')+'</button>'+
+    (lockedN>0?'<button type="button" data-act="delall" style="background:#3a3f4d;color:#fff;border:1px solid #9aa3b555;border-radius:6px;padding:6px 11px;font-weight:600;cursor:pointer;font-size:12px">🔓 Destravar e apagar todos ('+(n+lockedN)+')</button>':'')+
+    '<button type="button" data-act="cancel" style="background:#20252f;color:#9aa3b5;border:1px solid #303746;border-radius:6px;padding:6px 11px;cursor:pointer;font-size:12px">✕</button>';
+  const delBtn=pill.querySelector('[data-act="del"]');
+  const delAllBtn=pill.querySelector('[data-act="delall"]');
+  const cancelBtn=pill.querySelector('[data-act="cancel"]');
+  delBtn.onclick=()=>{
+    A.fields=A.fields.filter(f=>!ids.includes(f.id));
+    if(ids.includes(A.sel))A.sel=null;
+    ids.forEach(id=>A.multiSel.delete(id));
+    _dismissDelAreaPill();saveH();updFL();redraw();
+  };
+  if(delAllBtn)delAllBtn.onclick=()=>{
+    // Destrava e inclui também os campos que estavam bloqueados na área, então apaga tudo
+    const rx=lx/A.sc,ry=ly/A.sc,rw=lw/A.sc,rh=lh/A.sc;
+    const extra=A.fields.filter(f=>f.locked&&(f.pageIndex||0)===A.curPage&&
+      f.x<rx+rw&&f.x+f.w>rx&&f.y<ry+rh&&f.y+f.h>ry).map(f=>f.id);
+    const allIds=[...ids,...extra];
+    A.fields=A.fields.filter(f=>!allIds.includes(f.id));
+    if(allIds.includes(A.sel))A.sel=null;
+    allIds.forEach(id=>A.multiSel.delete(id));
+    _dismissDelAreaPill();saveH();updFL();redraw();
+    ptToast('🗑 '+allIds.length+' campos apagados (incluindo bloqueados)');
+  };
+  cancelBtn.onclick=_dismissDelAreaPill;
+  cw.appendChild(pill);
 }
 
 // Legacy — kept for reference but no longer called directly
@@ -2492,6 +2993,11 @@ function omDown(e){
       lockScroll(true);return;
     }
     A.drag={cr:true,inp:true,x0:cp.x,y0:cp.y,x1:cp.x,y1:cp.y};lockScroll(true);return;
+  }
+  if(A.tool==='delarea'){
+    _dismissDelAreaPill();
+    A.drag={cr:true,del:true,x0:cp.x,y0:cp.y,x1:cp.x,y1:cp.y};
+    lockScroll(true);return;
   }
   if(A.tool==='select'){
     const hid=hitTest(cp);
@@ -2604,6 +3110,23 @@ function omUp(e){
     d.x1=cp.x;d.y1=cp.y;
     const lx=Math.min(d.x0,d.x1),ly=Math.min(d.y0,d.y1);
     const lw=Math.abs(d.x1-d.x0),lh=Math.abs(d.y1-d.y0);
+    if(d.del){
+      if(lw>5&&lh>5){
+        const rx=lx/A.sc,ry=ly/A.sc,rw=lw/A.sc,rh=lh/A.sc;
+        const covered=A.fields.filter(f=>(f.pageIndex||0)===A.curPage&&
+          f.x<rx+rw&&f.x+f.w>rx&&f.y<ry+rh&&f.y+f.h>ry);
+        const hit=covered.filter(f=>!f.locked);
+        const lockedHit=covered.filter(f=>f.locked);
+        if(hit.length){
+          _showDelAreaPill(hit.map(f=>f.id),lx,ly,lw,lh,lockedHit.length);
+        } else if(lockedHit.length){
+          // Nada acontecia aqui antes — todos os campos cobertos estavam bloqueados e eram
+          // ignorados em silêncio, dando a impressão de que a função não funcionava.
+          ptToast('🔒 '+lockedHit.length+(lockedHit.length===1?' campo bloqueado nessa área':' campos bloqueados nessa área')+' — destrave antes de apagar');
+        }
+      }
+      A.drag=null;redraw();return;
+    }
     if(d.inp){
       if(lw>10&&lh>8){
         // arraste real → usa a área selecionada
@@ -2670,8 +3193,80 @@ function omUp(e){
 })();
 
 // ── FIELDS ──
+// ── PACOTE DE CAMPOS PADRÃO ──
+// Cria de uma vez os campos mais usados em praticamente todo módulo:
+// nome completo, foto 3x4, assinatura, data/hora de geração, estado (UF) e cidade.
+// Posiciona em cascata num canto da página atual, já prontos para arrastar até o lugar certo no PDF.
+// Checagens de presença usadas pelos pacotes — reconhece o que já existe no
+// PDF carregado (de extractFields ou campos manuais) pelo tipo e pelo rótulo/
+// valor, pra não duplicar o que já foi detectado em QUALQUER PDF.
+const PACK_PRESENCE_RULES={
+  nome:   f=>f.type==='text'&&/nome/i.test((f.label||'')+(f.defaultValue||'')),
+  foto:   f=>f.type==='photo',
+  assin:  f=>f.type==='sig',
+  data:   f=>f.type==='timestamp'||/data|emiss|validade|nascimento/i.test((f.label||'')+(f.defaultValue||'')),
+  estado: f=>f.type==='state'||/\buf\b|estado/i.test((f.label||'')),
+  cidade: f=>f.type==='text'&&/cidade|munic[íi]pio/i.test((f.label||'')+(f.defaultValue||'')),
+};
+function _packAlreadyHas(key){
+  return A.fields.some(f=>(f.pageIndex||0)===A.curPage&&PACK_PRESENCE_RULES[key]&&PACK_PRESENCE_RULES[key](f));
+}
+function addFieldPack(kind){
+  // Os dois pacotes servem pra qualquer PDF. 'generic' é o mínimo (Nome, Data,
+  // Assinatura). 'doc' cobre também o lado de documento de identificação
+  // (Foto, Estado, Cidade) — mas só cria o que a extração ainda não achou
+  // nesse PDF específico, então nunca duplica o que já foi reconhecido.
+  const PACKS={
+    generic:[
+      {key:'nome',   type:'text',      label:'Nome completo',       w:220,h:16},
+      {key:'data',   type:'timestamp', label:'Data/Hora de geração', w:140,h:16},
+      {key:'assin',  type:'sig',       label:'Assinatura',           w:160,h:50},
+    ],
+    doc:[
+      {key:'nome',   type:'text',      label:'Nome completo',       w:220,h:16},
+      {key:'foto',   type:'photo',     label:'Foto 3x4',             w:90, h:112},
+      {key:'assin',  type:'sig',       label:'Assinatura',           w:160,h:50},
+      {key:'data',   type:'timestamp', label:'Data/Hora de geração', w:140,h:16},
+      {key:'estado', type:'state',     label:'Estado',               w:90, h:16},
+      {key:'cidade', type:'text',      label:'Cidade',               w:160,h:16},
+    ]
+  };
+  const fullPack=PACKS[kind]||PACKS.generic;
+  const pack=fullPack.filter(p=>!_packAlreadyHas(p.key));
+  const skipped=fullPack.length-pack.length;
+  if(!pack.length){
+    alert('Esse PDF já tem todos os campos desse pacote detectados. Nada novo pra criar.');
+    return;
+  }
+  const baseX=40;
+  let curY=40;
+  const created=[];
+  pack.forEach(p=>{
+    const f=nF(p.type,baseX,curY,p.w,p.h);
+    f.label=p.label;
+    created.push(f);
+    A.fields.push(f);
+    curY+=p.h+14; // espaço vertical entre campos para não sobrepor
+  });
+  saveH();updFL();redraw();
+  // Seleciona o primeiro campo criado para já abrir o painel de propriedades
+  if(created.length)selF(created[0].id);
+  // Toast simples — não depende do pdf-toast, que só existe na ferramenta de edição de PDF
+  let el=document.getElementById('_pack-toast');
+  if(!el){
+    el=document.createElement('div');
+    el.id='_pack-toast';
+    el.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#171b24;color:#e7eaf2;border:1px solid #303746;border-radius:10px;padding:10px 16px;font-size:12.5px;font-family:Inter,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.4);z-index:99999;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none';
+    document.body.appendChild(el);
+  }
+  el.textContent='✨ '+pack.length+' campo(s) criado(s) no canto da página'+(skipped?' — '+skipped+' já existia(m) no PDF e foi(ram) pulado(s)':'')+'. Arraste cada um até a posição certa.';
+  requestAnimationFrame(()=>{el.style.opacity='1';el.style.transform='translateX(-50%) translateY(0)';});
+  clearTimeout(window._packToastT);
+  window._packToastT=setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(-50%) translateY(20px)';},4200);
+}
+
 function nF(type,x,y,w,h){
-  const lbl={text:'Texto',state:'Estado',select:'Seleção',photo:'Foto 3x4',sig:'Assinatura',erase:'Apagar',draw:'Desenho'};
+  const lbl={text:'Texto',state:'Estado',select:'Seleção',photo:'Foto 3x4',sig:'Assinatura',erase:'Apagar',draw:'Desenho',timestamp:'Data/Hora de geração'};
   A._fid++;
   const catId=A.categories.length>0?A.categories[0].id:'';
   return{id:'u'+A._fid,type,x,y,w,h,label:(lbl[type]||type)+' '+A._fid,
@@ -2679,8 +3274,8 @@ function nF(type,x,y,w,h){
     bold:false,uppercase:false,required:false,defaultValue:'',placeholder:'',
     rotation:0,locked:false,textAlign:'left',textOffsetX:0,textOffsetY:0,
     categoryId:catId,selectOptions:'',drawPts:[],
-    genBtn:true,genMode:'fixed',genValue:'',genMaxLen:11,genAlpha:true,genPrefix:'',
-    maxLen:0,formHidden:false,readOnly:false,previewText:'',useTemplate:false,templateStr:'',
+    genBtn:true,genMode:'fixed',genValue:(type==='timestamp'?'datahora':''),genMaxLen:11,genAlpha:true,genPrefix:'',
+    maxLen:0,formHidden:type==='timestamp',readOnly:false,previewText:'',useTemplate:false,templateStr:'',mask:'',
     pageIndex:A.curPage,borderRadius:0,layoutGroupId:''};
 }
 
@@ -2755,12 +3350,18 @@ function selF(id){
     const ptox=document.getElementById('p-tox');if(ptox)ptox.value=+(f.textOffsetX||0);
     const ptoy=document.getElementById('p-toy');if(ptoy)ptoy.value=+(f.textOffsetY||0);
     setTog('t-bold',f.bold);setTog('t-uc',f.uppercase);setTog('t-req',f.required);setTog('t-ro',f.readOnly);
+    {const dr=document.getElementById('detect-result');if(dr)dr.textContent='';}
     updCatUI();
     const pcat=document.getElementById('p-cat');if(pcat)pcat.value=f.categoryId||'';
     const popts=document.getElementById('p-opts');if(popts)popts.value=f.selectOptions||'';
     // new props
     if(f.type==='select')rebuildOptList(f.selectOptions||'');
     if(f.type==='text')syncGenCfg(f);
+    if(f.type==='timestamp'){
+      const fmtSel=document.getElementById('p-ts-fmt');
+      if(fmtSel)fmtSel.value=f.genValue||'datahora';
+      updTsPreview();
+    }
     // template
     const ptmpl=document.getElementById('p-tmpl');if(ptmpl)ptmpl.value=f.templateStr||'';
     setTog('t-tmpl',f.useTemplate);
@@ -2818,10 +3419,56 @@ function updPV(){
       const ff=A.sel?A.fields.find(x=>x.id===A.sel):null;
       document.getElementById('pv-extra-h').textContent=t==='qr'?'QR Code':"Marca d'água";
       document.getElementById('pv-extra-l').textContent=t==='qr'?'URL do QR (fixa para todos os documentos)':'Texto da marca d\'água';
-      document.getElementById('pv-extra-hint').textContent=t==='qr'?'Cole o link uma vez. Ele aparece no módulo gerado.':'Desenhada só na prévia, nunca no documento final.';
+      document.getElementById('pv-extra-hint').textContent=t==='qr'?'Cole o link uma vez (ou ative "QR com foto" abaixo pra gerar automático).':'Desenhada só na prévia, nunca no documento final.';
       document.getElementById('p-extra').value=ff?(ff.defaultValue||''):'';
+      const qrRow=document.getElementById('pv-qrphoto-row');
+      if(qrRow)qrRow.style.display=t==='qr'?'flex':'none';
+      if(t==='qr'&&ff){
+        setTog('t-qrphoto',!!ff.qrPhoto);
+        document.getElementById('qrphoto-cfg').style.display=ff.qrPhoto?'block':'none';
+        document.getElementById('pv-extra-url-row').style.display=ff.qrPhoto?'none':'';
+        const sel=document.getElementById('p-qr-photofid');
+        const photoFields=A.fields.filter(x=>x.type==='photo');
+        sel.innerHTML=photoFields.length?photoFields.map(x=>'<option value="'+x.id+'"'+(x.id===ff.qrPhotoFid?' selected':'')+'>'+x.label+'</option>').join('')
+          :'<option value="">— nenhum campo de foto no PDF —</option>';
+      }
     }
   }
+  const pvts=document.getElementById('pv-timestamp');
+  if(pvts){
+    const isTs=(t==='timestamp');
+    pvts.style.display=isTs?'':'none';
+    if(isTs){
+      const ff=A.sel?A.fields.find(x=>x.id===A.sel):null;
+      const fmtSel=document.getElementById('p-ts-fmt');
+      if(fmtSel)fmtSel.value=ff?(ff.genValue||'datahora'):'datahora';
+      updTsPreview();
+    }
+  }
+}
+
+// Formata a data/hora atual segundo o formato escolhido no campo timestamp
+function _tsFormat(fmt,d){
+  d=d||new Date();
+  const p2=n=>String(n).padStart(2,'0');
+  const dd=p2(d.getDate()),mm=p2(d.getMonth()+1),yyyy=d.getFullYear();
+  const hh=p2(d.getHours()),mi=p2(d.getMinutes());
+  const meses=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  switch(fmt){
+    case 'data': return dd+'/'+mm+'/'+yyyy;
+    case 'hora': return hh+':'+mi;
+    case 'dataextenso': return d.getDate()+' de '+meses[d.getMonth()]+' de '+yyyy;
+    case 'iso': return yyyy+'-'+mm+'-'+dd+'T'+hh+':'+mi+':'+p2(d.getSeconds());
+    case 'datahora': default: return dd+'/'+mm+'/'+yyyy+' '+hh+':'+mi;
+  }
+}
+function updTsPreview(){
+  const fmtSel=document.getElementById('p-ts-fmt');
+  const fmt=fmtSel?fmtSel.value:'datahora';
+  const prev=document.getElementById('p-ts-preview');
+  if(prev)prev.textContent=_tsFormat(fmt);
+  // Guarda o exemplo em defaultValue só para aparecer no canvas do editor — nunca usado na geração real
+  if(A.sel){const f=A.fields.find(x=>x.id===A.sel);if(f&&f.type==='timestamp'){f.defaultValue=_tsFormat(fmt);redraw();}}
 }
 function ap(k,v){
   if(!A.sel)return;const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
@@ -3002,6 +3649,25 @@ function togP(k,tid){
   saveH();redraw();updFL();
 }
 function setTog(id,v){const el=document.getElementById(id);if(!el)return;el.classList.toggle('on',!!v);}
+function togQrPhoto(){
+  if(!A.sel)return;
+  const f=A.fields.find(x=>x.id===A.sel);if(!f||f.type!=='qr')return;
+  f.qrPhoto=!f.qrPhoto;
+  setTog('t-qrphoto',f.qrPhoto);
+  document.getElementById('qrphoto-cfg').style.display=f.qrPhoto?'block':'none';
+  document.getElementById('pv-extra-url-row').style.display=f.qrPhoto?'none':'';
+  if(f.qrPhoto&&!f.qrPhotoFid){
+    const first=A.fields.find(x=>x.type==='photo');
+    if(first)f.qrPhotoFid=first.id;
+  }
+  const sel=document.getElementById('p-qr-photofid');
+  if(sel){
+    const photoFields=A.fields.filter(x=>x.type==='photo');
+    sel.innerHTML=photoFields.length?photoFields.map(x=>'<option value="'+x.id+'"'+(x.id===f.qrPhotoFid?' selected':'')+'>'+x.label+'</option>').join('')
+      :'<option value="">— nenhum campo de foto no PDF —</option>';
+  }
+  saveH();redraw();
+}
 
 // ── AUTO-FILL SINGLE FIELD ──
 function autoFillSelected(){
@@ -3492,6 +4158,185 @@ function dupSel(){
   saveH();updFL();redraw();
 }
 
+// ── DETECTAR CAMPO: lê rótulo + valor padrão e configura placeholder,
+// máscara de digitação e limite de caracteres automaticamente — um clique
+// adianta nome do paciente, CPF, data de nascimento, idade etc no prontuário ──
+// Ordem importa — a primeira regra que bater vence, então toda variante "de alguém"
+// (nome do pai, CPF do cliente, data de nascimento do paciente...) vem ANTES da
+// variante genérica equivalente (nome, cpf, data), senão a genérica rouba o match.
+// kind aqui é o "papel" do campo (nome_paciente, cpf_cliente, nasc_pai...), não só
+// o tipo de dado — isso é o que deixa o reconhecimento útil pra formulário com
+// vários nomes/CPFs/datas diferentes na mesma página (prontuário, ficha, contrato etc.).
+const FIELD_KIND_RULES=[
+  // ── DOCUMENTOS — de quem, antes do genérico ──
+  {test:/cpf.*(paciente|cliente)|( paciente|cliente).*cpf/i,          kind:'cpf_cliente',    mask:'cpf', maxLen:14,placeholder:'CPF do cliente/paciente',uppercase:false},
+  {test:/cpf.*(respons[áa]vel)|respons[áa]vel.*cpf/i,                 kind:'cpf_responsavel',mask:'cpf', maxLen:14,placeholder:'CPF do responsável',     uppercase:false},
+  {test:/cpf.*(profissional|m[ée]dic[oa]|dentista|terapeuta|m[eé]dica|enfermeir)|profissional.*cpf/i,
+                                                                        kind:'cpf_profissional',mask:'cpf',maxLen:14,placeholder:'CPF do profissional',    uppercase:false},
+  {test:/cpf.*(pai\b)|pai.*cpf/i,                                     kind:'cpf_pai',        mask:'cpf', maxLen:14,placeholder:'CPF do pai',               uppercase:false},
+  {test:/cpf.*(m[ãa]e\b)|m[ãa]e.*cpf/i,                               kind:'cpf_mae',        mask:'cpf', maxLen:14,placeholder:'CPF da mãe',               uppercase:false},
+  {test:/cpf/i,                                                        kind:'cpf',            mask:'cpf', maxLen:14,placeholder:'000.000.000-00',          uppercase:false},
+  {test:/\brg\b.*(respons[áa]vel)|respons[áa]vel.*\brg\b/i,           kind:'rg_responsavel', mask:'rg',  maxLen:12,placeholder:'RG do responsável',        uppercase:false},
+  {test:/\brg\b|registro geral/i,                                      kind:'rg',             mask:'rg',  maxLen:12,placeholder:'00.000.000-0',            uppercase:false},
+  {test:/cnh|habilita[çc][ãa]o|renach/i,                               kind:'cnh',            mask:'int', maxLen:11,placeholder:'00000000000',             uppercase:false},
+  {test:/cep/i,                                                        kind:'cep',            mask:'cep', maxLen:9, placeholder:'00000-000',                uppercase:false},
+  // ── CONTATO — de quem, antes do genérico ──
+  {test:/telefone.*(respons[áa]vel)|respons[áa]vel.*telefone/i,       kind:'phone_responsavel',mask:'phone',maxLen:15,placeholder:'Telefone do responsável',uppercase:false},
+  {test:/telefone|celular|whatsapp|contato/i,                          kind:'phone',          mask:'phone',maxLen:15,placeholder:'(00) 00000-0000',         uppercase:false},
+  {test:/e-?mail/i,                                                    kind:'email',          mask:'email',maxLen:0, placeholder:'nome@exemplo.com',        uppercase:false},
+  // ── DATAS — de quem, antes do genérico ──
+  {test:/data.*nasc.*(paciente|cliente)|nascimento.*(paciente|cliente)/i,kind:'dob_cliente',  mask:'date',maxLen:10,placeholder:'Nascimento do cliente/paciente (DD/MM/AAAA)',uppercase:false},
+  {test:/data.*nasc.*(pai\b)|nascimento.*(pai\b)/i,                   kind:'dob_pai',         mask:'date',maxLen:10,placeholder:'Nascimento do pai (DD/MM/AAAA)',uppercase:false},
+  {test:/data.*nasc.*(m[ãa]e\b)|nascimento.*(m[ãa]e\b)/i,             kind:'dob_mae',         mask:'date',maxLen:10,placeholder:'Nascimento da mãe (DD/MM/AAAA)',uppercase:false},
+  {test:/data.*nasc|nascimento/i,                                      kind:'dob',            mask:'date',maxLen:10,placeholder:'DD/MM/AAAA',               uppercase:false},
+  {test:/data.*(consulta|atendimento|exame|procedimento)/i,           kind:'date_evento',     mask:'date',maxLen:10,placeholder:'Data do atendimento (DD/MM/AAAA)',uppercase:false},
+  {test:/data|emiss[ãa]o|validade|vencimento/i,                        kind:'date',           mask:'date',maxLen:10,placeholder:'DD/MM/AAAA',               uppercase:false},
+  {test:/idade/i,                                                      kind:'age',            mask:'int', maxLen:3, placeholder:'Idade',                    uppercase:false},
+  {test:/peso/i,                                                       kind:'weight',         mask:'dec', maxLen:6, placeholder:'Peso (kg)',                uppercase:false},
+  {test:/altura|estatura/i,                                            kind:'height',         mask:'dec', maxLen:5, placeholder:'Altura (m)',               uppercase:false},
+  {test:/n[uú]mero|matr[ií]cula|prontu[áa]rio|registro(?!.*geral)/i,  kind:'num',            mask:'int', maxLen:0, placeholder:'Número',                   uppercase:false},
+  // ── NOMES — cada papel antes do "nome completo" genérico ──
+  {test:/nome.*(do |da |)?paciente|paciente.*nome/i,                  kind:'nome_paciente',  mask:'',   maxLen:0, placeholder:'Nome do paciente',          uppercase:true},
+  {test:/nome.*(do |da |)?cliente|cliente.*nome/i,                    kind:'nome_cliente',   mask:'',   maxLen:0, placeholder:'Nome do cliente',           uppercase:true},
+  {test:/nome.*(do |da |)?(cond[uú]tor)|cond[uú]tor.*nome/i,          kind:'nome_condutor',  mask:'',   maxLen:0, placeholder:'Nome do condutor',          uppercase:true},
+  {test:/nome.*(do |da |)?(profissional|m[ée]dic[oa]|dentista|terapeuta|enfermeir[oa]|respons[áa]vel t[ée]cnico)/i,
+                                                                        kind:'nome_profissional',mask:'', maxLen:0, placeholder:'Nome do profissional',     uppercase:true},
+  {test:/nome.*(do |da |)?respons[áa]vel(?!.*t[ée]cnico)|respons[áa]vel.*nome/i,
+                                                                        kind:'nome_responsavel',mask:'', maxLen:0, placeholder:'Nome do responsável',       uppercase:true},
+  {test:/nome.*(do )?pai\b|\bpai\b.*nome/i,                           kind:'nome_pai',       mask:'',   maxLen:0, placeholder:'Nome do pai',                uppercase:true},
+  {test:/nome.*(da )?m[ãa]e\b|\bm[ãa]e\b.*nome/i,                     kind:'nome_mae',       mask:'',   maxLen:0, placeholder:'Nome da mãe',                uppercase:true},
+  {test:/nome.*(do )?c[ôo]njuge|c[ôo]njuge.*nome/i,                   kind:'nome_conjuge',   mask:'',   maxLen:0, placeholder:'Nome do cônjuge',            uppercase:true},
+  {test:/nome\s*(completo)?$|nome completo|nome e sobrenome/i,        kind:'nome_completo',  mask:'',   maxLen:0, placeholder:'Nome completo',             uppercase:true},
+  {test:/\bpaciente\b/i,                                               kind:'nome_paciente',  mask:'',   maxLen:0, placeholder:'Nome do paciente',          uppercase:true},
+  {test:/\bcliente\b/i,                                                kind:'nome_cliente',   mask:'',   maxLen:0, placeholder:'Nome do cliente',           uppercase:true},
+  {test:/nome/i,                                                       kind:'nome_generico',  mask:'',   maxLen:0, placeholder:'Nome completo',             uppercase:true},
+  {test:/endere[çc]o|logradouro/i,                                    kind:'address',        mask:'',   maxLen:0, placeholder:'Rua, número, bairro',       uppercase:false},
+  {test:/cidade|munic[íi]pio/i,                                       kind:'city',           mask:'',   maxLen:0, placeholder:'Cidade',                    uppercase:false},
+  {test:/[óo]rg[ãa]o|emissor/i,                                       kind:'org',            mask:'',   maxLen:0, placeholder:'Órgão emissor',             uppercase:true},
+  {test:/pronome/i,                                                   kind:'pronoun',        mask:'',   maxLen:0, placeholder:'ele/dele',                  uppercase:false},
+];
+// Rótulo amigável do "papel" pra mostrar no aviso de detecção — sem isso o usuário
+// só veria o kind cru (ex: "nome_mae") no texto de confirmação.
+const FIELD_KIND_LABELS={
+  cpf_cliente:'CPF do cliente/paciente',cpf_responsavel:'CPF do responsável',cpf_profissional:'CPF do profissional',
+  cpf_pai:'CPF do pai',cpf_mae:'CPF da mãe',cpf:'CPF',rg_responsavel:'RG do responsável',rg:'RG',cnh:'CNH/Registro',
+  cep:'CEP',phone_responsavel:'telefone do responsável',phone:'telefone',email:'e-mail',
+  dob_cliente:'nascimento do cliente/paciente',dob_pai:'nascimento do pai',dob_mae:'nascimento da mãe',dob:'data de nascimento',
+  date_evento:'data do atendimento',date:'data',age:'idade',weight:'peso',height:'altura',num:'número/matrícula',
+  nome_paciente:'nome do paciente',nome_cliente:'nome do cliente',nome_condutor:'nome do condutor',
+  nome_profissional:'nome do profissional',nome_responsavel:'nome do responsável',nome_pai:'nome do pai',
+  nome_mae:'nome da mãe',nome_conjuge:'nome do cônjuge',nome_completo:'nome completo',nome_generico:'nome',
+  address:'endereço',city:'cidade',org:'órgão emissor',pronoun:'pronome',
+};
+function detectFieldKind(fid,notify){
+  if(!fid)return null;
+  const f=A.fields.find(x=>x.id===fid);if(!f||f.type!=='text')return null;
+  const probe=((f.label||'')+' '+(f.defaultValue||'')).trim();
+  const rule=FIELD_KIND_RULES.find(r=>r.test.test(probe));
+  const box=document.getElementById('detect-result');
+  if(!rule){
+    if(notify&&box){box.style.color='var(--txt3)';box.textContent='Não reconheci o tipo deste campo pelo rótulo/valor.';}
+    return null;
+  }
+  f.placeholder=rule.placeholder;
+  f.mask=rule.mask;
+  if(rule.maxLen)f.maxLen=rule.maxLen;
+  if(rule.uppercase)f.uppercase=true;
+  f._autoKind=rule.kind; // guarda o papel detectado (nome_mae, cpf_cliente etc.) pra uso futuro
+  if(A.sel===fid){
+    const pph=document.getElementById('p-ph');if(pph)pph.value=f.placeholder;
+    const pml=document.getElementById('p-maxlen');if(pml)pml.value=f.maxLen||0;
+    setTog('t-uc',f.uppercase);
+  }
+  const friendly=FIELD_KIND_LABELS[rule.kind]||rule.kind;
+  if(notify&&box){box.style.color='var(--grn)';box.textContent='✓ Detectado: '+friendly+' — placeholder, máscara'+(rule.maxLen?' e limite':'')+' aplicados';}
+  return rule.kind;
+}
+function detectAllFields(){
+  const targets=A.fields.filter(f=>f.type==='text');
+  let n=0;
+  const foundKinds=new Set();
+  targets.forEach(f=>{const k=detectFieldKind(f.id,false);if(k){n++;foundKinds.add(k);}});
+  saveH();updFL();redraw();updPV();
+  const st=document.getElementById('ed-status');
+  if(st){
+    // Mostra até 4 papéis distintos reconhecidos (nome do paciente, CPF do cliente, nascimento
+    // da mãe...) em vez da lista genérica antiga — ajuda a conferir rápido se detectou certo.
+    const sample=[...foundKinds].slice(0,4).map(k=>FIELD_KIND_LABELS[k]||k).join(', ');
+    const extra=foundKinds.size>4?' e mais '+(foundKinds.size-4):'';
+    st.style.display='flex';
+    st.innerHTML='🪄 '+n+' de '+targets.length+' campos reconhecidos: '+(sample||'nenhum papel específico')+extra;
+    setTimeout(()=>{st.style.display='none';},4200);
+  }
+}
+
+// ── DIVIDIR CAMPO: separa um campo juntado (ex: "Condutor   Mizael   SP")
+// em 2 ou 3 campos independentes, posição/largura proporcional ao texto de cada
+// parte, cada um herdando fonte/cor/tamanho/tipo do campo original ──
+function splitSel(parts){
+  parts=parts===3?3:2;
+  if(!A.sel)return;
+  const src=A.fields.find(x=>x.id===A.sel);if(!src)return;
+  const text=(src.defaultValue||src.label||'').trim();
+  if(!text){alert('Este campo não tem texto pra dividir. Digite o valor ou label primeiro.');return;}
+
+  // Pontos de corte: prioriza espaço "largo" (2+), cai pra espaço simples.
+  // Junta tokens entre espaços simples até ter "parts" pedaços, cortando
+  // primeiro nos maiores vãos de espaço (o jeito mais provável de ser a
+  // fronteira entre label/valor/sufixo, não uma palavra do mesmo campo).
+  const tokens=[];
+  {
+    const re=/(\S+)(\s*)/g;let m;
+    while((m=re.exec(text))){tokens.push({str:m[1],gapAfter:m[2].length});}
+  }
+  if(tokens.length<parts){
+    alert('Texto curto demais pra '+parts+' partes — tem só '+tokens.length+' palavra(s). Use "Dividir em dois" ou edite o texto primeiro.');
+    return;
+  }
+  // Índices de corte = depois dos (parts-1) maiores vãos entre tokens (exceto o último token)
+  const gaps=tokens.slice(0,-1).map((t,i)=>({i,gap:t.gapAfter}));
+  gaps.sort((a,b)=>b.gap-a.gap);
+  const cutAfter=gaps.slice(0,parts-1).map(g=>g.i).sort((a,b)=>a-b);
+  const pieces=[];let start=0;
+  cutAfter.forEach(ci=>{pieces.push(tokens.slice(start,ci+1).map(t=>t.str).join(' '));start=ci+1;});
+  pieces.push(tokens.slice(start).map(t=>t.str).join(' '));
+  if(pieces.some(p=>!p.trim())){alert('Não encontrei '+parts+' partes separadas por espaço nesse texto.');return;}
+
+  const gap=2; // respiro entre campos novos
+  const totalChars=pieces.reduce((s,p)=>s+p.length,0);
+  const minRatio=1/(parts*3); // nenhum pedaço fica menor que ~1/3 da fatia igual
+  let ratios=pieces.map(p=>Math.max(minRatio,p.length/totalChars));
+  const rSum=ratios.reduce((a,b)=>a+b,0);ratios=ratios.map(r=>r/rSum);
+  const usableW=src.w-gap*(parts-1);
+  const widths=ratios.map(r=>Math.max(6,Math.round(usableW*r*10)/10));
+
+  // Propriedades de estilo travadas ANTES do split — nenhum pedaço pode sair
+  // com fonte, tamanho, cor, negrito ou cor de fundo diferentes do campo original.
+  const lockedStyle={
+    fontFamily:src.fontFamily,fontSize:src.fontSize,color:src.color,
+    eraseColor:src.eraseColor,bold:src.bold,textAlign:src.textAlign,
+    rotation:src.rotation,type:src.type
+  };
+  const newFields=[];let curX=src.x;
+  pieces.forEach((p,i)=>{
+    const f=JSON.parse(JSON.stringify(src));
+    if(i===0){f.id=src.id;} else {A._fid++;f.id='u'+A._fid;f.syncId='';}
+    Object.assign(f,lockedStyle); // reforça o estilo travado por cima do deep-copy
+    f.x=+curX.toFixed(1);f.w=widths[i];
+    f.defaultValue=p;f.placeholder=p;f.label=p||f.label;
+    newFields.push(f);
+    curX+=widths[i]+gap;
+  });
+
+  const idx=A.fields.findIndex(x=>x.id===src.id);
+  A.fields[idx]=newFields[0];
+  A.fields.splice(idx+1,0,...newFields.slice(1));
+  selF(newFields[newFields.length-1].id);
+  saveH();updFL();redraw();
+  const st=document.getElementById('ed-status');
+  if(st){st.style.display='flex';st.innerHTML='✂ Dividido em '+parts+': '+pieces.map(p=>'"'+p+'"').join(' · ')+' — ajuste editável/oculto em cada um';setTimeout(()=>{st.style.display='none';},3500);}
+}
+
 function nudgeF(axis,dir){
   if(!A.sel)return;
   const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
@@ -3662,14 +4507,35 @@ function showTestModal(){
             +'</div>'
             +'</div>';
         } else if(f.type==='sig'){
-          // Signature canvas — draw or clear; restores previous drawing if present
+          // Signature widget — Digitar / Desenhar tabs, cores, espessura, upload de arquivo, autocrop
           const prevUrl=A._sigDataUrls[f.id]||'';
+          const sc=['#1e293b','#1a3c8f','#2563eb','#374151','#b91c1c'];
+          const sf=[{v:"'Great Vibes',cursive",n:'Great Vibes'},{v:"'Dancing Script',cursive",n:'Dancing Script'},
+            {v:"'Sacramento',cursive",n:'Sacramento'},{v:"'Pacifico',cursive",n:'Pacifico'},
+            {v:"'Caveat',cursive",n:'Caveat'},{v:"'Satisfy',cursive",n:'Satisfy'}];
+          const swT=sc.map((c,i)=>'<div class="asg-sw'+(i===0?' on':'')+'" style="background:'+c+'" onclick="asgSetColor(\''+f.id+'\',\''+c+'\',this,true)"></div>').join('');
+          const swD=sc.map((c,i)=>'<div class="asg-sw'+(i===0?' on':'')+'" style="background:'+c+'" onclick="asgSetColor(\''+f.id+'\',\''+c+'\',this,false)"></div>').join('');
+          const fOpts=sf.map(x=>'<option value="'+x.v+'">'+x.n+'</option>').join('');
           row.innerHTML='<label>'+f.label+'</label>'
-            +'<div style="border:1px solid var(--p3);border-radius:5px;padding:6px;background:#0a0a0a">'
-            +'<canvas id="adm_sg_'+f.id+'" width="460" height="100" style="width:100%;background:#fff;border-radius:3px;cursor:crosshair;display:block;touch-action:none"></canvas>'
-            +'<div style="display:flex;gap:6px;margin-top:5px">'
+            +'<div style="border:1px solid var(--p3);border-radius:7px;padding:8px;background:var(--p2)">'
+            +'<div class="asg-tabs">'
+              +'<button type="button" class="asg-tab-btn" id="asgt_btn_'+f.id+'" onclick="asgSwitch(\''+f.id+'\',\'type\')">T Digitar</button>'
+              +'<button type="button" class="asg-tab-btn on" id="asgd_btn_'+f.id+'" onclick="asgSwitch(\''+f.id+'\',\'draw\')">✏ Desenhar</button>'
+            +'</div>'
+            +'<div class="asg-panel" id="asgt_'+f.id+'" style="display:none">'
+              +'<input class="asg-name-in" type="text" placeholder="Seu nome" id="asgn_'+f.id+'" oninput="asgRenderType(\''+f.id+'\')">'
+              +'<div class="asg-row"><span class="asg-lbl">Fonte</span><select class="asg-font-sel" id="asgf_'+f.id+'" onchange="asgRenderType(\''+f.id+'\')">'+fOpts+'</select></div>'
+              +'<div class="asg-row"><span class="asg-lbl">Cor</span><div class="asg-sws" id="asgsc_'+f.id+'">'+swT+'</div></div>'
+            +'</div>'
+            +'<div class="asg-panel asg-draw-panel" id="asgd_'+f.id+'" style="display:block">'
+              +'<div class="asg-row"><span class="asg-lbl">Espessura</span><input type="range" class="asg-sl" id="asgth_'+f.id+'" min="1" max="10" value="3" oninput="_getAsgSt(\''+f.id+'\').thickness=+this.value"></div>'
+              +'<div class="asg-row"><span class="asg-lbl">Cor</span><div class="asg-sws" id="asgdc_'+f.id+'">'+swD+'</div></div>'
+            +'</div>'
+            +'<canvas id="adm_sg_'+f.id+'" width="460" height="130" style="width:100%;max-width:420px;height:110px;background:#fff;border-radius:5px;cursor:crosshair;display:block;touch-action:none;border:1px solid #ddd"></canvas>'
+            +'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'
             +'<button type="button" onclick="admSigClear(\''+f.id+'\')" style="padding:4px 10px;background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt2);cursor:pointer;font-size:10px">◻ Limpar</button>'
-            +'<span style="font-size:10px;color:var(--txt2);align-self:center">Desenhe a assinatura acima</span>'
+            +'<button type="button" onclick="document.getElementById(\'asgfile_'+f.id+'\').click()" style="padding:4px 10px;background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt2);cursor:pointer;font-size:10px">📁 Carregar arquivo</button>'
+            +'<input type="file" id="asgfile_'+f.id+'" accept="image/*" style="display:none" onchange="asgLoadFromFile(\''+f.id+'\',this)">'
             +'</div></div>';
           // Init canvas after DOM insertion
           setTimeout(()=>admSigInit(f.id, prevUrl),0);
@@ -3708,6 +4574,10 @@ function admPhotoTrigger(fid,mode){
 function admPhotoChange(fid){
   const inp=document.getElementById('adm_inp_'+fid);if(!inp||!inp.files||!inp.files[0])return;
   const file=inp.files[0];
+  inp.value=''; // allow reselecting the same file later
+  admCropOpen(file,fid);
+}
+function _admApplyPhotoFile(fid,file){
   A._photoFiles[fid]=file;
   const thumb=document.getElementById('adm_pv_'+fid);
   if(thumb){
@@ -3726,25 +4596,189 @@ function admPhotoClear(fid){
   closeM('modal-test');showTestModal();
 }
 
-// ── ADMIN SIGNATURE HELPERS ──
+// ── CROPPER DE FOTO (admin) — zoom/arraste, estilo 3x4 ──
+const _admCrop={img:null,scale:1,baseScale:1,x:0,y:0,fid:null,dragging:false,lx:0,ly:0};
+function admCropOpen(file,fid){
+  const r=new FileReader();
+  r.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      _admCrop.img=img;_admCrop.fid=fid;
+      const CW=220,CH=275;
+      const fitScale=Math.min(CW/img.width,CH/img.height);
+      _admCrop.baseScale=fitScale;_admCrop.scale=fitScale;
+      _admCrop.x=(CW-img.width*fitScale)/2;_admCrop.y=(CH-img.height*fitScale)/2;
+      const zs=document.getElementById('crop-zoom');if(zs)zs.value=100;
+      document.getElementById('crop-bg').classList.add('open');
+      _admCropDraw();
+    };
+    img.onerror=()=>ptToast('Não foi possível carregar a imagem.');
+    img.src=ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+function _admCropDraw(){
+  const cv=document.getElementById('crop-canvas');if(!cv||!_admCrop.img)return;
+  const ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const iw=_admCrop.img.width*_admCrop.scale,ih=_admCrop.img.height*_admCrop.scale;
+  ctx.drawImage(_admCrop.img,_admCrop.x,_admCrop.y,iw,ih);
+}
+function admCropZoom(v){
+  if(!_admCrop.img)return;
+  const prevScale=_admCrop.scale;
+  _admCrop.scale=_admCrop.baseScale*(+v/100);
+  const cx=110,cy=137.5;
+  _admCrop.x=cx-(cx-_admCrop.x)*(_admCrop.scale/prevScale);
+  _admCrop.y=cy-(cy-_admCrop.y)*(_admCrop.scale/prevScale);
+  _admCropDraw();
+}
+function admCropReset(){
+  if(!_admCrop.img)return;
+  _admCrop.scale=_admCrop.baseScale;
+  _admCrop.x=(220-_admCrop.img.width*_admCrop.baseScale)/2;
+  _admCrop.y=(275-_admCrop.img.height*_admCrop.baseScale)/2;
+  const zs=document.getElementById('crop-zoom');if(zs)zs.value=100;
+  _admCropDraw();
+}
+function admCropCancel(){
+  document.getElementById('crop-bg').classList.remove('open');
+  _admCrop.img=null;_admCrop.fid=null;
+}
+function admCropUse(){
+  const cv=document.getElementById('crop-canvas');if(!cv||!_admCrop.fid)return admCropCancel();
+  cv.toBlob(blob=>{
+    if(blob){const file=new File([blob],'foto_'+_admCrop.fid+'.png',{type:'image/png'});_admApplyPhotoFile(_admCrop.fid,file);}
+    admCropCancel();
+  },'image/png');
+}
+(function(){
+  function initCropDrag(){
+    const ca=document.getElementById('crop-area');if(!ca)return;
+    ca.addEventListener('mousedown',e=>{if(!_admCrop.img)return;_admCrop.dragging=true;_admCrop.lx=e.clientX;_admCrop.ly=e.clientY;ca.classList.add('dragging');});
+    window.addEventListener('mousemove',e=>{
+      if(!_admCrop.dragging)return;
+      _admCrop.x+=e.clientX-_admCrop.lx;_admCrop.y+=e.clientY-_admCrop.ly;
+      _admCrop.lx=e.clientX;_admCrop.ly=e.clientY;_admCropDraw();
+    });
+    window.addEventListener('mouseup',()=>{_admCrop.dragging=false;ca.classList.remove('dragging');});
+    ca.addEventListener('touchstart',e=>{if(!_admCrop.img)return;e.preventDefault();const t=e.touches[0];_admCrop.lx=t.clientX;_admCrop.ly=t.clientY;},{passive:false});
+    ca.addEventListener('touchmove',e=>{
+      if(!_admCrop.img)return;e.preventDefault();const t=e.touches[0];
+      _admCrop.x+=t.clientX-_admCrop.lx;_admCrop.y+=t.clientY-_admCrop.ly;
+      _admCrop.lx=t.clientX;_admCrop.ly=t.clientY;_admCropDraw();
+    },{passive:false});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCropDrag);else initCropDrag();
+})();
+
+// ── ADMIN SIGNATURE HELPERS (ricas — digitar/desenhar/arquivo + autocrop) ──
+// Autocrop: remove borda branca/transparente ao redor da assinatura (igual ao modelo de referência)
+function _admAutocropSig(srcCanvas){
+  const ctx=srcCanvas.getContext('2d');
+  const w=srcCanvas.width,h=srcCanvas.height;
+  const data=ctx.getImageData(0,0,w,h).data;
+  let minX=w,minY=h,maxX=0,maxY=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=(y*w+x)*4;const a=data[i+3],r=data[i],g=data[i+1],b=data[i+2];
+    const isBlank=(a<10)||(a>200&&r>230&&g>230&&b>230);
+    if(!isBlank){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+  }
+  if(maxX<minX||maxY<minY)return srcCanvas.toDataURL('image/png');
+  const pad=4;minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);
+  maxX=Math.min(w-1,maxX+pad);maxY=Math.min(h-1,maxY+pad);
+  const cw=maxX-minX+1,ch=maxY-minY+1;
+  const out=document.createElement('canvas');out.width=cw;out.height=ch;
+  out.getContext('2d').drawImage(srcCanvas,minX,minY,cw,ch,0,0,cw,ch);
+  return out.toDataURL('image/png');
+}
+const _asgState={}; // fid → {mode:'draw'|'type', color, thickness, allPts:[]}
+function _getAsgSt(fid){
+  if(!_asgState[fid])_asgState[fid]={mode:'draw',colorDraw:'#1e293b',colorType:'#1e293b',thickness:3,allPts:[]};
+  return _asgState[fid];
+}
+function asgSwitch(fid,mode){
+  const st=_getAsgSt(fid);st.mode=mode;
+  const tb=document.getElementById('asgt_btn_'+fid),db=document.getElementById('asgd_btn_'+fid);
+  const tp=document.getElementById('asgt_'+fid),dp=document.getElementById('asgd_'+fid);
+  if(tb)tb.classList.toggle('on',mode==='type');
+  if(db)db.classList.toggle('on',mode==='draw');
+  if(tp)tp.style.display=mode==='type'?'block':'none';
+  if(dp)dp.style.display=mode==='draw'?'block':'none';
+  if(mode==='type')asgRenderType(fid);
+}
+function asgSetColor(fid,color,el,isType){
+  const st=_getAsgSt(fid);
+  if(isType){st.colorType=color;const box=document.getElementById('asgsc_'+fid);if(box)box.querySelectorAll('.asg-sw').forEach(e=>e.classList.remove('on'));}
+  else{st.colorDraw=color;const box=document.getElementById('asgdc_'+fid);if(box)box.querySelectorAll('.asg-sw').forEach(e=>e.classList.remove('on'));}
+  el.classList.add('on');
+  if(isType)asgRenderType(fid);
+}
+function asgRenderType(fid){
+  const st=_getAsgSt(fid);
+  const cv=document.getElementById('adm_sg_'+fid);if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const name=(document.getElementById('asgn_'+fid)||{value:''}).value;
+  const font=(document.getElementById('asgf_'+fid)||{value:"'Dancing Script',cursive"}).value;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+  if(!name)return;
+  let fontSize=56;
+  ctx.font=fontSize+'px '+font;
+  while(ctx.measureText(name).width>cv.width-30&&fontSize>10){fontSize-=2;ctx.font=fontSize+'px '+font;}
+  ctx.fillStyle=st.colorType;ctx.textBaseline='middle';ctx.textAlign='center';
+  ctx.fillText(name,cv.width/2,cv.height/2);
+}
+function asgLoadFromFile(fid,inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const tmpImg=new Image();
+    tmpImg.onload=()=>{
+      const cv=document.getElementById('adm_sg_'+fid);if(!cv)return;
+      const ctx=cv.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+      const scale=Math.max(cv.width/tmpImg.width,cv.height/tmpImg.height);
+      const dw=tmpImg.width*scale,dh=tmpImg.height*scale;
+      ctx.drawImage(tmpImg,(cv.width-dw)/2,(cv.height-dh)/2,dw,dh);
+      A._sigDataUrls[fid]=_admAutocropSig(cv);
+    };
+    tmpImg.src=ev.target.result;
+  };
+  r.readAsDataURL(f);
+}
 function admSigInit(fid, prevUrl){
   const cv=document.getElementById('adm_sg_'+fid);if(!cv||cv._init)return;
   cv._init=true;
   const ctx=cv.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
   // Restore previous drawing if any
-  if(prevUrl){const img=new Image();img.onload=()=>ctx.drawImage(img,0,0);img.src=prevUrl;}
-  ctx.lineWidth=2.5;ctx.strokeStyle='#1e293b';ctx.lineCap='round';ctx.lineJoin='round';
-  let dn=false;
-  function pt(e){const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;const sx=cv.width/r.width;return{x:(t.clientX-r.left)*sx,y:(t.clientY-r.top)*sx};}
-  function start(e){e.preventDefault();dn=true;const p=pt(e);ctx.beginPath();ctx.moveTo(p.x,p.y);}
-  function move(e){e.preventDefault();if(!dn)return;const p=pt(e);ctx.lineTo(p.x,p.y);ctx.stroke();}
+  if(prevUrl){const img=new Image();img.onload=()=>ctx.drawImage(img,0,0,cv.width,cv.height);img.src=prevUrl;}
+  ctx.lineCap='round';ctx.lineJoin='round';
+  let dn=false,pts=[];
+  const st=_getAsgSt(fid);
+  function pt(e){const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;const sx=cv.width/r.width,sy=cv.height/r.height;return{x:(t.clientX-r.left)*sx,y:(t.clientY-r.top)*sy};}
+  function redrawAll(){
+    ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+    st.allPts.forEach(stroke=>{
+      ctx.strokeStyle=st.colorDraw;ctx.lineWidth=st.thickness;ctx.lineCap='round';ctx.lineJoin='round';
+      if(stroke.length===1){ctx.beginPath();ctx.arc(stroke[0].x,stroke[0].y,st.thickness/2,0,Math.PI*2);ctx.fillStyle=st.colorDraw;ctx.fill();return;}
+      ctx.beginPath();ctx.moveTo(stroke[0].x,stroke[0].y);
+      for(let i=1;i<stroke.length;i++){const mx=(stroke[i-1].x+stroke[i].x)/2,my=(stroke[i-1].y+stroke[i].y)/2;ctx.quadraticCurveTo(stroke[i-1].x,stroke[i-1].y,mx,my);}
+      ctx.stroke();
+    });
+  }
+  function start(e){e.preventDefault();dn=true;pts=[pt(e)];st.allPts.push(pts);}
+  function move(e){if(!dn)return;e.preventDefault();pts.push(pt(e));redrawAll();}
   function end(){dn=false;}
   cv.addEventListener('mousedown',start);cv.addEventListener('mousemove',move);cv.addEventListener('mouseup',end);cv.addEventListener('mouseleave',end);
-  cv.addEventListener('touchstart',start,{passive:false});cv.addEventListener('touchmove',move,{passive:false});cv.addEventListener('touchend',end);
+  cv.addEventListener('touchstart',start,{passive:false});cv.addEventListener('touchmove',move,{passive:false});cv.addEventListener('touchend',end,{passive:false});
 }
 function admSigClear(fid){
   const cv=document.getElementById('adm_sg_'+fid);if(!cv)return;
-  cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+  const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+  if(_asgState[fid])_asgState[fid].allPts=[];
+  const nameIn=document.getElementById('asgn_'+fid);if(nameIn)nameIn.value='';
   delete A._sigDataUrls[fid];
 }
 
@@ -3755,7 +4789,7 @@ function _harvestAdmSigs(){
     // Only save if something was drawn (not all white)
     const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
     const hasInk=Array.from(d).some((v,i)=>i%4<3&&v<240);
-    if(hasInk)A._sigDataUrls[f.id]=cv.toDataURL('image/png');
+    if(hasInk)A._sigDataUrls[f.id]=_admAutocropSig(cv);
   });
 }
 
@@ -3774,12 +4808,16 @@ async function runPreview(){
     if(_prevBlobUrl){try{URL.revokeObjectURL(_prevBlobUrl);}catch(_){}_prevBlobUrl=null;}
     const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
     _prevBlobUrl=url;
+    // Abre a prévia na mesma página que está sendo editada — sem isso o visualizador de PDF
+    // sempre volta pra página 1, mesmo editando a página 2, 3 etc.
+    const _pgN=(A.mode==='pdf'&&A.totalPages>1)?(A.curPage+1):1;
+    const urlWithPage=url+'#page='+_pgN;
     // Reset iframe before assigning new src — prevents stale-frame issues
     const pf=document.getElementById('preview-frame');
     pf.src='about:blank';
-    setTimeout(()=>{pf.src=url;},80);
+    setTimeout(()=>{pf.src=urlWithPage;},80);
     // Wire new-tab fallback button
-    const nb=document.getElementById('prev-new-tab');if(nb)nb.href=url;
+    const nb=document.getElementById('prev-new-tab');if(nb)nb.href=urlWithPage;
     hideLd();document.getElementById('modal-prev').classList.add('open');
   }catch(e){hideLd();alert('Erro ao gerar prévia: '+e.message+'\n\nSe o problema persistir, recarregue o PDF.');}
 }
@@ -3862,8 +4900,10 @@ async function bldPdf(vals){
   const{pushGraphicsState,popGraphicsState,concatTransformationMatrix,
         moveTo:_mt,lineTo:_lt,closePath:_cp,clip:_cl,endPath:_ep}=PDFLib;
   for(const f of A.fields){
-    if(!['text','state','select','static'].includes(f.type))continue;
-    let v=(f.type==='static'?f.defaultValue:(vals[f.id]||f.defaultValue))||'';
+    if(!['text','state','select','static','timestamp'].includes(f.type))continue;
+    let v=(f.type==='static'?f.defaultValue
+      :f.type==='timestamp'?_tsFormat(f.genValue||'datahora')
+      :(vals[f.id]||f.defaultValue))||'';
     // Template: assemble segments — editable parts use their default text
     if(f.useTemplate&&f.templateStr){
       try{v=assembleTmpl(f.templateStr,null);}catch(_){}
@@ -3951,6 +4991,24 @@ async function bldPdf(vals){
       _fPg4.drawImage(img,{x:f.x,y:_fPg4.getSize().height-f.y-f.h,width:f.w,height:f.h,opacity:0.9});
     }catch(_){}
   }
+  // Pass 5: QR code fields (link fixo ou "QR com foto" — gera link automático com dados+foto)
+  for(const f of A.fields){
+    if(f.type!=='qr')continue;
+    try{
+      const qrVal=f.qrPhoto?await qrBuildTransferUrl(f):(f.defaultValue||'');
+      if(!qrVal||typeof qrcode!=='function')continue;
+      const q=qrcode(0,'L');q.addData(String(qrVal),'Byte');q.make();
+      const n=q.getModuleCount(),S=8,Q=2,cv=document.createElement('canvas');
+      cv.width=(n+Q*2)*S;cv.height=cv.width;const cx=cv.getContext('2d');
+      cx.fillStyle='#ffffff';cx.fillRect(0,0,cv.width,cv.height);cx.fillStyle='#000000';
+      for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))cx.fillRect((c+Q)*S,(r+Q)*S,S,S);
+      const qb=Uint8Array.from(atob(cv.toDataURL('image/png').split(',')[1]),ch=>ch.charCodeAt(0));
+      const qe=await doc.embedPng(qb);
+      const side=Math.min(f.w,f.h);
+      const _fPg5=A.mode==='pdf'&&A.totalPages>1?doc.getPage(Math.min(f.pageIndex||0,doc.getPageCount()-1)):page;
+      _fPg5.drawImage(qe,{x:f.x+(f.w-side)/2,y:_fPg5.getSize().height-f.y-f.h+(f.h-side)/2,width:side,height:side});
+    }catch(_){}
+  }
   return await doc.save();
 }
 
@@ -3987,6 +5045,101 @@ async function _admEmbedImg(doc,file){
 }
 
 function h2r(h){h=h||'#000000';return[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];}
+
+// ── QR COM FOTO (admin) — upload anônimo + viewer genérico ──
+// Converte dataURL em Blob sem fetch (compatível com todos os contextos)
+function _qrDataUrlToBlob(dataUrl){
+  const parts=dataUrl.split(',');
+  const mime=(parts[0].match(/:(.*?);/)||[])[1]||'image/jpeg';
+  const bstr=atob(parts[1]||'');let n=bstr.length;const u8=new Uint8Array(n);
+  while(n--)u8[n]=bstr.charCodeAt(n);
+  return new Blob([u8],{type:mime});
+}
+// Fallback final: thumbnail minúsculo que cabe dentro do próprio QR (usado só se upload falhar)
+async function _qrTinyPhotoFallback(fileOrUrl){
+  const src=fileOrUrl instanceof Blob?URL.createObjectURL(fileOrUrl):fileOrUrl;
+  const img=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
+  if(!img)return '';
+  const tries=[[40,50,0.08],[36,45,0.06],[32,40,0.05],[28,35,0.04]];
+  const BUDGET=520;
+  const cv=document.createElement('canvas');
+  for(const[w,h,q]of tries){
+    cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);
+    const d=cv.toDataURL('image/jpeg',q);
+    if((d.split(',')[1]||'').length<=BUDGET)return d;
+  }
+  cv.width=32;cv.height=40;cv.getContext('2d').drawImage(img,0,0,32,40);
+  return cv.toDataURL('image/jpeg',0.04);
+}
+// Comprime e sobe a foto pra um host público (Imgur → catbox.moe → thumbnail embutido).
+// Retorna a URL pública da foto (ou um dataURL minúsculo no pior caso).
+async function qrBuildPhotoUrl(file){
+  if(!file)return '';
+  const srcUrl=URL.createObjectURL(file);
+  const compressed=await new Promise(res=>{
+    const img=new Image();
+    img.onload=()=>{
+      const cv=document.createElement('canvas');cv.width=600;cv.height=750;
+      cv.getContext('2d').drawImage(img,0,0,600,750);
+      res(cv.toDataURL('image/jpeg',0.88));
+    };
+    img.onerror=()=>res('');
+    img.src=srcUrl;
+  });
+  if(!compressed)return '';
+  const blob=_qrDataUrlToBlob(compressed);
+  const b64pure=compressed.split(',')[1]||'';
+  try{
+    const form1=new FormData();form1.append('image',b64pure);form1.append('type','base64');
+    const r1=await fetch('https://api.imgur.com/3/image',{method:'POST',headers:{'Authorization':'Client-ID 546c25a59c58ad7'},body:form1});
+    if(r1.ok){const j1=await r1.json();const url1=(j1.data||{}).link||'';if(url1.startsWith('http'))return url1;}
+  }catch(_){}
+  try{
+    const form2=new FormData();form2.append('reqtype','fileupload');form2.append('fileToUpload',blob,'foto.jpg');
+    const r2=await fetch('https://catbox.moe/user/api.php',{method:'POST',body:form2});
+    if(r2.ok){const url2=(await r2.text()).trim();if(url2.startsWith('http'))return url2;}
+  }catch(_){}
+  return await _qrTinyPhotoFallback(compressed);
+}
+// Monta uma página HTML genérica de visualização (carteira digital) com os campos do PDF atual.
+function qrBuildViewerHtml(dataObj,photoUrl){
+  const esc=s=>String(s==null?'':s).replace(/\\/g,'\\\\').replace(/`/g,'\\`').replace(/\$/g,'\\$');
+  const rows=Object.keys(dataObj).map(k=>{
+    const v=dataObj[k];if(!v)return '';
+    return '<div class="rw"><div class="lb">'+esc(k)+'</div><div class="vl">'+esc(v)+'</div></div>';
+  }).join('');
+  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">'
+    +'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+    +'<title>'+esc(A.pdfName||'Documento')+'</title><style>'
+    +'*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f0f4f8;min-height:100vh;color:#111}'
+    +'.tb{background:#1a56db;padding:env(safe-area-inset-top,0px) 0 0}.tb h1{font-size:20px;font-weight:600;color:#fff;padding:16px 20px 14px}'
+    +'.bk{background:#fff;margin-bottom:8px}.pw{display:flex;justify-content:center;padding:20px 0 18px}'
+    +'.pf{width:138px;height:170px;border:1px solid #ccc;border-radius:6px;overflow:hidden;background:#e4e4e4;display:flex;align-items:center;justify-content:center;font-size:56px}'
+    +'.rw{padding:12px 20px 10px;border-bottom:1px solid #efefef}.rw:last-child{border-bottom:none}'
+    +'.lb{font-size:11px;color:#1a56db;font-weight:600;margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}.vl{font-size:16px;color:#111;line-height:1.3}'
+    +'</style></head><body>'
+    +'<div class="tb"><h1>'+esc(A.pdfName||'Documento')+'</h1></div>'
+    +'<div class="bk"><div class="pw"><div class="pf">'+(photoUrl?'<img src="'+esc(photoUrl)+'" style="width:100%;height:100%;object-fit:cover">':'👤')+'</div></div></div>'
+    +'<div class="bk">'+rows+'</div>'
+    +'<div style="height:48px"></div></body></html>';
+}
+// Monta a URL final do viewer para um campo QR em modo "com foto".
+// A foto sobe pra um host público (Imgur/catbox) pra ficar pequena; a página de
+// visualização em si vai embutida como data: URI no próprio QR — não depende de
+// nenhum domínio externo de viewer, funciona pra qualquer tipo de PDF.
+async function qrBuildTransferUrl(f){
+  const photoFid=f.qrPhotoFid;
+  const photoFile=photoFid?A._photoFiles[photoFid]:null;
+  const photoUrl=photoFile?await qrBuildPhotoUrl(photoFile):'';
+  const D={};
+  A.fields.filter(x=>['text','state','select'].includes(x.type)&&!x.formHidden).forEach(x=>{D[x.label]=x.defaultValue||'';});
+  const html=qrBuildViewerHtml(D,photoUrl);
+  try{
+    return 'data:text/html;base64,'+btoa(unescape(encodeURIComponent(html)));
+  }catch(_){
+    return 'data:text/html,'+encodeURIComponent(html);
+  }
+}
 
 // ── IMG → PDF CONVERTER ──
 function showImg2Pdf(){
@@ -4227,6 +5380,48 @@ function ab64(buf){
   return btoa(s);
 }
 
+// ── TEMPLATE COM PARTES EDITÁVEIS — versão do EDITOR (admin) ──
+// As funções abaixo existiam só dentro da string do módulo exportado (genHtml),
+// nunca no próprio editor. Por isso o toggle clicava em função inexistente e
+// "não aparecia nada". Parser idêntico ao usado no módulo gerado.
+function parseTmpl(str){
+  const segs=[];let i=0,s=str||'';
+  while(i<s.length){
+    const q=s.indexOf('"',i);
+    if(q===-1){if(i<s.length)segs.push({text:s.slice(i),editable:false});break;}
+    if(q>i)segs.push({text:s.slice(i,q),editable:false});
+    const q2=s.indexOf('"',q+1);
+    if(q2===-1){segs.push({text:s.slice(q+1),editable:true});i=s.length;break;}
+    segs.push({text:s.slice(q+1,q2),editable:true});i=q2+1;
+  }
+  return segs;
+}
+function toggleTemplate(){
+  if(!A.sel)return;
+  const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
+  f.useTemplate=!f.useTemplate;
+  setTog('t-tmpl',f.useTemplate);
+  const body=document.getElementById('tmpl-body');
+  if(body)body.style.display=f.useTemplate?'block':'none';
+  if(f.useTemplate)updTmplPreview();
+  saveH();redraw();
+}
+function updTmplPreview(){
+  if(!A.sel)return;
+  const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
+  const str=document.getElementById('p-tmpl')?document.getElementById('p-tmpl').value:(f.templateStr||'');
+  f.templateStr=str;
+  const box=document.getElementById('tmpl-preview-box');if(!box)return;
+  const segs=parseTmpl(str);
+  if(!segs.length){box.innerHTML='—';return;}
+  const editCol=f.color&&f.color!=='#000000'?f.color:'var(--acc)';
+  box.innerHTML=segs.map(s=>
+    s.editable
+      ?'<span class="tmpl-editable" style="color:'+editCol+';border-bottom-color:'+editCol+'">'+s.text+'</span>'
+      :'<span class="tmpl-fixed">'+s.text+'</span>'
+  ).join('');
+}
+
 async function genHtml(){
   // In image mode there's no PDF to embed — we'll embed the image and generate PDF client-side
   const b64=A.mode==='image'?A.imgB64:ab64(A.pdf);
@@ -4272,7 +5467,10 @@ async function genHtml(){
     useTemplate:f.useTemplate||false,
     templateStr:f.templateStr||'',
     rotation:+(f.rotation||0),
-    layoutGroupId:f.layoutGroupId||''
+    layoutGroupId:f.layoutGroupId||'',
+    pageIndex:+(f.pageIndex||0),
+    qrPhoto:f.qrPhoto||false,
+    qrPhotoFid:f.qrPhotoFid||''
   })));
 
   // Build steps from categories
@@ -4300,6 +5498,8 @@ async function genHtml(){
   const syncMapJson=JSON.stringify(_syncMap);
 
   function fieldHtml(f){
+    // Timestamp field — never shown in the form; value is resolved at generation time
+    if(f.type==='timestamp'){return '';}
     // Slave field — rendered via slaveHtml container, nothing here
     if(f.syncId&&_syncMasters[f.syncId]!==f.id){return '';}
     // Form-hidden field — rendered via hidden container, not in form UI
@@ -4379,6 +5579,8 @@ async function genHtml(){
           '<div class="sg-row"><label class="sg-lbl">Cor</label>'+
             '<div class="sg-sws" id="sgdc_'+f.id+'">'+swD+'</div></div>'+
           '<button type="button" class="sg-clear-btn" onclick="sgClear(\''+f.id+'\')">&#9633; Limpar</button>'+
+          '<button type="button" class="sg-clear-btn" onclick="document.getElementById(\'sgfile_'+f.id+'\').click()">&#128193; Carregar arquivo</button>'+
+          '<input type="file" id="sgfile_'+f.id+'" accept="image/*" style="display:none" onchange="sgLoadFromFile(\''+f.id+'\',this)">'+
         '</div>'+
         '<canvas id="sg_'+f.id+'" class="sgp" width="460" height="130"></canvas>'+
       '</div>';
@@ -4409,6 +5611,7 @@ async function genHtml(){
           +inputsHtml+'</div>';
       }
     }
+    const maskAttr=(f.mask&&!f.readOnly)?' inputmode="'+(({cpf:'numeric',rg:'numeric',cep:'numeric',phone:'tel',date:'numeric',int:'numeric',dec:'decimal',email:'email'}[f.mask])||'text')+'" oninput="_maskInput(this,\''+f.mask+'\')"':'';
     if(f.genBtn){
       const gcfg={mode:f.genMode||'fixed',value:f.genValue||'',maxLen:+(f.genMaxLen||11),alpha:f.genAlpha!==false};
       const gcjs=JSON.stringify(gcfg).replace(/"/g,"'");
@@ -4417,7 +5620,7 @@ async function genHtml(){
         '<div class="inp-gen-row">'+
         '<input type="text" id="'+f.id+'" placeholder="'+(f.placeholder||f.label)+'"'+(f.required?' required':'')+
         (f.maxLen>0?' maxlength="'+f.maxLen+'"':'')+
-        ' value="'+(f.defaultValue||'')+'"'+(f.readOnly?'':' onfocus="this.select()"')+syncAttr+roAttrGen+'>'+
+        ' value="'+(f.defaultValue||'')+'"'+(f.readOnly?'':' onfocus="this.select()"')+syncAttr+maskAttr+roAttrGen+'>'+
         (f.readOnly?'':'<button type="button" class="btn-gen" onclick="genField(\''+f.id+'\','+gcjs+')">&#10024; Gerar</button>')+
         '</div></div>';
     }
@@ -4425,11 +5628,11 @@ async function genHtml(){
     return '<div class="fg"><label for="'+f.id+'">'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
       '<input type="text" id="'+f.id+'" placeholder="'+(f.placeholder||f.label)+'"'+(f.required?' required':'')+
       (f.maxLen>0?' maxlength="'+f.maxLen+'"':'')+
-      ' value="'+(f.defaultValue||'')+'"'+(f.readOnly?'':' onfocus="this.select()"')+syncAttr+roAttr+'></div>';
+      ' value="'+(f.defaultValue||'')+'"'+(f.readOnly?'':' onfocus="this.select()"')+syncAttr+maskAttr+roAttr+'></div>';
   }
 
   // All slave fields + formHidden fields rendered as a single hidden container so they're always in the DOM
-  const slaveFields=A.fields.filter(f=>f.type!=='draw'&&(
+  const slaveFields=A.fields.filter(f=>f.type!=='draw'&&f.type!=='timestamp'&&(
     (f.syncId&&_syncMasters[f.syncId]!==f.id)||
     (f.formHidden&&(!f.syncId||_syncMasters[f.syncId]===f.id))
   ));
@@ -4588,6 +5791,11 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
 .pvc p{font-size:13px;color:var(--txt2);margin-bottom:16px}
 .pvc iframe{width:100%;height:600px;border:none;border-radius:8px;background:#f8f8f8;display:block}
 .pva{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.mcrop-bg{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}
+.mcrop-bg.open{display:flex}
+.mcrop-box{background:#0d1a12;border-radius:16px;width:100%;max-width:380px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.5);border:1px solid rgba(74,222,128,.15)}
+.mcrop-area{position:relative;width:220px;height:275px;border-radius:10px;border:2px solid var(--grn);overflow:hidden;background:#111;cursor:grab;touch-action:none;margin:0 auto}
+.mcrop-area.dragging{cursor:grabbing}
 </style>
 </head>
 <body>
@@ -4624,6 +5832,27 @@ ${stepsHtml}
         <button class="btn-prev-dl" onclick="dlPrevia()">⬇ Baixar prévia (marca d'água)</button>
         <button class="btn-final-dl" onclick="dlFinal()">📄 Gerar documento final</button>
       </div>
+    </div>
+  </div>
+</div>
+<div class="mcrop-bg" id="mcrop-bg">
+  <div class="mcrop-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h2 style="font-size:15px;font-weight:700;color:#fff;margin:0">Ajustar foto</h2>
+      <button onclick="mCropCancel()" style="background:none;border:none;font-size:18px;color:#aaa;cursor:pointer;line-height:1">✕</button>
+    </div>
+    <div class="mcrop-area" id="mcrop-area">
+      <canvas id="mcrop-canvas" width="220" height="275"></canvas>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin:12px 0 6px">
+      <span style="font-size:13px;color:var(--grn)">⊕</span>
+      <input type="range" id="mcrop-zoom" min="50" max="400" step="1" value="100" style="flex:1;accent-color:var(--grn)" oninput="mCropZoom(this.value)">
+    </div>
+    <p style="font-size:11px;color:var(--txt2);text-align:center;margin:0 0 12px">Arraste a foto para posicionar.</p>
+    <div style="display:flex;justify-content:space-between;gap:6px">
+      <button class="bs" style="font-size:12px;padding:10px" onclick="mCropReset()">↺ Resetar</button>
+      <button class="bs" style="font-size:12px;padding:10px" onclick="mCropCancel()">Pular ajuste</button>
+      <button class="btn-final-dl" style="font-size:12px;padding:10px 16px" onclick="mCropUse()">✓ Usar foto</button>
     </div>
   </div>
 </div>
@@ -4740,13 +5969,10 @@ function rst(){
   upd();window.scrollTo({top:0,behavior:'smooth'});
 }
 
-// Photo preview
+// Photo preview — abre o cropper (zoom/arraste) antes de aplicar a foto ao campo
 function pvImg(inp,fid){
   const f=inp.files[0];if(!f)return;
-  const img=document.getElementById('pv_'+fid);
-  const ph=document.getElementById('ph_'+fid);
-  if(img){img.src=URL.createObjectURL(f);img.style.display='block';}
-  if(ph)ph.style.display='none';
+  mCropOpen(f,fid);
 }
 
 // Signature pads
@@ -4770,7 +5996,102 @@ function csg(id){const c=document.getElementById(id);if(c){c.getContext('2d').cl
 
 function h2r(h){h=h||'#000000';return[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];}
 
+// ── QR COM FOTO (módulo final) — upload anônimo (Imgur/catbox) + viewer embutido no próprio QR ──
+function _qrDataUrlToBlob(dataUrl){
+  const parts=dataUrl.split(',');
+  const mime=(parts[0].match(/:(.*?);/)||[])[1]||'image/jpeg';
+  const bstr=atob(parts[1]||'');let n=bstr.length;const u8=new Uint8Array(n);
+  while(n--)u8[n]=bstr.charCodeAt(n);
+  return new Blob([u8],{type:mime});
+}
+async function _qrTinyPhotoFallback(dataUrlSrc){
+  const img=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=dataUrlSrc;});
+  if(!img)return '';
+  const tries=[[40,50,0.08],[36,45,0.06],[32,40,0.05],[28,35,0.04]];
+  const BUDGET=520;const cv=document.createElement('canvas');
+  for(const t of tries){
+    cv.width=t[0];cv.height=t[1];cv.getContext('2d').drawImage(img,0,0,t[0],t[1]);
+    const d=cv.toDataURL('image/jpeg',t[2]);
+    if((d.split(',')[1]||'').length<=BUDGET)return d;
+  }
+  cv.width=32;cv.height=40;cv.getContext('2d').drawImage(img,0,0,32,40);
+  return cv.toDataURL('image/jpeg',0.04);
+}
+async function qrBuildPhotoUrl(fid){
+  const inp=document.getElementById(fid);if(!inp||!inp.files||!inp.files[0])return '';
+  const file=inp.files[0];
+  const srcUrl=URL.createObjectURL(file);
+  const compressed=await new Promise(res=>{
+    const img=new Image();
+    img.onload=()=>{
+      const cv=document.createElement('canvas');cv.width=600;cv.height=750;
+      cv.getContext('2d').drawImage(img,0,0,600,750);
+      res(cv.toDataURL('image/jpeg',0.88));
+    };
+    img.onerror=()=>res('');
+    img.src=srcUrl;
+  });
+  if(!compressed)return '';
+  const blob=_qrDataUrlToBlob(compressed);
+  const b64pure=compressed.split(',')[1]||'';
+  try{
+    const form1=new FormData();form1.append('image',b64pure);form1.append('type','base64');
+    const r1=await fetch('https://api.imgur.com/3/image',{method:'POST',headers:{'Authorization':'Client-ID 546c25a59c58ad7'},body:form1});
+    if(r1.ok){const j1=await r1.json();const url1=(j1.data||{}).link||'';if(url1.startsWith('http'))return url1;}
+  }catch(_){}
+  try{
+    const form2=new FormData();form2.append('reqtype','fileupload');form2.append('fileToUpload',blob,'foto.jpg');
+    const r2=await fetch('https://catbox.moe/user/api.php',{method:'POST',body:form2});
+    if(r2.ok){const url2=(await r2.text()).trim();if(url2.startsWith('http'))return url2;}
+  }catch(_){}
+  return await _qrTinyPhotoFallback(compressed);
+}
+function qrBuildViewerHtml(dataObj,photoUrl){
+  const esc=s=>String(s==null?'':s).replace(/\\/g,'\\\\').replace(/\`/g,"\\\`").replace(/\$/g,'\\$');
+  let rows='';
+  Object.keys(dataObj).forEach(k=>{
+    const v=dataObj[k];if(!v)return;
+    rows+='<div class="rw"><div class="lb">'+esc(k)+'</div><div class="vl">'+esc(v)+'</div></div>';
+  });
+  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">'
+    +'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+    +'<title>'+esc(TN||'Documento')+'</title><style>'
+    +'*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f0f4f8;min-height:100vh;color:#111}'
+    +'.tb{background:#1a56db;padding:env(safe-area-inset-top,0px) 0 0}.tb h1{font-size:20px;font-weight:600;color:#fff;padding:16px 20px 14px}'
+    +'.bk{background:#fff;margin-bottom:8px}.pw{display:flex;justify-content:center;padding:20px 0 18px}'
+    +'.pf{width:138px;height:170px;border:1px solid #ccc;border-radius:6px;overflow:hidden;background:#e4e4e4;display:flex;align-items:center;justify-content:center;font-size:56px}'
+    +'.rw{padding:12px 20px 10px;border-bottom:1px solid #efefef}.rw:last-child{border-bottom:none}'
+    +'.lb{font-size:11px;color:#1a56db;font-weight:600;margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}.vl{font-size:16px;color:#111;line-height:1.3}'
+    +'</style></head><body>'
+    +'<div class="tb"><h1>'+esc(TN||'Documento')+'</h1></div>'
+    +'<div class="bk"><div class="pw"><div class="pf">'+(photoUrl?'<img src="'+esc(photoUrl)+'" style="width:100%;height:100%;object-fit:cover">':'\u{1F464}')+'</div></div></div>'
+    +'<div class="bk">'+rows+'</div>'
+    +'<div style="height:48px"></div></body></html>';
+}
+async function qrBuildTransferUrl(f){
+  const photoUrl=f.qrPhotoFid?await qrBuildPhotoUrl(f.qrPhotoFid):'';
+  const D={};
+  FIELDS.filter(x=>['text','state','select'].includes(x.type)&&!x.formHidden).forEach(x=>{D[x.label]=getVal(x)||'';});
+  const html=qrBuildViewerHtml(D,photoUrl);
+  try{return 'data:text/html;base64,'+btoa(unescape(encodeURIComponent(html)));}
+  catch(_){return 'data:text/html,'+encodeURIComponent(html);}
+}
 
+// Formata a data/hora exata do momento da geração — nunca editável pelo usuário
+function _tsFormat(fmt,d){
+  d=d||new Date();
+  const p2=n=>String(n).padStart(2,'0');
+  const dd=p2(d.getDate()),mm=p2(d.getMonth()+1),yyyy=d.getFullYear();
+  const hh=p2(d.getHours()),mi=p2(d.getMinutes());
+  const meses=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  switch(fmt){
+    case 'data': return dd+'/'+mm+'/'+yyyy;
+    case 'hora': return hh+':'+mi;
+    case 'dataextenso': return d.getDate()+' de '+meses[d.getMonth()]+' de '+yyyy;
+    case 'iso': return yyyy+'-'+mm+'-'+dd+'T'+hh+':'+mi+':'+p2(d.getSeconds());
+    case 'datahora': default: return dd+'/'+mm+'/'+yyyy+' '+hh+':'+mi;
+  }
+}
 
 ${autoFillScript}
 
@@ -4809,6 +6130,16 @@ async function gP(){
         pg=doc.getPage(0);pH=pg.getSize().height;
       }
     });
+    // Resolve the real page object + height for a field, honoring pageIndex on multi-page PDFs.
+    // Without this every field was drawn onto page 0 only, making anything meant for
+    // page 2+ invisible in the final PDF.
+    const _pgCache={};
+    const pgFor=f=>{
+      if(IS_IMG_MODE||doc.getPageCount()<=1)return{p:pg,h:pH};
+      const idx=Math.min(f.pageIndex||0,doc.getPageCount()-1);
+      if(!_pgCache[idx]){const p=doc.getPage(idx);_pgCache[idx]={p,h:p.getSize().height};}
+      return _pgCache[idx];
+    };
     let font,fB;
     await st('l2',async()=>{
       const _fk=typeof fontkit!=='undefined'?fontkit:window.fontkit||null;
@@ -4826,14 +6157,17 @@ async function gP(){
       const{pushGraphicsState,popGraphicsState,moveTo:_mt,lineTo:_lt,closePath:_cp,clip:_cl,endPath:_ep}=PDFLib;
       for(const f of FIELDS){
         if(f.type==='draw')continue;
-        if(f.eraseColor!=='transparent'){const c=h2r(f.eraseColor||'#ffffff');pg.drawRectangle({x:f.x,y:pH-f.y-f.h,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}
+        if(f.eraseColor!=='transparent'){const{p:_pE,h:_hE}=pgFor(f);const c=h2r(f.eraseColor||'#ffffff');_pE.drawRectangle({x:f.x,y:_hE-f.y-f.h,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}
       }
       for(const f of FIELDS){
-        if(!['text','state','select','static'].includes(f.type))continue;
-        let v=(f.type==='static'?f.defaultValue:getVal(f))||'';
+        if(!['text','state','select','static','timestamp'].includes(f.type))continue;
+        let v=(f.type==='static'?f.defaultValue
+          :f.type==='timestamp'?_tsFormat(f.genValue||'datahora')
+          :getVal(f))||'';
         if(f.uppercase)v=v.toUpperCase();if(_useAscii)v=norm(v);if(!v)continue;
+        const{p:_pT,h:_hT}=pgFor(f);
         const c=h2r(f.color||'#000000');const sz=Math.max(4,+(f.fontSize||10));
-        let textY=f.baselineY&&f.baselineY>0?Math.max(1,f.baselineY):Math.max(1,pH-f.y-f.h*0.5-sz*0.3);
+        let textY=f.baselineY&&f.baselineY>0?Math.max(1,f.baselineY):Math.max(1,_hT-f.y-f.h*0.5-sz*0.3);
         const tox=+(f.textOffsetX||0),toy=+(f.textOffsetY||0);
         const _uf=f.bold?fB:font;
         const _maxW=Math.max((+f.rotation?f.h:f.w)-4,4),_minSz=Math.max(+(sz*0.4).toFixed(1),4);
@@ -4844,18 +6178,19 @@ async function gP(){
           textX=ta==='left'?f.x+2+tox:ta==='center'?f.x+f.w/2-tw/2+tox:f.x+f.w-tw-2+tox;}catch{textX=f.x+2+tox;}
         textX=Math.max(f.x,textX);const finalY=Math.max(1,textY+toy);
         try{
-          pg.pushOperators(pushGraphicsState(),_mt(f.x,pH-f.y-f.h),_lt(f.x+f.w,pH-f.y-f.h),_lt(f.x+f.w,pH-f.y),_lt(f.x,pH-f.y),_cp(),_cl(),_ep());
+          _pT.pushOperators(pushGraphicsState(),_mt(f.x,_hT-f.y-f.h),_lt(f.x+f.w,_hT-f.y-f.h),_lt(f.x+f.w,_hT-f.y),_lt(f.x,_hT-f.y),_cp(),_cl(),_ep());
           const _dOpt={x:textX,y:finalY,size:fitSz,font:_uf,color:rgb(c[0],c[1],c[2])};
           if(+f.rotation)_dOpt.rotate=PDFLib.degrees(+f.rotation);
-          pg.drawText(v,_dOpt);
-          pg.pushOperators(popGraphicsState());
+          _pT.drawText(v,_dOpt);
+          _pT.pushOperators(popGraphicsState());
         }catch(_){}
       }
       for(const f of FIELDS){
         if(f.type!=='qr')continue;
-        if(!f.defaultValue||typeof qrcode!=='function')continue;
         try{
-          const q=qrcode(0,'M');q.addData(String(f.defaultValue));q.make();
+          const qrVal=f.qrPhoto?await qrBuildTransferUrl(f):(f.defaultValue||'');
+          if(!qrVal||typeof qrcode!=='function')continue;
+          const q=qrcode(0,'L');q.addData(String(qrVal),'Byte');q.make();
           const n=q.getModuleCount(),S=8,Q=2,cv=document.createElement('canvas');
           cv.width=(n+Q*2)*S;cv.height=cv.width;const cx=cv.getContext('2d');
           cx.fillStyle='#ffffff';cx.fillRect(0,0,cv.width,cv.height);cx.fillStyle='#000000';
@@ -4863,7 +6198,8 @@ async function gP(){
           const qb=Uint8Array.from(atob(cv.toDataURL('image/png').split(',')[1]),ch=>ch.charCodeAt(0));
           const qe=await doc.embedPng(qb);
           const side=Math.min(f.w,f.h);
-          pg.drawImage(qe,{x:f.x+(f.w-side)/2,y:pH-f.y-f.h+(f.h-side)/2,width:side,height:side});
+          const{p:_pQ,h:_hQ}=pgFor(f);
+          _pQ.drawImage(qe,{x:f.x+(f.w-side)/2,y:_hQ-f.y-f.h+(f.h-side)/2,width:side,height:side});
         }catch(e){console.warn('QR:',e.message);}
       }
       for(const f of FIELDS){
@@ -4902,15 +6238,16 @@ async function gP(){
               imgEl.src=url;
             });
           }
-          pg.drawImage(pdfImg,{x:f.x,y:pH-f.y-f.h,width:f.w,height:f.h});
+          const{p:_pP,h:_hP}=pgFor(f);
+          _pP.drawImage(pdfImg,{x:f.x,y:_hP-f.y-f.h,width:f.w,height:f.h});
         }catch(_){}
       }
       for(const f of FIELDS){
         if(f.type!=='sig')continue;
         const cv=document.getElementById('sg_'+f.id);if(!cv)continue;
-        try{const b64=cv.toDataURL('image/png').split(',')[1];const raw=atob(b64);const sd=new Uint8Array(raw.length);
+        try{const b64=_sgAutocrop(cv).split(',')[1];const raw=atob(b64);const sd=new Uint8Array(raw.length);
           for(let i=0;i<raw.length;i++)sd[i]=raw.charCodeAt(i);
-          const img=await doc.embedPng(sd);pg.drawImage(img,{x:f.x,y:pH-f.y-f.h,width:f.w,height:f.h,opacity:0.9});}catch(_){}
+          const img=await doc.embedPng(sd);const{p:_pS,h:_hS}=pgFor(f);_pS.drawImage(img,{x:f.x,y:_hS-f.y-f.h,width:f.w,height:f.h,opacity:0.9});}catch(_){}
       }
     });
     await st('l4',async()=>{_pbClean=await doc.save();});
@@ -4991,9 +6328,7 @@ function photoTrigger(fid,mode){
 }
 function pvImg(inp,fid){
   const f=inp.files[0];if(!f)return;
-  const img=document.getElementById('pv_'+fid);const ph=document.getElementById('ph_'+fid);
-  if(img){img.src=URL.createObjectURL(f);img.style.display='block';}
-  if(ph)ph.style.display='none';
+  mCropOpen(f,fid);
 }
 
 function genField(fid,cfg){
@@ -5012,6 +6347,41 @@ function genField(fid,cfg){
     val=pref+Array.from({length:Math.max(0,len-pref.length)},()=>digits[Math.floor(Math.random()*10)]).join('');
   }
   el.value=val;el.dispatchEvent(new Event('input'));
+}
+
+// ── MÁSCARA DE DIGITAÇÃO — aplica formatação ao vivo conforme a pessoa digita ──
+function _maskInput(el,kind){
+  const pos=el.selectionEnd;const before=el.value.length;
+  let v=el.value;
+  if(kind==='cpf'){
+    v=v.replace(/\D/g,'').slice(0,11);
+    v=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+  } else if(kind==='rg'){
+    v=v.replace(/[^0-9Xx]/g,'').slice(0,9);
+    v=v.replace(/(\d{2})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})([0-9Xx]{1})$/,'$1-$2');
+  } else if(kind==='cep'){
+    v=v.replace(/\D/g,'').slice(0,8);
+    v=v.replace(/(\d{5})(\d)/,'$1-$2');
+  } else if(kind==='phone'){
+    v=v.replace(/\D/g,'').slice(0,11);
+    if(v.length>10)v=v.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3');
+    else if(v.length>5)v=v.replace(/(\d{2})(\d{4})(\d{0,4})/,'($1) $2-$3');
+    else if(v.length>2)v=v.replace(/(\d{2})(\d{0,5})/,'($1) $2');
+    else v=v.replace(/(\d*)/,'($1');
+  } else if(kind==='date'){
+    v=v.replace(/\D/g,'').slice(0,8);
+    v=v.replace(/(\d{2})(\d)/,'$1/$2').replace(/(\d{2})(\d)/,'$1/$2');
+  } else if(kind==='int'){
+    v=v.replace(/\D/g,'');
+  } else if(kind==='dec'){
+    v=v.replace(/[^0-9.,]/g,'').replace(',','.');
+  } else if(kind==='email'){
+    v=v.trim().toLowerCase();
+  }
+  el.value=v;
+  // mantém o cursor perto de onde a pessoa estava digitando, ajustado pela diferença de tamanho
+  const diff=v.length-before;
+  try{el.setSelectionRange(Math.max(0,pos+diff),Math.max(0,pos+diff));}catch(_){}
 }
 
 // ── TEMPLATE ADMIN PREVIEW ASSEMBLY ──
@@ -5137,6 +6507,132 @@ function sgClear(fid){
   const cv=document.getElementById('sg_'+fid);if(cv){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._di=false;}
   const ni=document.getElementById('sgn_'+fid);if(ni)ni.value='';
 }
+
+// Autocrop: remove borda branca/transparente ao redor da assinatura antes de gravar no PDF
+function _sgAutocrop(srcCanvas){
+  try{
+    const ctx=srcCanvas.getContext('2d');
+    const w=srcCanvas.width,h=srcCanvas.height;
+    const data=ctx.getImageData(0,0,w,h).data;
+    let minX=w,minY=h,maxX=0,maxY=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=(y*w+x)*4;const a=data[i+3],r=data[i],g=data[i+1],b=data[i+2];
+      const isBlank=(a<10)||(a>200&&r>230&&g>230&&b>230);
+      if(!isBlank){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+    }
+    if(maxX<minX||maxY<minY)return srcCanvas.toDataURL('image/png');
+    const pad=4;minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);
+    maxX=Math.min(w-1,maxX+pad);maxY=Math.min(h-1,maxY+pad);
+    const cw=maxX-minX+1,ch=maxY-minY+1;
+    const out=document.createElement('canvas');out.width=cw;out.height=ch;
+    out.getContext('2d').drawImage(srcCanvas,minX,minY,cw,ch,0,0,cw,ch);
+    return out.toDataURL('image/png');
+  }catch(_){return srcCanvas.toDataURL('image/png');}
+}
+
+// Carregar assinatura a partir de um arquivo de imagem (aba Desenhar)
+function sgLoadFromFile(fid,inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const tmpImg=new Image();
+    tmpImg.onload=()=>{
+      const cv=document.getElementById('sg_'+fid);if(!cv)return;
+      cv._di=true; // evita que sgInitDraw/sgSwitch reative o desenho e apague a imagem carregada
+      const ctx=cv.getContext('2d');
+      ctx.clearRect(0,0,cv.width,cv.height);
+      const scale=Math.max(cv.width/tmpImg.width,cv.height/tmpImg.height);
+      const dw=tmpImg.width*scale,dh=tmpImg.height*scale;
+      ctx.drawImage(tmpImg,(cv.width-dw)/2,(cv.height-dh)/2,dw,dh);
+    };
+    tmpImg.src=ev.target.result;
+  };
+  r.readAsDataURL(f);
+}
+
+// ── CROPPER DE FOTO (formulário final) — zoom/arraste ──
+var _mCrop={img:null,scale:1,baseScale:1,x:0,y:0,fid:null,dragging:false,lx:0,ly:0};
+function mCropOpen(file,fid){
+  const r=new FileReader();
+  r.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      _mCrop.img=img;_mCrop.fid=fid;
+      const CW=220,CH=275;
+      const fitScale=Math.min(CW/img.width,CH/img.height);
+      _mCrop.baseScale=fitScale;_mCrop.scale=fitScale;
+      _mCrop.x=(CW-img.width*fitScale)/2;_mCrop.y=(CH-img.height*fitScale)/2;
+      const zs=document.getElementById('mcrop-zoom');if(zs)zs.value=100;
+      document.getElementById('mcrop-bg').classList.add('open');
+      _mCropDraw();
+    };
+    img.src=ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+function _mCropDraw(){
+  const cv=document.getElementById('mcrop-canvas');if(!cv||!_mCrop.img)return;
+  const ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const iw=_mCrop.img.width*_mCrop.scale,ih=_mCrop.img.height*_mCrop.scale;
+  ctx.drawImage(_mCrop.img,_mCrop.x,_mCrop.y,iw,ih);
+}
+function mCropZoom(v){
+  if(!_mCrop.img)return;
+  const prevScale=_mCrop.scale;
+  _mCrop.scale=_mCrop.baseScale*(+v/100);
+  const cx=110,cy=137.5;
+  _mCrop.x=cx-(cx-_mCrop.x)*(_mCrop.scale/prevScale);
+  _mCrop.y=cy-(cy-_mCrop.y)*(_mCrop.scale/prevScale);
+  _mCropDraw();
+}
+function mCropReset(){
+  if(!_mCrop.img)return;
+  _mCrop.scale=_mCrop.baseScale;
+  _mCrop.x=(220-_mCrop.img.width*_mCrop.baseScale)/2;
+  _mCrop.y=(275-_mCrop.img.height*_mCrop.baseScale)/2;
+  const zs=document.getElementById('mcrop-zoom');if(zs)zs.value=100;
+  _mCropDraw();
+}
+function mCropCancel(){
+  document.getElementById('mcrop-bg').classList.remove('open');
+  _mCrop.img=null;_mCrop.fid=null;
+}
+function mCropUse(){
+  const cv=document.getElementById('mcrop-canvas');if(!cv||!_mCrop.fid)return mCropCancel();
+  const fid=_mCrop.fid;
+  cv.toBlob(blob=>{
+    if(blob){
+      const file=new File([blob],'foto_'+fid+'.png',{type:'image/png'});
+      const dt=new DataTransfer();dt.items.add(file);
+      const inp=document.getElementById(fid);
+      if(inp){inp.files=dt.files;}
+      const img=document.getElementById('pv_'+fid),ph=document.getElementById('ph_'+fid);
+      if(img){img.src=URL.createObjectURL(file);img.style.display='block';}
+      if(ph)ph.style.display='none';
+    }
+    mCropCancel();
+  },'image/png');
+}
+(function(){
+  function initMCropDrag(){
+    const ca=document.getElementById('mcrop-area');if(!ca)return;
+    ca.addEventListener('mousedown',e=>{if(!_mCrop.img)return;_mCrop.dragging=true;_mCrop.lx=e.clientX;_mCrop.ly=e.clientY;ca.classList.add('dragging');});
+    window.addEventListener('mousemove',e=>{
+      if(!_mCrop.dragging)return;
+      _mCrop.x+=e.clientX-_mCrop.lx;_mCrop.y+=e.clientY-_mCrop.ly;
+      _mCrop.lx=e.clientX;_mCrop.ly=e.clientY;_mCropDraw();
+    });
+    window.addEventListener('mouseup',()=>{_mCrop.dragging=false;ca.classList.remove('dragging');});
+    ca.addEventListener('touchstart',e=>{if(!_mCrop.img)return;e.preventDefault();const t=e.touches[0];_mCrop.lx=t.clientX;_mCrop.ly=t.clientY;},{passive:false});
+    ca.addEventListener('touchmove',e=>{
+      if(!_mCrop.img)return;e.preventDefault();const t=e.touches[0];
+      _mCrop.x+=t.clientX-_mCrop.lx;_mCrop.y+=t.clientY-_mCrop.ly;
+      _mCrop.lx=t.clientX;_mCrop.ly=t.clientY;_mCropDraw();
+    },{passive:false});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initMCropDrag);else initMCropDrag();
+})();
 
 (function(){setTimeout(()=>{document.querySelectorAll('.sgp').forEach(cv=>{const fid=cv.id.replace('sg_','');sgInitDraw(fid);});},250);})();
 <\/script>
@@ -5407,7 +6903,7 @@ document.addEventListener('keydown',e=>{
     redraw();saveH();
   }
   else if(ae!=='INPUT'&&ae!=='SELECT'&&ae!=='TEXTAREA'&&!e.ctrlKey){
-    const km={v:'select',t:'text',f:'photo',a:'sig',e:'erase',d:'draw',c:'eye',i:'inpaint',q:'pdftxt',w:'pdfadd',r:'pdfera'};
+    const km={v:'select',t:'text',f:'photo',a:'sig',e:'erase',d:'draw',c:'eye',i:'inpaint',q:'pdftxt',w:'pdfadd',r:'pdfera',x:'delarea'};
     if(km[e.key])setTool(km[e.key]);
     if(e.key==='Escape'){
       if(['pdftxt','pdfadd','pdfera'].includes(A.tool)){closePdfSB();setTool('select');}
