@@ -1082,6 +1082,10 @@ button{font-family:inherit}
         <div class="prop-sec" id="pv-text">
           <h4>Texto</h4>
           <div class="prop-row"><label>Valor padrão</label><input type="text" id="p-dv" oninput="ap('defaultValue',this.value)" onblur="apBlur('defaultValue',this.value)"></div>
+          <div class="prop-row" id="pv-split-row" style="display:none">
+            <button class="btn-auto" style="width:100%" onclick="openSplitField()">✂ Dividir campo aqui</button>
+            <div class="tmpl-hint">Quando o texto extraído do PDF veio todo junto numa frase só, mas você quer que só uma parte dela seja editável (e o resto fique fixo), use isto pra separar em campos de verdade — cada pedaço vira seu próprio campo, que você pode esconder ou deixar editável independente.</div>
+          </div>
           <div class="prop-row" title="Só visual — aparece no canvas enquanto edita. NÃO vai para o módulo gerado.">
             <label style="color:var(--acc);font-weight:600">👁 Exemplo visual</label>
             <input type="text" id="p-prev" placeholder="ex: João da Silva" oninput="ap('previewText',this.value);redraw()" style="border-color:var(--acc)55">
@@ -1217,6 +1221,13 @@ button{font-family:inherit}
           </div>
           <div id="tmpl-body" style="display:none">
             <div class="prop-row">
+              <label title="O que aparece acima dos campos de preenchimento no formulário. Por padrão vem o texto bruto extraído do PDF — normalmente melhor trocar por algo curto, tipo &quot;Nome do paciente&quot;.">Título no formulário</label>
+              <input type="text" id="p-tmpl-lbl" placeholder="Ex: Nome do paciente"
+                oninput="ap('templateLabel',this.value)"
+                onblur="apBlur('templateLabel',this.value)"
+                style="background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:6px 8px;font-size:12px;width:100%;outline:none">
+            </div>
+            <div class="prop-row">
               <label title="Use aspas para marcar as partes editáveis. Ex: MIZAEL &quot;MARCOS&quot; DANTAS DA SILVA">Texto do template <span style="color:var(--txt3);font-weight:400">(aspas = editável)</span></label>
               <textarea id="p-tmpl" rows="3"
                 oninput="ap('templateStr',this.value);updTmplPreview()"
@@ -1290,6 +1301,11 @@ button{font-family:inherit}
             </select>
           </div>
           <div class="tmpl-hint">Preenchido sozinho com o momento exato em que o documento (prévia ou final) é gerado — ninguém digita nada. Exemplo agora: <strong id="p-ts-preview">—</strong></div>
+          <div class="prop-row">
+            <label title="Dê o MESMO nome em dois (ou mais) campos de Data/Hora — ex: um só com a data, outro só com a hora — e os dois vão usar exatamente o mesmo instante na hora de gerar o PDF, sem risco de sair um minuto diferente do outro.">Vincular com outro campo de data/hora</label>
+            <input type="text" id="p-ts-link" placeholder="Ex: emissao-doc" oninput="ap('tsLinkId',this.value.trim())" onblur="apBlur('tsLinkId',this.value.trim())">
+          </div>
+          <div class="tmpl-hint">Campos com o mesmo nome aqui (ex.: um só com a data, outro só com a hora) sempre vêm do MESMO instante no PDF gerado — nunca ficam dessincronizados.</div>
         </div>
         <div class="prop-sec" id="pv-erase">
           <h4>Cor de fundo do campo</h4>
@@ -1569,6 +1585,25 @@ button{font-family:inherit}
     <div class="modal-foot">
       <span style="font-size:10px;color:var(--txt3);margin-right:auto" id="fcfg-count"></span>
       <button class="btn btn-sec" onclick="closeM('modal-fieldcfg')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DIVIDIR CAMPO DE TEXTO ══ -->
+<div class="modal-bg" id="modal-splitfield">
+  <div class="modal" style="max-width:520px;width:min(92vw,520px)">
+    <div class="modal-head">
+      <h3>✂ Dividir campo aqui</h3>
+      <button onclick="closeM('modal-splitfield')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="tmpl-hint" style="margin-bottom:10px">Clique entre duas palavras para marcar onde dividir. Pode marcar vários pontos de corte. Cada pedaço vira um campo próprio — depois é só marcar qual fica editável e qual fica oculto no formulário.</div>
+      <div id="splitfield-words" style="display:flex;flex-wrap:wrap;gap:0;align-items:center;font-size:14px;line-height:2.2;padding:10px;background:var(--p3);border-radius:8px;max-height:220px;overflow-y:auto"></div>
+    </div>
+    <div class="modal-foot">
+      <span style="font-size:10px;color:var(--txt3);margin-right:auto" id="splitfield-count"></span>
+      <button class="btn btn-sec" onclick="closeM('modal-splitfield')">Cancelar</button>
+      <button class="btn" onclick="doSplitField()">Dividir</button>
     </div>
   </div>
 </div>
@@ -2382,9 +2417,9 @@ window.addEventListener('load',()=>{
 });
 
 // ── FONT NAME → FAMILY MAPPER ──
-function _mapFontFamily(fn){
-  if(!fn)return'Arial';
-  const f=fn.toLowerCase().replace(/[-_ ]/g,'');
+function _mapFontFamily(fn,cssHint){
+  if(!fn&&!cssHint)return'Arial';
+  const f=(fn||'').toLowerCase().replace(/[-_ ]/g,'');
   const bold=f.includes('bold');
   if(f.includes('roboto'))return bold?'Roboto Bold, Roboto, sans-serif':'Roboto, sans-serif';
   if(f.includes('montserrat'))return bold?'Montserrat Bold, Montserrat, sans-serif':'Montserrat, sans-serif';
@@ -2397,8 +2432,19 @@ function _mapFontFamily(fn){
   if(f.includes('josefin'))return bold?'Josefin Sans Bold, \'Josefin Sans\', sans-serif':'Josefin Sans, sans-serif';
   if(f.includes('quicksand'))return bold?'Quicksand Bold, Quicksand, sans-serif':'Quicksand, sans-serif';
   if(f.includes('inter'))return bold?'Inter Bold, Inter, sans-serif':'Inter, sans-serif';
-  if(f.includes('times')||f.includes('timesnew'))return'Times New Roman';
-  if(f.includes('courier'))return'Courier New';
+  if(f.includes('times')||f.includes('timesnew')||f.includes('georgia')||f.includes('garamond')||f.includes('cambria')||f.includes('serif')&&!f.includes('sans'))return'Times New Roman';
+  if(f.includes('courier')||f.includes('mono'))return'Courier New';
+  // Nomes de fonte subset/embarcada (ex.: "g_d0_f1", "TT0", "ABCDEF+Calibri") não batem
+  // com nenhum padrão conhecido pelo NOME — mas o PDF.js já resolve, a partir do
+  // font descriptor real do PDF (flags de serifa/monoespaçado), uma família CSS
+  // genérica em tc.styles[fontName].fontFamily (ex.: "serif", "sans-serif",
+  // "monospace", ou um nome composto terminando nelas). Usar esse hint evita
+  // que QUALQUER PDF com nomes de fonte ofuscados caia sempre em Arial mesmo
+  // quando a fonte original era serifada (Times/Georgia/etc.) — a causa raiz
+  // de texto serifado virar Arial na extração.
+  const ch=(cssHint||'').toLowerCase();
+  if(ch.includes('serif')&&!ch.includes('sans'))return'Times New Roman';
+  if(ch.includes('monospace'))return'Courier New';
   return'Arial';
 }
 
@@ -2612,7 +2658,13 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     // PDF Y-axis is inverted vs canvas, so negate the angle
     const rawAngleRad=Math.atan2(item.transform[1],item.transform[0]);
     const rotationDeg=Math.round((-rawAngleRad*180/Math.PI)*100)/100;
-    raw.push({str:item.str.trim(),tx,ty,sz,w,h,fontName:item.fontName||'',rotationDeg});
+    // PDF.js já resolve, a partir do font descriptor real (não do nome, que
+    // pode vir ofuscado tipo "g_d0_f1"), se a fonte é serifada/sans/monoespaçada —
+    // isso fica em tc.styles[item.fontName].fontFamily (ex.: "serif", "sans-serif").
+    // Usar isso evita cair sempre em Arial quando o nome da fonte é um subset.
+    const styleInfo=tc.styles&&tc.styles[item.fontName];
+    const cssFamily=(styleInfo&&styleInfo.fontFamily)||'';
+    raw.push({str:item.str.trim(),tx,ty,sz,w,h,fontName:item.fontName||'',cssFamily,rotationDeg});
   }
   raw.sort((a,b)=>(Math.round(b.ty*2)/2-Math.round(a.ty*2)/2)||a.tx-b.tx);
   const merged=[];
@@ -2629,12 +2681,14 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       last.str+=(gap>charW*0.5?' ':'')+item.str;
       last.w=(item.tx+item.w)-last.tx;last.h=Math.max(last.h,item.h);last.sz=Math.max(last.sz,item.sz);
       if(!last.fontName&&item.fontName)last.fontName=item.fontName;
+      if(!last.cssFamily&&item.cssFamily)last.cssFamily=item.cssFamily;
     } else if(sameBaseline&&gap<0&&gap>-(last.w||0)*0.3){
       last.str+=item.str;last.w=Math.max(last.tx+last.w,item.tx+item.w)-last.tx;
       last.h=Math.max(last.h,item.h);last.sz=Math.max(last.sz,item.sz);
       if(!last.fontName&&item.fontName)last.fontName=item.fontName;
+      if(!last.cssFamily&&item.cssFamily)last.cssFamily=item.cssFamily;
     } else {
-      merged.push({str:item.str,tx:item.tx,ty:item.ty,sz:item.sz,w:item.w,h:item.h,fontName:item.fontName||'',rotationDeg:item.rotationDeg||0});
+      merged.push({str:item.str,tx:item.tx,ty:item.ty,sz:item.sz,w:item.w,h:item.h,fontName:item.fontName||'',cssFamily:item.cssFamily||'',rotationDeg:item.rotationDeg||0});
     }
   }
   // ── Label detector ──
@@ -2645,7 +2699,43 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     return false;
   }
 
+  // ── Detecta texto "fantasma": a camada de texto do PDF contém a string,
+  // mas no canvas RENDERIZADO (oc, já pintado por cima por retângulos/imagens
+  // posteriores no PDF) aquela região não tem nenhum pixel de tinta — ou seja,
+  // o PDF já cobriu esse texto visualmente. Isso é comum em PDFs preenchidos
+  // por sistema (atestados, CNH etc.) onde o valor antigo/placeholder fica
+  // "por baixo" do valor novo, na mesma posição. Sem este filtro, os dois
+  // viram campos sobrepostos no editor (ex.: dois campos de CNS quase na
+  // mesma coordenada, um deles sem nenhuma tinta visível por trás).
+  function _hasVisibleInk(lx,ly,lw,lh){
+    const c=offCanvas;
+    const px=Math.max(0,Math.round(lx*sc*dpr));
+    const py=Math.max(0,Math.round(ly*sc*dpr));
+    const pw=Math.min(c.width-px,Math.max(1,Math.round(lw*sc*dpr)));
+    const ph=Math.min(c.height-py,Math.max(1,Math.round(lh*sc*dpr)));
+    if(pw<1||ph<1)return true; // não dá pra avaliar — assume visível (não filtra)
+    try{
+      const d=c.getContext('2d').getImageData(px,py,pw,ph).data;
+      // conta pixels "de tinta": claramente mais escuros ou mais saturados
+      // que um fundo quase-branco uniforme (a própria amostragem de bg já
+      // tolera leve textura/anti-aliasing)
+      let inkPx=0,total=0;
+      for(let i=0;i<d.length;i+=4){
+        total++;
+        const r=d[i],g=d[i+1],b=d[i+2],a=d[i+3];
+        if(a<10)continue;
+        const lum=(0.299*r+0.587*g+0.114*b);
+        if(lum<210)inkPx++; // bem abaixo de branco/quase-branco
+      }
+      if(total===0)return true;
+      // precisa de uma fração mínima de pixels escuros pra contar como "tem tinta"
+      // (um texto real preenche uma parte visível da caixa; ruído de anti-aliasing isolado não)
+      return (inkPx/total)>0.015;
+    }catch(_){return true;}
+  }
+
   let idx=A.fields.length; // base global p/ IDs únicos entre páginas
+  const _placed=[]; // bounding boxes já aceitos nesta página, p/ dedup de sobreposição
   for(const item of merged){
     const s=item.str.trim();
     if(!s)continue;
@@ -2654,6 +2744,29 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     const pad=2;
     const yt=pgH-item.ty-item.h;
     const boxH=Math.max(item.h,item.sz*1.2)+pad;
+    // ── Filtro 1: texto fantasma (coberto no próprio PDF por algo pintado depois) ──
+    if(!_hasVisibleInk(item.tx,yt,item.w,boxH))continue;
+    // ── Filtro 2: duplicata por sobreposição forte com um campo já aceito nesta
+    // página (mesmo quando ambos têm tinta visível — ex.: dois textos quase na
+    // mesma caixa com fontes diferentes). Mantém o primeiro (ordem de leitura);
+    // descarta o resto. Overlap medido como área de interseção / área da menor caixa.
+    {
+      const bx1=item.tx,by1=yt,bx2=item.tx+item.w,by2=yt+boxH;
+      const areaThis=Math.max(1,item.w*boxH);
+      let isDup=false;
+      for(const p of _placed){
+        const ix1=Math.max(bx1,p.x1),iy1=Math.max(by1,p.y1);
+        const ix2=Math.min(bx2,p.x2),iy2=Math.min(by2,p.y2);
+        const iw=ix2-ix1,ih=iy2-iy1;
+        if(iw<=0||ih<=0)continue;
+        const interArea=iw*ih;
+        const areaP=Math.max(1,p.x2-p.x1)*Math.max(1,p.y2-p.y1);
+        const overlapFrac=interArea/Math.min(areaThis,areaP);
+        if(overlapFrac>0.55){isDup=true;break;}
+      }
+      if(isDup)continue;
+      _placed.push({x1:bx1,y1:by1,x2:bx2,y2:by2});
+    }
     idx++;
     // ── Auto-detect background color + text color from canvas ──
     const clx=item.tx*sc, cly=yt*sc;
@@ -2664,7 +2777,7 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     const autoColor=_lum<0.45?'#ffffff':'#000000';
     // ── Font + bold from PDF fontName ──
     const fn=item.fontName||'';
-    const autoFont=_mapFontFamily(fn);
+    const autoFont=_mapFontFamily(fn,item.cssFamily);
     const autoBold=fn.toLowerCase().includes('bold');
     // Auto-assign category based on value content heuristics
     let catId=A.categories.length>0?A.categories[0].id:'';
@@ -2691,10 +2804,19 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       rotation:Math.round((item.rotationDeg||0)*10)/10,locked:false,
       categoryId:catId,selectOptions:'',drawPts:[],
       maxLen:kindRule&&kindRule.maxLen?kindRule.maxLen:0,
-      formHidden:false,useTemplate:false,templateStr:'',mask:kindRule?kindRule.mask:'',
+      formHidden:false,useTemplate:false,templateStr:'',templateLabel:'',mask:kindRule?kindRule.mask:'',
       pageIndex:pageIdx,
       borderRadius:0,
       baselineY:Math.round(item.ty*10)/10,
+      // Snapshot de y/h/fontSize NO MOMENTO da extração — baselineY só é um atalho
+      // válido enquanto esses três não mudarem. Se o usuário depois redimensionar
+      // o campo, mover ou trocar o tamanho da fonte, o baseline fixo original fica
+      // fora de lugar (texto grudado na posição antiga, cortado ou sobreposto).
+      // gP()/bldPdf() comparam esses valores e recalculam o Y na hora de desenhar
+      // quando detectam que o campo foi editado manualmente.
+      _blY:Math.round((yt-pad+2)*10)/10,
+      _blH:Math.round(Math.max(2,boxH-2)*10)/10,
+      _blFs:Math.round(Math.max(item.sz, boxH*0.65)*10)/10,
       _autoKind:kindRule?kindRule.kind:''
     });
   }
@@ -2709,6 +2831,32 @@ function _rrect(ctx,x,y,w,h,r){
   ctx.lineTo(x+w,y+h-r);ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
   ctx.lineTo(x+r,y+h);ctx.arcTo(x,y+h,x,y+h-r,r);
   ctx.lineTo(x,y+r);ctx.arcTo(x,y,x+r,y,r);ctx.closePath();
+}
+
+// ── BASELINE Y RESOLVER ──
+// baselineY é um atalho de precisão: a posição vertical EXATA onde o texto
+// original estava no PDF, capturada na extração. Mas só é válido enquanto
+// y/h/fontSize do campo não mudarem — se o usuário redimensionar a caixa,
+// mover o campo ou trocar o tamanho da fonte depois (ap()/apBlur()/drag/resize),
+// usar o baseline antigo faz o texto ficar "grudado" na posição de antes,
+// cortado ou sobreposto à nova caixa. Esta função detecta a divergência entre
+// o estado atual do campo (f.y/f.h/f.fontSize) e o snapshot guardado na
+// extração (f._blY/f._blH/f._blFs) e, se houver qualquer edição manual,
+// ignora o baseline fixo e recalcula a posição a partir da caixa atual —
+// igual já era feito para campos sem baselineY nenhum.
+function _resolveTextY(f,pgH,sz){
+  const hasBaseline=f.baselineY&&f.baselineY>0;
+  const hasSnapshot=f._blY!=null&&f._blH!=null&&f._blFs!=null;
+  if(hasBaseline&&hasSnapshot){
+    const movedOrResized=Math.abs((f.y||0)-f._blY)>0.3||Math.abs((f.h||0)-f._blH)>0.3||Math.abs((f.fontSize||0)-f._blFs)>0.3;
+    if(!movedOrResized)return Math.max(1,f.baselineY);
+  } else if(hasBaseline){
+    // Campo antigo, extraído antes desta correção, sem snapshot — mantém o
+    // comportamento anterior (confia no baseline fixo) para não quebrar
+    // módulos já configurados que nunca foram redimensionados.
+    return Math.max(1,f.baselineY);
+  }
+  return Math.max(1,pgH-(f.y||0)-(f.h||0)*0.5-sz*0.3);
 }
 
 // ── OVERLAY DRAW ──
@@ -2924,12 +3072,27 @@ function gcp(e){
   return{x:e.clientX-r.left,y:e.clientY-r.top};
 }
 function hitTest(cp){
-  let h=null;
-  for(const f of A.fields){
-    if((f.pageIndex||0)!==A.curPage)continue;
-    if(cp.x>=f.x*A.sc&&cp.x<=(f.x+f.w)*A.sc&&cp.y>=f.y*A.sc&&cp.y<=(f.y+f.h)*A.sc)h=f.id;
-  }
-  return h;
+  // Quando vários campos se sobrepõem (comum em PDFs com texto residual/campos
+  // quase na mesma posição), escolher simplesmente "o último do array" é loteria
+  // e torna muito difícil clicar no campo editável certo quando ele está
+  // sobreposto a um campo oculto do formulário. Prioriza:
+  //   1) campos NÃO ocultos do formulário sobre os ocultos (formHidden) —
+  //      é isso que o usuário normalmente quer editar;
+  //   2) campos do tipo 'erase' nunca ganham de um campo de conteúdo (ficam
+  //      sempre atrás visualmente, então não devem "roubar" o clique);
+  //   3) entre empates na mesma prioridade, o de MENOR área (mais específico,
+  //      mais fácil de mirar) vence sobre um campo grande que o engloba;
+  //   4) por fim, o criado/desenhado por último (mais recente) vence.
+  let best=null,bestRank=-1,bestArea=Infinity,bestIdx=-1;
+  A.fields.forEach((f,idx)=>{
+    if((f.pageIndex||0)!==A.curPage)return;
+    if(!(cp.x>=f.x*A.sc&&cp.x<=(f.x+f.w)*A.sc&&cp.y>=f.y*A.sc&&cp.y<=(f.y+f.h)*A.sc))return;
+    const rank=f.type==='erase'?0:(f.formHidden?1:2);
+    const area=Math.max(1,f.w*f.h);
+    const better=rank>bestRank||(rank===bestRank&&area<bestArea)||(rank===bestRank&&area===bestArea&&idx>bestIdx);
+    if(better){best=f.id;bestRank=rank;bestArea=area;bestIdx=idx;}
+  });
+  return best;
 }
 function hdlHit(cp,f){
   if(A.lockSize||f.locked)return null; // size locked or field locked — no resize
@@ -3275,7 +3438,8 @@ function nF(type,x,y,w,h){
     rotation:0,locked:false,textAlign:'left',textOffsetX:0,textOffsetY:0,
     categoryId:catId,selectOptions:'',drawPts:[],
     genBtn:true,genMode:'fixed',genValue:(type==='timestamp'?'datahora':''),genMaxLen:11,genAlpha:true,genPrefix:'',
-    maxLen:0,formHidden:type==='timestamp',readOnly:false,previewText:'',useTemplate:false,templateStr:'',mask:'',
+    maxLen:0,formHidden:type==='timestamp',readOnly:false,previewText:'',useTemplate:false,templateStr:'',templateLabel:'',mask:'',
+    tsLinkId:'',
     pageIndex:A.curPage,borderRadius:0,layoutGroupId:''};
 }
 
@@ -3360,13 +3524,16 @@ function selF(id){
     if(f.type==='timestamp'){
       const fmtSel=document.getElementById('p-ts-fmt');
       if(fmtSel)fmtSel.value=f.genValue||'datahora';
+      const tsLink=document.getElementById('p-ts-link');if(tsLink)tsLink.value=f.tsLinkId||'';
       updTsPreview();
     }
     // template
     const ptmpl=document.getElementById('p-tmpl');if(ptmpl)ptmpl.value=f.templateStr||'';
+    const ptmplLbl=document.getElementById('p-tmpl-lbl');if(ptmplLbl)ptmplLbl.value=f.templateLabel||'';
     setTog('t-tmpl',f.useTemplate);
     const tbody=document.getElementById('tmpl-body');if(tbody)tbody.style.display=f.useTemplate?'block':'none';
     const pvtmpl=document.getElementById('pv-tmpl');if(pvtmpl)pvtmpl.style.display=(f.type==='text'||f.type==='static')?'':'none';
+    const pvsplit=document.getElementById('pv-split-row');if(pvsplit)pvsplit.style.display=(f.type==='text'&&(f.defaultValue||'').trim().split(/\s+/).length>1)?'':'none';
     if(f.useTemplate)updTmplPreview();else{const box=document.getElementById('tmpl-preview-box');if(box)box.innerHTML='—';}
     // maxLen
     const pml=document.getElementById('p-maxlen');if(pml)pml.value=f.maxLen||0;
@@ -3404,6 +3571,8 @@ function updPV(){
   document.getElementById('pv-erase').style.display='';
   const pvtmpl=document.getElementById('pv-tmpl');
   if(pvtmpl)pvtmpl.style.display=(t==='text'||t==='static')?'':'none';
+  const pvsplit=document.getElementById('pv-split-row');
+  if(pvsplit&&t!=='text')pvsplit.style.display='none';
   // gen-cfg only for text fields
   const gc=document.getElementById('pv-gen-cfg');
   if(gc)gc.style.display=(t==='text')?'block':'none';
@@ -3696,12 +3865,18 @@ function updFL(){
 
   function fieldRow(f,dimmed){
     const otherPg=dimmed?' <span style="font-size:8px;color:var(--txt3);flex-shrink:0">p'+(( f.pageIndex||0)+1)+'</span>':'';
+    // Campos ocultos do formulário (formHidden) ficam com fundo diferenciado e
+    // o rótulo "oculto" bem visível — antes só dava pra saber clicando no campo
+    // um por um, o que tornava muito difícil separar, numa lista longa, o que
+    // vai aparecer para o usuário final do que só é gravado direto no PDF.
+    const isHidden=!!f.formHidden&&f.type!=='erase';
     return '<div class="fl-item'+(f.id===A.sel?' sel':A.multiSel.has(f.id)?' sel" style="border-left:2px solid #4ade80':'')+
-      (dimmed?'" style="opacity:0.4':'')+'" onclick="selF(\''+f.id+'\')">'+
+      (dimmed?'" style="opacity:0.4':(isHidden?'" style="background:rgba(240,96,106,0.08);border-left:2px solid #f0606a99':''))+'" onclick="selF(\''+f.id+'\')">'+
       '<span style="font-size:9px;font-weight:700;width:16px;text-align:center;color:'+(FC[f.type]||'#999')+';flex-shrink:0">'+(TL[f.type]||'?')+'</span>'+
       (f.layoutGroupId?'<span style="font-size:9px;color:#4ade80;flex-shrink:0" title="Grupo de layout">⛓</span>':(A.multiSel.has(f.id)?'<span style="font-size:9px;color:#4ade80;flex-shrink:0">🔗</span>':''))+
       (f.locked?'<span style="font-size:9px;color:#e05050;flex-shrink:0">🔒</span>':'')+
-      '<span class="fl-label">'+f.label+'</span>'+otherPg+
+      (isHidden?'<span style="font-size:9px;flex-shrink:0" title="Oculto no formulário — só é gravado no PDF">🙈</span>':'')+
+      '<span class="fl-label"'+(isHidden?' style="color:var(--txt3)"':'')+'>'+f.label+'</span>'+otherPg+
       '<span class="fl-del" onclick="event.stopPropagation();rmF(\''+f.id+'\')">✕</span></div>';
   }
 
@@ -4824,6 +4999,11 @@ async function runPreview(){
 
 // ── BUILD PDF (admin preview) — all field types ──
 async function bldPdf(vals){
+  // Momento único para TODOS os campos de data/hora desta geração — se cada
+  // campo timestamp chamasse new Date() por conta própria, um PDF com "data de
+  // emissão" num campo e "hora" em outro campo separado podia sair com minutos
+  // de diferença entre eles (ou até trocar de dia, perto da meia-noite).
+  const _genMoment=new Date();
   const{PDFDocument,rgb,StandardFonts}=PDFLib;
   let doc,page,pgH;
   if(A.mode==='image'){
@@ -4902,7 +5082,7 @@ async function bldPdf(vals){
   for(const f of A.fields){
     if(!['text','state','select','static','timestamp'].includes(f.type))continue;
     let v=(f.type==='static'?f.defaultValue
-      :f.type==='timestamp'?_tsFormat(f.genValue||'datahora')
+      :f.type==='timestamp'?_tsFormat(f.genValue||'datahora',_genMoment)
       :(vals[f.id]||f.defaultValue))||'';
     // Template: assemble segments — editable parts use their default text
     if(f.useTemplate&&f.templateStr){
@@ -4916,14 +5096,10 @@ async function bldPdf(vals){
     const _fPgH2=_fPg2.getSize().height;
     const c=h2r(f.color||'#000000');
     const sz=Math.max(4,+(f.fontSize||10));
-    // Y placement: use exact PDF baseline captured at extraction when available;
-    // fall back to vertical-center estimate for manually-created fields.
-    let textY;
-    if(f.baselineY&&f.baselineY>0){
-      textY=Math.max(1,f.baselineY);
-    } else {
-      textY=Math.max(1,_fPgH2-f.y-f.h*0.5-sz*0.3);
-    }
+    // Y placement: use exact PDF baseline captured at extraction when still
+    // valid (campo não foi redimensionado/movido/refontado depois); senão
+    // recalcula a partir da caixa atual — ver _resolveTextY().
+    const textY=_resolveTextY(f,_fPgH2,sz);
     const rot=(f.rotation||0);
     const talign=f.textAlign||'left';
     const tox=+(f.textOffsetX||0);
@@ -5111,12 +5287,13 @@ function qrBuildViewerHtml(dataObj,photoUrl){
   return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">'
     +'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
     +'<title>'+esc(A.pdfName||'Documento')+'</title><style>'
-    +'*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f0f4f8;min-height:100vh;color:#111}'
-    +'.tb{background:#1a56db;padding:env(safe-area-inset-top,0px) 0 0}.tb h1{font-size:20px;font-weight:600;color:#fff;padding:16px 20px 14px}'
-    +'.bk{background:#fff;margin-bottom:8px}.pw{display:flex;justify-content:center;padding:20px 0 18px}'
-    +'.pf{width:138px;height:170px;border:1px solid #ccc;border-radius:6px;overflow:hidden;background:#e4e4e4;display:flex;align-items:center;justify-content:center;font-size:56px}'
-    +'.rw{padding:12px 20px 10px;border-bottom:1px solid #efefef}.rw:last-child{border-bottom:none}'
-    +'.lb{font-size:11px;color:#1a56db;font-weight:600;margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}.vl{font-size:16px;color:#111;line-height:1.3}'
+    +'*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f3f7f5;min-height:100vh;color:#13201a}'
+    +'.tb{background:#1b6b48;padding:env(safe-area-inset-top,0px) 0 0}.tb h1{font-size:20px;font-weight:600;color:#fff;padding:16px 20px 14px}'
+    +'.bk{background:#fff;margin-bottom:10px;border-radius:16px;box-shadow:0 2px 16px rgba(18,51,37,.07);border:1px solid #d6e3db;overflow:hidden}'
+    +'.pw{display:flex;justify-content:center;padding:20px 0 18px}'
+    +'.pf{width:138px;height:170px;border:1.5px solid #d6e3db;border-radius:11px;overflow:hidden;background:#eaf1ec;display:flex;align-items:center;justify-content:center;font-size:56px}'
+    +'.rw{padding:12px 20px 10px;border-bottom:1px solid #d6e3db}.rw:last-child{border-bottom:none}'
+    +'.lb{font-size:11px;color:#1f7a52;font-weight:600;margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}.vl{font-size:16px;color:#13201a;line-height:1.3}'
     +'</style></head><body>'
     +'<div class="tb"><h1>'+esc(A.pdfName||'Documento')+'</h1></div>'
     +'<div class="bk"><div class="pw"><div class="pf">'+(photoUrl?'<img src="'+esc(photoUrl)+'" style="width:100%;height:100%;object-fit:cover">':'👤')+'</div></div></div>'
@@ -5384,17 +5561,97 @@ function ab64(buf){
 // As funções abaixo existiam só dentro da string do módulo exportado (genHtml),
 // nunca no próprio editor. Por isso o toggle clicava em função inexistente e
 // "não aparecia nada". Parser idêntico ao usado no módulo gerado.
+// Reconhece aspas retas (") E aspas curvas (" ") como delimitador do trecho
+// editável — PDFs extraídos frequentemente trazem aspas tipográficas (“ ”,
+// U+201C/U+201D) em vez de aspas retas, e o parser antigo só via aspas retas:
+// qualquer templateStr com aspas curvas virava um único bloco fixo (nada
+// editável aparecia no formulário, mesmo marcando "usar template").
+const _TMPL_QUOTE_RE=/["“”]/;
 function parseTmpl(str){
   const segs=[];let i=0,s=str||'';
   while(i<s.length){
-    const q=s.indexOf('"',i);
+    const m=s.slice(i).search(_TMPL_QUOTE_RE);
+    const q=m===-1?-1:i+m;
     if(q===-1){if(i<s.length)segs.push({text:s.slice(i),editable:false});break;}
     if(q>i)segs.push({text:s.slice(i,q),editable:false});
-    const q2=s.indexOf('"',q+1);
+    const m2=s.slice(q+1).search(_TMPL_QUOTE_RE);
+    const q2=m2===-1?-1:q+1+m2;
     if(q2===-1){segs.push({text:s.slice(q+1),editable:true});i=s.length;break;}
     segs.push({text:s.slice(q+1,q2),editable:true});i=q2+1;
   }
   return segs;
+}
+// ── DIVIDIR CAMPO EM PEDAÇOS ──
+// Resolve a dificuldade de uma frase longa inteira ter virado UM campo só na
+// extração, quando só algumas partes dela deveriam ser editáveis/ocultas
+// separadamente. Em vez de reescrever a frase com aspas no sistema de
+// template, o usuário clica entre palavras no texto já extraído e cada
+// pedaço vira um CAMPO DE VERDADE (próprio id, própria posição/largura),
+// que pode ser marcado oculto ou editável independente dos outros.
+let _splitCuts=new Set();
+function openSplitField(){
+  if(!A.sel)return;
+  const f=A.fields.find(x=>x.id===A.sel);if(!f||f.type!=='text')return;
+  const words=(f.defaultValue||'').trim().split(/\s+/);
+  if(words.length<2)return;
+  _splitCuts=new Set();
+  const box=document.getElementById('splitfield-words');
+  let html='';
+  words.forEach((w,i)=>{
+    html+='<span class="split-word" style="padding:2px 4px">'+w.replace(/</g,'&lt;')+'</span>';
+    if(i<words.length-1){
+      html+='<span class="split-cut" data-i="'+i+'" onclick="toggleSplitCut('+i+',this)" '
+        +'style="display:inline-block;width:3px;align-self:stretch;margin:0 3px;cursor:pointer;border-left:2px dashed var(--txt3);transition:border-color .15s" '
+        +'title="Clique para marcar/desmarcar corte aqui"></span>';
+    }
+  });
+  box.innerHTML=html;
+  _updSplitCount();
+  document.getElementById('modal-splitfield').classList.add('open');
+}
+function toggleSplitCut(i,el){
+  if(_splitCuts.has(i)){_splitCuts.delete(i);el.style.borderLeftColor='var(--txt3)';el.style.borderLeftStyle='dashed';}
+  else{_splitCuts.add(i);el.style.borderLeftColor='var(--acc)';el.style.borderLeftStyle='solid';}
+  _updSplitCount();
+}
+function _updSplitCount(){
+  const n=_splitCuts.size;
+  document.getElementById('splitfield-count').textContent=n===0?'Nenhum corte marcado':(n+' corte'+(n>1?'s':'')+' → '+(n+1)+' campos');
+}
+function doSplitField(){
+  if(!A.sel||!_splitCuts.size){closeM('modal-splitfield');return;}
+  const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
+  const words=(f.defaultValue||'').trim().split(/\s+/);
+  const cuts=[...(_splitCuts)].sort((a,b)=>a-b);
+  // Monta os grupos de palavras entre cortes
+  const groups=[];let start=0;
+  cuts.forEach(c=>{groups.push(words.slice(start,c+1).join(' '));start=c+1;});
+  groups.push(words.slice(start).join(' '));
+  if(groups.length<2){closeM('modal-splitfield');return;}
+  // Distribui a largura original proporcionalmente ao tamanho de cada pedaço de texto
+  const totalChars=groups.reduce((s,g)=>s+g.length,0)||1;
+  const origX=f.x,origW=f.w,origIdx=A.fields.indexOf(f);
+  const newFields=[];
+  let curX=origX;
+  groups.forEach((g,i)=>{
+    const w=Math.max(10,Math.round((g.length/totalChars)*origW*10)/10);
+    A._fid++;
+    const nf=Object.assign({},f,{
+      id:(i===0?f.id:'u'+A._fid), // primeiro pedaço mantém o id original (preserva syncId/links de fora)
+      label:g,defaultValue:g,placeholder:g,
+      x:Math.round(curX*10)/10,w:w,
+      // baseline antigo não serve mais pra um pedaço menor — recalcula na hora de desenhar
+      baselineY:f.baselineY,_blY:f.y,_blH:f.h,_blFs:f.fontSize,
+      useTemplate:false,templateStr:'',templateLabel:''
+    });
+    newFields.push(nf);
+    curX+=w;
+  });
+  // Substitui o campo original pelos novos pedaços, mantendo a ordem na lista
+  A.fields.splice(origIdx,1,...newFields);
+  A.sel=newFields[0].id;
+  closeM('modal-splitfield');
+  saveH();redraw();updFL();selF(A.sel);
 }
 function toggleTemplate(){
   if(!A.sel)return;
@@ -5457,6 +5714,13 @@ async function genHtml(){
     defaultValue:f.defaultValue||'',placeholder:f.placeholder||'',
     selectOptions:f.selectOptions||'',categoryId:f.categoryId||'',
     baselineY:+(f.baselineY||0),
+    // Snapshot de y/h/fontSize no momento em que baselineY foi capturado — o
+    // módulo gerado usa isso pra saber se o baseline fixo ainda é válido ou
+    // se o campo foi editado depois (ver _resolveTextY no editor / lógica
+    // equivalente inline em gP() do módulo).
+    _blY:f._blY!=null?+f._blY:null,
+    _blH:f._blH!=null?+f._blH:null,
+    _blFs:f._blFs!=null?+f._blFs:null,
     syncId:f.syncId||'',
     isSyncMaster:!f.syncId||_syncMasters[f.syncId]===f.id,
     textAlign:f.textAlign||'left',
@@ -5466,6 +5730,7 @@ async function genHtml(){
     formHidden:f.formHidden||false,
     useTemplate:f.useTemplate||false,
     templateStr:f.templateStr||'',
+    templateLabel:f.templateLabel||'',
     rotation:+(f.rotation||0),
     layoutGroupId:f.layoutGroupId||'',
     pageIndex:+(f.pageIndex||0),
@@ -5606,7 +5871,7 @@ async function genHtml(){
         // Hidden assembled field — initial value = all segments joined with their defaults
         const initVal=segs.map(s=>s.text).join('').replace(/"/g,'&quot;');
         inputsHtml+='<input type="hidden" id="'+f.id+'" value="'+initVal+'">';
-        return '<div class="fg"><label>'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'
+        return '<div class="fg"><label>'+(f.templateLabel||f.label)+(f.required?'<span class="req">*</span>':'')+'</label>'
           +'<div style="font-size:11px;color:#64748b;margin-bottom:5px">Preencha as partes destacadas:</div>'
           +inputsHtml+'</div>';
       }
@@ -5702,9 +5967,32 @@ window.autoFill=function(){
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@400;700&family=Sacramento&family=Pacifico&family=Caveat:wght@400;700&family=Satisfy&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--acc:#1a56db;--acc2:#1340a8;--bg:#f0f4f8;--p1:#fff;--p2:#f1f5f9;--txt:#1e293b;--txt2:#64748b;--bd:#e2e8f0;--red:#dc2626;--grn:#16a34a}
-body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
-.hdr{background:var(--acc);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px #0003}
+:root{
+  --acc:#1f7a52;--acc2:#12503a;--gbtn:#1b6b48;--gl:#eaf6ef;--gc:#c7e8d4;
+  --bg:#f3f7f5;--p1:#fff;--p2:#eaf1ec;--txt:#13201a;--txt2:#51645b;--mt:#86988d;
+  --bd:#d6e3db;--red:#e53e3e;--grn:#1f7a52;
+  --sh:0 2px 16px rgba(18,51,37,.07);--sh-lg:0 10px 34px rgba(18,51,37,.10);
+  --rad:16px;--rs:11px;
+  color-scheme:light
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --acc:#34c77d;--acc2:#22a862;--gbtn:#1c8f54;--gl:#0b2a1b;--gc:#11402a;
+    --bg:#0a130e;--p1:#101d16;--p2:#0d1912;--txt:#e9f5ef;--txt2:#93ab9e;--mt:#5c7569;
+    --bd:#1d3527;--grn:#22a862;
+    --sh:0 2px 16px rgba(0,0,0,.35);--sh-lg:0 12px 34px rgba(0,0,0,.45);
+    color-scheme:dark
+  }
+}
+:root[data-theme="dark"]{
+  --acc:#34c77d;--acc2:#22a862;--gbtn:#1c8f54;--gl:#0b2a1b;--gc:#11402a;
+  --bg:#0a130e;--p1:#101d16;--p2:#0d1912;--txt:#e9f5ef;--txt2:#93ab9e;--mt:#5c7569;
+  --bd:#1d3527;--grn:#22a862;
+  --sh:0 2px 16px rgba(0,0,0,.35);--sh-lg:0 12px 34px rgba(0,0,0,.45);
+  color-scheme:dark
+}
+body{background:var(--bg);color:var(--txt);font-family:'Inter',system-ui,sans-serif;min-height:100vh}
+.hdr{background:var(--gbtn);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10;box-shadow:var(--sh)}
 .hdr h1{font-size:16px;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .main{max-width:760px;margin:0 auto;padding:24px 16px 60px}
 .pb{display:flex;gap:0;margin-bottom:28px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;align-items:center}
@@ -5712,7 +6000,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
 .pb-step{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:60px}
 .pb-dot{width:28px;height:28px;border-radius:50%;background:var(--bd);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--txt2);transition:all .25s;border:2px solid transparent}
 .pb-dot.done{background:var(--grn);color:#fff;border-color:var(--grn)}
-.pb-dot.active{background:var(--acc);color:#fff;border-color:var(--acc);box-shadow:0 0 0 4px #1a56db22}
+.pb-dot.active{background:var(--acc);color:#fff;border-color:var(--acc);box-shadow:0 0 0 4px rgba(31,122,82,.15)}
 .pb-name{font-size:9px;color:var(--txt2);text-align:center;white-space:nowrap;max-width:72px;overflow:hidden;text-overflow:ellipsis}
 .pb-line{flex:1;min-width:16px;height:2px;background:var(--bd);margin-bottom:14px}
 .pb-line.done{background:var(--grn)}
@@ -5720,64 +6008,65 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
 .fs.act{display:block;animation:fi .22s ease}
 @keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .st-h{font-size:21px;font-weight:700;margin-bottom:22px;color:var(--txt)}
-.fw{display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:24px}
+.fw{display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:24px;background:var(--p1);border-radius:var(--rad);box-shadow:var(--sh);border:1px solid var(--bd);padding:18px}
 @media(min-width:540px){.fw{grid-template-columns:1fr 1fr}}
 @media(min-width:860px){.fw{grid-template-columns:1fr 1fr 1fr}}
 .fg{display:flex;flex-direction:column;gap:6px}
 .fg.photo-fg{align-items:flex-start}
 .fg.sig-fg{grid-column:1/-1}
-.fg label{font-size:12px;font-weight:600;color:var(--txt2);letter-spacing:.3px;display:flex;align-items:center;gap:4px}
+.fg label{font-size:12px;font-weight:500;color:var(--txt2);letter-spacing:.2px;display:flex;align-items:center;gap:4px}
 .req{color:var(--red);font-size:13px}
-.fg input[type=text],.fg select{width:100%;padding:11px 14px;background:var(--p1);border:1.5px solid var(--bd);border-radius:8px;font-size:14px;color:var(--txt);outline:none;transition:border .18s,box-shadow .18s;appearance:none;-webkit-appearance:none}
-.fg select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2364748b' d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
-.fg input:focus,.fg select:focus{border-color:var(--acc);box-shadow:0 0 0 3px #1a56db15}
-.fg input.err{border-color:var(--red);box-shadow:0 0 0 3px #dc262615}
-.photo-wrap{position:relative;width:90px;height:112px;border:2px dashed var(--bd);border-radius:8px;overflow:hidden;cursor:pointer;background:var(--p2);flex-shrink:0}
+.fg input[type=text],.fg select{width:100%;padding:10px 13px;background:var(--bg);border:1.5px solid var(--bd);border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:13px;color:var(--txt);outline:none;transition:border-color .15s;appearance:none;-webkit-appearance:none}
+.fg select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:34px;cursor:pointer}
+.fg input:focus,.fg select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(31,122,82,.12)}
+.fg input.err{border-color:var(--red);box-shadow:0 0 0 3px rgba(229,62,62,.12)}
+.photo-wrap{position:relative;width:90px;height:112px;border:2px dashed var(--bd);border-radius:var(--rs);overflow:hidden;cursor:pointer;background:var(--bg);flex-shrink:0;transition:border-color .15s}
+.photo-wrap:hover{border-color:var(--acc2)}
 .photo-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:24px;color:var(--txt2);pointer-events:none}
 .photo-placeholder span{font-size:10px;text-align:center;line-height:1.3}
 .photo-wrap input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
-.sgp{border:1.5px solid var(--bd);border-radius:8px;cursor:crosshair;touch-action:none;background:#fff;display:block;width:100%;max-width:400px;height:100px}
+.sgp{border:1.5px solid var(--bd);border-radius:var(--rs);cursor:crosshair;touch-action:none;background:var(--p1);display:block;width:100%;max-width:400px;height:100px}
 .sn{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.ba{padding:12px 28px;background:var(--acc);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;transition:background .18s;display:flex;align-items:center;gap:7px}
+.ba{padding:12px 28px;background:var(--gbtn);color:#fff;border:none;border-radius:999px;font-family:'Inter',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s;display:flex;align-items:center;gap:7px}
 .ba:hover{background:var(--acc2)}
-.bs{padding:11px 20px;background:var(--p2);color:var(--txt);border:1.5px solid var(--bd);border-radius:8px;font-size:13px;cursor:pointer;transition:background .18s}
-.bs:hover{background:var(--bd)}
-.btn-auto{padding:9px 18px;background:#f0f4f8;color:#1e293b;border:1.5px solid #e2e8f0;border-radius:8px;font-size:12px;cursor:pointer;transition:background .18s}
-.btn-auto:hover{background:#e2e8f0}
-.ldc{display:none;text-align:center;padding:40px 24px;background:var(--p1);border-radius:14px;box-shadow:0 1px 4px #0001;margin-top:16px}
+.bs{padding:11px 20px;background:var(--p1);color:var(--txt2);border:1.5px solid var(--bd);border-radius:999px;font-family:'Inter',sans-serif;font-size:13px;cursor:pointer;transition:all .15s}
+.bs:hover{border-color:var(--acc);color:var(--acc2)}
+.btn-auto{padding:9px 18px;background:var(--gl);color:var(--acc2);border:1.5px solid var(--gc);border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s}
+.btn-auto:hover{background:var(--gc)}
+.ldc{display:none;text-align:center;padding:40px 24px;background:var(--p1);border-radius:var(--rad);box-shadow:var(--sh);margin-top:16px;border:1px solid var(--bd)}
 .ldc.show{display:block}
 .photo-btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.pbt{padding:9px 16px;background:var(--p2);border:1.5px solid var(--bd);border-radius:8px;font-size:13px;cursor:pointer;transition:background .18s;display:flex;align-items:center;gap:5px}
-.pbt:hover{background:var(--bd)}
-.photo-wrap{position:relative;width:90px;height:112px;border:2px dashed var(--bd);border-radius:8px;overflow:hidden;cursor:default;background:var(--p2);flex-shrink:0}
+.pbt{padding:9px 16px;background:var(--p1);border:1.5px solid var(--bd);border-radius:var(--rs);font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--txt2);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
+.pbt:hover{border-color:var(--acc2);color:var(--acc2)}
+.photo-wrap{position:relative;width:90px;height:112px;border:2px dashed var(--bd);border-radius:var(--rs);overflow:hidden;cursor:default;background:var(--bg);flex-shrink:0}
 .photo-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:24px;color:var(--txt2);pointer-events:none}
 .photo-placeholder span{font-size:10px;text-align:center;line-height:1.3}
 .sig-tabs{display:flex;gap:6px;margin-bottom:10px}
-.sg-tab-btn{padding:8px 16px;border-radius:8px;border:1.5px solid var(--bd);background:var(--p2);color:var(--txt);cursor:pointer;font-size:13px;transition:all .18s}
-.sg-tab-btn.sg-tab-on{border-color:var(--acc);background:#1a56db12;color:var(--acc);font-weight:600}
-.sg-type-panel,.sg-draw-panel{margin-bottom:8px;padding:10px;background:var(--p2);border-radius:8px}
+.sg-tab-btn{padding:8px 16px;border-radius:999px;border:1.5px solid var(--bd);background:var(--p1);color:var(--txt);cursor:pointer;font-size:13px;transition:all .15s}
+.sg-tab-btn.sg-tab-on{border-color:var(--acc);background:var(--gl);color:var(--acc2);font-weight:600}
+.sg-type-panel,.sg-draw-panel{margin-bottom:8px;padding:10px;background:var(--bg);border-radius:var(--rs)}
 .sg-draw-panel{display:none}
-.sg-name-in{width:100%;padding:10px 13px;background:var(--p1);border:1.5px solid var(--bd);border-radius:8px;font-size:16px;color:var(--txt);outline:none;margin-bottom:8px;transition:border .18s}
+.sg-name-in{width:100%;padding:10px 13px;background:var(--p1);border:1.5px solid var(--bd);border-radius:var(--rs);font-size:16px;color:var(--txt);outline:none;margin-bottom:8px;transition:border-color .15s}
 .sg-name-in:focus{border-color:var(--acc)}
-.sg-font-sel{flex:1;padding:8px 10px;background:var(--p1);border:1.5px solid var(--bd);border-radius:7px;font-size:13px;color:var(--txt);outline:none}
+.sg-font-sel{flex:1;padding:8px 10px;background:var(--p1);border:1.5px solid var(--bd);border-radius:var(--rs);font-size:13px;color:var(--txt);outline:none}
 .sg-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .sg-lbl{font-size:12px;color:var(--txt2);min-width:70px;flex-shrink:0;font-weight:600}
 .sg-sl{flex:1;accent-color:var(--acc)}
 .sg-sws{display:flex;gap:8px;flex-wrap:wrap}
 .sg-sw{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .15s;flex-shrink:0}
 .sg-sw.sg-sw-on{box-shadow:0 0 0 3px var(--acc)}
-.sg-clear-btn{padding:7px 14px;background:var(--p1);border:1.5px solid var(--bd);border-radius:7px;font-size:12px;cursor:pointer;margin-top:4px}
-.sgp{border:1.5px solid var(--bd);border-radius:8px;cursor:crosshair;touch-action:none;background:#fff;display:block;width:100%;max-width:460px;height:130px;margin-top:8px}
+.sg-clear-btn{padding:7px 14px;background:var(--p1);border:1.5px solid var(--bd);border-radius:999px;font-size:12px;cursor:pointer;margin-top:4px}
+.sgp{border:1.5px solid var(--bd);border-radius:var(--rs);cursor:crosshair;touch-action:none;background:var(--p1);display:block;width:100%;max-width:460px;height:130px;margin-top:8px}
 .inp-gen-row{display:flex;gap:8px;align-items:stretch}
 .inp-gen-row input{flex:1}
-.btn-gen{padding:0 16px;background:var(--acc);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .18s}
+.btn-gen{padding:0 16px;background:var(--gbtn);color:#fff;border:none;border-radius:var(--rs);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s}
 .btn-gen:hover{background:var(--acc2)}
-.pvs-iframe{width:100%;height:580px;border:none;border-radius:8px;background:#f8f8f8;display:block;margin:12px 0}
+.pvs-iframe{width:100%;height:580px;border:none;border-radius:var(--rs);background:var(--p2);display:block;margin:12px 0}
 .pvs-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
-.btn-prev-dl{padding:11px 22px;background:var(--p2);color:var(--txt);border:1.5px solid var(--bd);border-radius:8px;font-size:13px;cursor:pointer;transition:background .18s;display:flex;align-items:center;gap:6px}
-.btn-prev-dl:hover{background:var(--bd)}
-.btn-final-dl{padding:12px 26px;background:var(--grn);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;transition:background .18s;display:flex;align-items:center;gap:7px}
-.btn-final-dl:hover{background:#15803d}
+.btn-prev-dl{padding:11px 22px;background:var(--p1);color:var(--txt2);border:1.5px solid var(--bd);border-radius:999px;font-size:13px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px}
+.btn-prev-dl:hover{border-color:var(--acc2);color:var(--acc2)}
+.btn-final-dl{padding:12px 26px;background:var(--gbtn);color:#fff;border:none;border-radius:999px;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s;display:flex;align-items:center;gap:7px}
+.btn-final-dl:hover{background:var(--acc2)}
 .sp{display:inline-block;width:36px;height:36px;border:3px solid var(--bd);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;margin-bottom:12px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .lss{max-width:280px;margin:14px auto 0;text-align:left;display:flex;flex-direction:column;gap:7px}
@@ -5786,10 +6075,10 @@ body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans
 .lsd.a{background:var(--acc)}.lsd.d{background:var(--grn)}
 .pvs{display:none;margin-top:16px}
 .pvs.show{display:block}
-.pvc{background:var(--p1);border-radius:14px;padding:20px;box-shadow:0 1px 4px #0001;text-align:center}
+.pvc{background:var(--p1);border-radius:var(--rad);padding:20px;box-shadow:var(--sh);border:1px solid var(--bd);text-align:center}
 .pvc h3{font-size:16px;font-weight:700;margin-bottom:4px;color:var(--grn)}
 .pvc p{font-size:13px;color:var(--txt2);margin-bottom:16px}
-.pvc iframe{width:100%;height:600px;border:none;border-radius:8px;background:#f8f8f8;display:block}
+.pvc iframe{width:100%;height:600px;border:none;border-radius:var(--rs);background:var(--p2);display:block}
 .pva{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
 .mcrop-bg{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}
 .mcrop-bg.open{display:flex}
@@ -5880,13 +6169,16 @@ function _syncSlaves(syncId,val){
 }
 
 // Template field helpers
+const _TMPL_QUOTE_RE2=/["“”]/;
 function _parseTmpl(str){
   const segs=[];let i=0,s=str||'';
   while(i<s.length){
-    const q=s.indexOf('"',i);
+    const m=s.slice(i).search(_TMPL_QUOTE_RE2);
+    const q=m===-1?-1:i+m;
     if(q===-1){if(i<s.length)segs.push({text:s.slice(i),editable:false});break;}
     if(q>i)segs.push({text:s.slice(i,q),editable:false});
-    const q2=s.indexOf('"',q+1);
+    const m2=s.slice(q+1).search(_TMPL_QUOTE_RE2);
+    const q2=m2===-1?-1:q+1+m2;
     if(q2===-1){segs.push({text:s.slice(q+1),editable:true});i=s.length;break;}
     segs.push({text:s.slice(q+1,q2),editable:true});i=q2+1;
   }
@@ -6047,7 +6339,7 @@ async function qrBuildPhotoUrl(fid){
   return await _qrTinyPhotoFallback(compressed);
 }
 function qrBuildViewerHtml(dataObj,photoUrl){
-  const esc=s=>String(s==null?'':s).replace(/\\/g,'\\\\').replace(/\`/g,"\\\`").replace(/\$/g,'\\$');
+  const esc=s=>String(s==null?'':s).replace(/\\\\/g,'\\\\\\\\').replace(/\\\`/g,'\\\\\\\`').replace(/\\$/g,'\\\\$');
   let rows='';
   Object.keys(dataObj).forEach(k=>{
     const v=dataObj[k];if(!v)return;
@@ -6098,6 +6390,9 @@ ${autoFillScript}
 let _pbClean=null;
 
 async function gP(){
+  // Mesmo instante para todos os campos de data/hora deste PDF — evita data
+  // e hora saindo dessincronizadas quando vêm em campos separados no PDF.
+  const _genMoment=new Date();
   document.getElementById('fc').style.display='none';
   document.getElementById('ldc').classList.add('show');
   document.getElementById('pvs').classList.remove('show');
@@ -6162,12 +6457,20 @@ async function gP(){
       for(const f of FIELDS){
         if(!['text','state','select','static','timestamp'].includes(f.type))continue;
         let v=(f.type==='static'?f.defaultValue
-          :f.type==='timestamp'?_tsFormat(f.genValue||'datahora')
+          :f.type==='timestamp'?_tsFormat(f.genValue||'datahora',_genMoment)
           :getVal(f))||'';
         if(f.uppercase)v=v.toUpperCase();if(_useAscii)v=norm(v);if(!v)continue;
         const{p:_pT,h:_hT}=pgFor(f);
         const c=h2r(f.color||'#000000');const sz=Math.max(4,+(f.fontSize||10));
-        let textY=f.baselineY&&f.baselineY>0?Math.max(1,f.baselineY):Math.max(1,_hT-f.y-f.h*0.5-sz*0.3);
+        let textY;
+        if(f.baselineY&&f.baselineY>0&&f._blY!=null&&f._blH!=null&&f._blFs!=null){
+          const moved=Math.abs((f.y||0)-f._blY)>0.3||Math.abs((f.h||0)-f._blH)>0.3||Math.abs((f.fontSize||0)-f._blFs)>0.3;
+          textY=moved?Math.max(1,_hT-f.y-f.h*0.5-sz*0.3):Math.max(1,f.baselineY);
+        } else if(f.baselineY&&f.baselineY>0){
+          textY=Math.max(1,f.baselineY);
+        } else {
+          textY=Math.max(1,_hT-f.y-f.h*0.5-sz*0.3);
+        }
         const tox=+(f.textOffsetX||0),toy=+(f.textOffsetY||0);
         const _uf=f.bold?fB:font;
         const _maxW=Math.max((+f.rotation?f.h:f.w)-4,4),_minSz=Math.max(+(sz*0.4).toFixed(1),4);
@@ -6281,7 +6584,7 @@ function _triggerDl(bytes,name){
       +'<div style="font-size:36px;margin-bottom:12px">📄</div>'
       +'<p style="color:#e0e0e0;font-size:14px;margin-bottom:16px">Toque para abrir o PDF.</p>'
       +'<a href="'+url+'" target="_blank" style="display:block;padding:13px;background:#16a34a;color:#fff;border-radius:8px;font-weight:700;font-size:14px;text-decoration:none;margin-bottom:10px">📥 Abrir / Baixar PDF</a>'
-      +'<button onclick="document.getElementById(\'_mob_dl\').style.display=\'none\'" style="background:#333;border:none;color:#888;border-radius:8px;padding:10px 20px;cursor:pointer;font-size:13px;width:100%">Fechar</button>'
+      +'<button onclick="document.getElementById(\\'_mob_dl\\').style.display=\\'none\\'" style="background:#333;border:none;color:#888;border-radius:8px;padding:10px 20px;cursor:pointer;font-size:13px;width:100%">Fechar</button>'
       +'</div>';
     ob.style.display='flex';
   }
@@ -6401,13 +6704,16 @@ function tmplAssembleAdmin(fid){
 // ── TEMPLATE FIELD: aspas = editável ──
 // Parses a string like: MIZAEL "MARCOS" DANTAS DA SILVA
 // Returns [{text, editable}] segments
+const _TMPL_QUOTE_RE=/["“”]/;
 function parseTmpl(str){
   const segs=[];let i=0,s=str||'';
   while(i<s.length){
-    const q=s.indexOf('"',i);
+    const m=s.slice(i).search(_TMPL_QUOTE_RE);
+    const q=m===-1?-1:i+m;
     if(q===-1){if(i<s.length)segs.push({text:s.slice(i),editable:false});break;}
     if(q>i)segs.push({text:s.slice(i,q),editable:false});
-    const q2=s.indexOf('"',q+1);
+    const m2=s.slice(q+1).search(_TMPL_QUOTE_RE);
+    const q2=m2===-1?-1:q+1+m2;
     if(q2===-1){segs.push({text:s.slice(q+1),editable:true});i=s.length;break;}
     segs.push({text:s.slice(q+1,q2),editable:true});i=q2+1;
   }
