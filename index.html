@@ -1454,7 +1454,7 @@ button{font-family:inherit}
   <div class="modal" style="width:min(92vw,560px)">
     <div class="modal-head"><h2>👁 Prévia — Dados de teste</h2><button class="btn btn-sec btn-icon" onclick="closeM('modal-test');_restoreTestModalFoot()">✕</button></div>
     <div class="modal-body" id="test-fields-wrap" style="display:flex;flex-direction:column;gap:9px">
-      <p style="color:var(--txt2);font-size:12px;margin-bottom:4px">Preencha os valores para simular o PDF gerado. Campos em branco usam o valor padrão.</p>
+      <p style="color:var(--txt2);font-size:12px;margin-bottom:4px">Já vem preenchido com o texto original do PDF (ou um exemplo, se não achar). Campo deixado 100% vazio não aparece no PDF final.</p>
     </div>
     <div class="modal-foot">
       <button class="btn btn-sec" onclick="closeM('modal-test');_restoreTestModalFoot()">Cancelar</button>
@@ -2935,18 +2935,122 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     }catch(_){return'#ffffff';}
   }
 
+  // Detecta a COR REAL do texto (não só preto/branco). Antes todo campo saía
+  // preto (ou branco em fundo escuro), então assinatura azul, carimbo vermelho
+  // ou título colorido perdiam a cor na extração. Aqui pega os pixels de
+  // "tinta" (os mais distantes do fundo) e acha a cor dominante do núcleo das
+  // letras — o miolo sólido de cada letra dá muitos pixels idênticos na cor
+  // verdadeira, enquanto a borda suavizada se espalha e não domina. Se a cor
+  // dominante for praticamente cinza (texto comum), devolve preto/branco puro
+  // pra ficar nítido; se for mesmo colorida, devolve a cor de verdade.
+  function _sampleTextColorOff(lx,ly,lw,lh,bgHex){
+    const c=offCanvas;
+    const px=Math.max(0,Math.round(lx*dpr));
+    const py=Math.max(0,Math.round(ly*dpr));
+    const pw=Math.min(c.width-px,Math.max(1,Math.round(lw*dpr)));
+    const ph=Math.min(c.height-py,Math.max(1,Math.round(lh*dpr)));
+    const _br=parseInt(bgHex.slice(1,3),16),_bg=parseInt(bgHex.slice(3,5),16),_bb=parseInt(bgHex.slice(5,7),16);
+    const _bgLum=(0.299*_br+0.587*_bg+0.114*_bb)/255;
+    const _fallback=_bgLum<0.45?'#ffffff':'#000000';
+    if(pw<1||ph<1)return _fallback;
+    try{
+      const d=c.getContext('2d').getImageData(px,py,pw,ph).data;
+      const stride=Math.max(1,Math.round(Math.sqrt(pw*ph)/180));
+      const bins=new Map();
+      for(let i=0;i<d.length;i+=4*stride){
+        const r=d[i],g=d[i+1],b=d[i+2],a=d[i+3];
+        if(a<40)continue;
+        // distância ao fundo — só pixel bem diferente do fundo é "tinta"
+        const dist=Math.abs(r-_br)+Math.abs(g-_bg)+Math.abs(b-_bb);
+        if(dist<90)continue;
+        const qr=(r>>3)<<3,qg=(g>>3)<<3,qb=(b>>3)<<3;
+        const key=(qr<<16)|(qg<<8)|qb;
+        bins.set(key,(bins.get(key)||0)+1);
+      }
+      if(bins.size===0)return _fallback;
+      let bestKey=-1,bestCnt=0;
+      for(const[k,cnt]of bins){if(cnt>bestCnt){bestCnt=cnt;bestKey=k;}}
+      if(bestKey<0||bestCnt<3)return _fallback; // tinta de menos pra confiar
+      const tr=(bestKey>>16)&0xff,tg=(bestKey>>8)&0xff,tb=bestKey&0xff;
+      // Saturação: se a cor dominante é quase cinza, trata como texto comum
+      // (preto/branco puro) — evita devolver um "#1a1a1c" sujo pra texto preto.
+      const mx=Math.max(tr,tg,tb),mn=Math.min(tr,tg,tb);
+      const sat=mx===0?0:(mx-mn)/mx;
+      // Tinta quase sem cor (preto/cinza/branco): a cor é decidida pelo
+      // CONTRASTE com o fundo, não pela luminância da própria tinta. Texto
+      // cinza em fundo claro = preto (legível); em fundo escuro = branco.
+      // (Antes um cinza médio em fundo branco virava branco — invisível.)
+      if(sat<0.22)return _fallback;
+      return'#'+tr.toString(16).padStart(2,'0')+tg.toString(16).padStart(2,'0')+tb.toString(16).padStart(2,'0');
+    }catch(_){return _fallback;}
+  }
+
+  // Mede a extensão HORIZONTAL real da tinta dentro de uma faixa (lx..lx+lw, na
+  // altura ly..ly+lh, tudo em coords de canvas-CSS). O PDF.js reporta a largura
+  // de AVANÇO do texto (inclui o espaço lateral embutido na fonte e eventuais
+  // espaços em branco), que é sempre um pouco maior que a tinta de verdade —
+  // por isso a caixa nascia mais larga que o texto. Aqui a verdade são os
+  // pixels desenhados: acha a 1ª e a última coluna com tinta e devolve isso.
+  // Retorna {x0,x1} em canvas-CSS px, ou null se não achar tinta confiável.
+  function _inkXExtentOff(lx,ly,lw,lh,bgHex){
+    const c=offCanvas;
+    const px=Math.max(0,Math.round(lx*dpr));
+    const py=Math.max(0,Math.round(ly*dpr));
+    const pw=Math.min(c.width-px,Math.max(1,Math.round(lw*dpr)));
+    const ph=Math.min(c.height-py,Math.max(1,Math.round(lh*dpr)));
+    if(pw<3||ph<2)return null;
+    const _br=parseInt(bgHex.slice(1,3),16),_bg=parseInt(bgHex.slice(3,5),16),_bb=parseInt(bgHex.slice(5,7),16);
+    try{
+      const d=c.getContext('2d').getImageData(px,py,pw,ph).data;
+      let minC=-1,maxC=-1;
+      for(let col=0;col<pw;col++){
+        let inkInCol=0;
+        for(let row=0;row<ph;row++){
+          const i=(row*pw+col)*4;
+          if(d[i+3]<40)continue;
+          const dist=Math.abs(d[i]-_br)+Math.abs(d[i+1]-_bg)+Math.abs(d[i+2]-_bb);
+          if(dist>=70){inkInCol++;if(inkInCol>=2)break;}
+        }
+        // precisa de ≥2 pixels de tinta na coluna pra contar (ignora 1 pixel
+        // solto de anti-aliasing/ruído que apareceria como "coluna com tinta")
+        if(inkInCol>=2){if(minC<0)minC=col;maxC=col;}
+      }
+      if(minC<0||maxC<minC)return null;
+      // volta de pixel do canvas pra canvas-CSS px
+      return{x0:px/dpr+minC/dpr, x1:px/dpr+(maxC+1)/dpr};
+    }catch(_){return null;}
+  }
+
   const tc=await pg.getTextContent({includeMarkedContent:false});
   const raw=[];
   for(const item of tc.items){
     if(!item.str||!item.str.trim())continue;
-    const tx=item.transform[4],ty=item.transform[5];
+    let tx=item.transform[4];const ty=item.transform[5];
     // Font size: prefer item.height (PDF.js reports ascender height ≈ fontSize),
     // fall back to transform matrix diagonal (d=transform[3]), then a=transform[0]
     const tA=Math.abs(item.transform[0]),tD=Math.abs(item.transform[3]);
     const szRaw=item.height>1?item.height:(tD>1?tD:(tA>1?tA:6));
     const sz=Math.max(szRaw,4);
     const charEst=sz*item.str.length*0.58;
-    const w=Math.max(item.width&&item.width>1?item.width:charEst,6);
+    let w=Math.max(item.width&&item.width>1?item.width:charEst,6);
+    // item.width vem do PDF.js pro texto CRU (com espaço sobrando no início/fim
+    // que o PDF às vezes tem no meio do conteúdo, ex. texto justificado) — mas
+    // item.str.trim() tira esses espaços só da STRING, deixando a largura
+    // "sobrando" pra direita (ou a caixa nascendo deslocada pra esquerda se
+    // o espaço era no início). Isso é o "sobra espaço, não preenche o campo
+    // por completo" reportado: a caixa nasce mais larga que o texto de verdade.
+    // Corrige proporcionalmente pela largura média de caractere do próprio item.
+    if(item.width>1&&item.str.length>0){
+      const _rawLen=item.str.length;
+      const _trimmed=item.str.trim();
+      const _lead=_rawLen-item.str.replace(/^\s+/,'').length;
+      const _trail=_rawLen-item.str.replace(/\s+$/,'').length;
+      if(_lead||_trail){
+        const _avgCw=item.width/_rawLen;
+        if(_lead){tx+=_lead*_avgCw;}
+        w=Math.max(6,item.width-(_lead+_trail)*_avgCw);
+      }
+    }
     const h=Math.max(item.height&&item.height>1?item.height:sz*1.1,5);
     // Extract rotation angle from the transform matrix [a,b,c,d,e,f]
     // PDF Y-axis is inverted vs canvas, so negate the angle
@@ -2986,34 +3090,14 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     }
   }
   // ── Label detector ──
-  // Legenda/rótulo puro (ex.: "Idade", "Nome do Paciente", "Cpf", "Data de
-  // Nascimento") não é um DADO — é só a palavra que descreve o espaço em
-  // branco ao lado, que normalmente nem tem texto pra extrair (por isso cai
-  // batendo o próprio rótulo). Sem filtrar isso, o mesmo rótulo genérico que
-  // se repete várias vezes no documento (cabeçalho, corpo, rodapé, bloco de
-  // validação) virava um campo editável DUPLICADO a cada ocorrência — ex.:
-  // "Idade" 4x, "Nome" 7x, "Cpf" 4x — poluindo o formulário com campos
-  // idênticos e confusos. Critério propositalmente estreito: só pula quando
-  // a string INTEIRA é composta apenas por palavras-rótulo conhecidas (+
-  // conectores "do/da/de/dos/das/e") e não tem nenhum dígito — um dado real
-  // (nome de pessoa, número, data preenchida) nunca bate nesse padrão.
-  const _LABEL_CORE=/^(nome|idade|cpf|rg|cns|crm|cid|data|hor[aá]rio|c[oó]digo|unidade|telefone|leito|quarto|registro|sexo|cep|endere[cç]o|email|validade|emiss[aã]o|nascimento|assinatura|doen[cç]as?|afastamento|dias|ans|n[ºo°]?)$/i;
-  const _LABEL_CONN=/^(do|da|de|dos|das|e|no|na|profissional|conselho|num[eé]rico|paciente|m[eé]dico|m[aã]e|cliente)$/i;
-  function _isLabel(s){
+  // Revertido pro comportamento original: sem restrições, reconhece tudo
+  // como campo. O filtro de legenda genérica ("Idade"/"Nome"/"Cpf" sozinhos)
+  // testado nesta sessão passou a derrubar campos reais em alguns PDFs —
+  // prefiro um campo duplicado a mais do que um campo real faltando.
+  function _isLabel(s,skipLabelFilter){
     s=s.trim();
     if(!s)return true; // só pula strings completamente vazias
-    if(/\d/.test(s))return false; // tem número → é dado, não rótulo
-    const words=s.split(/[\s/]+/).filter(Boolean);
-    if(words.length===0||words.length>5)return false;
-    let hasCore=false;
-    for(const wRaw of words){
-      const w=wRaw.replace(/[:.,]/g,'');
-      if(!w)continue;
-      if(_LABEL_CORE.test(w)){hasCore=true;continue;}
-      if(_LABEL_CONN.test(w))continue;
-      return false; // palavra não reconhecida como rótulo → trata como dado
-    }
-    return hasCore;
+    return false;
   }
   // Frases de instrução/termo fixo (ex.: "autorizo a inclusão da", "aponte a
   // câmera do celular", "leitor de QR code ou visite:") não são um dado que
@@ -3076,7 +3160,7 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
   // específica) e está descartando texto 100% real. Nesse caso ela roda de
   // novo sem o filtro, pra nunca devolver "0 campos" numa página que tinha
   // conteúdo — melhor aceitar um texto a mais do que perder tudo.
-  function _runExtractPass(skipInkFilter){
+  function _runExtractPass(skipInkFilter,skipLabelFilter){
     let idx=A.fields.length; // base global p/ IDs únicos entre páginas
     let added=0;
     const _placed=[]; // bounding boxes já aceitos nesta página, p/ dedup de sobreposição
@@ -3084,8 +3168,8 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     const s=item.str.trim();
     if(!s)continue;
     // Skip labels — keep only editable data values
-    if(_isLabel(s))continue;
-    if(_looksInstructional(s))continue;
+    if(_isLabel(s,skipLabelFilter))continue;
+    if(!skipLabelFilter&&_looksInstructional(s))continue;
     // Margem proporcional ao tamanho da fonte (era fixa em 2pt sempre) — num
     // documento com texto pequeno (comum em CNH/documentos oficiais, ~4-6pt),
     // 2pt de folga de cada lado é mais largo que a própria letra, então o
@@ -3123,30 +3207,45 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     const clx=item.tx*sc, cly=yt*sc;
     const clw=Math.max(item.w*sc,10), clh=Math.max(boxH*sc,6);
     const bg=_sampleBgOff(clx,cly,clw,clh);
-    const _rv=parseInt(bg.slice(1,3),16),_gv=parseInt(bg.slice(3,5),16),_bv=parseInt(bg.slice(5,7),16);
-    const _lum=(0.299*_rv+0.587*_gv+0.114*_bv)/255;
-    const autoColor=_lum<0.45?'#ffffff':'#000000';
+    // Cor do texto: detecta a cor REAL da tinta (azul, vermelho, etc.), não só
+    // preto/branco. Cai pra preto/branco por contraste quando o texto é cinza
+    // comum ou quando não dá pra medir com confiança.
+    const autoColor=_sampleTextColorOff(clx,cly,clw,clh,bg);
+    // ── Refina a extensão horizontal da caixa pela TINTA de verdade ──
+    // O PDF.js dá a largura de avanço (com folga lateral da fonte); os pixels
+    // dão a tinta real. Procura numa faixa ~2pt mais larga de cada lado e,
+    // se achar uma extensão confiável (largura entre 30% e 130% da do PDF.js
+    // e começo a ≤3pt do original), usa ela — assim a caixa cola exatamente
+    // no texto, sem sobra lateral. Fora desses limites, mantém o PDF.js.
+    let rtx=item.tx,rw=item.w;
+    {
+      const _spad=2*sc;
+      const _ix=_inkXExtentOff(clx-_spad,cly,clw+_spad*2,clh,bg);
+      if(_ix){
+        const _nx=_ix.x0/sc,_nw=(_ix.x1-_ix.x0)/sc;
+        if(_nw>=item.w*0.3&&_nw<=item.w*1.3&&Math.abs(_nx-item.tx)<=3&&_nw>=3){
+          rtx=_nx;rw=_nw;
+        }
+      }
+    }
     // ── Font + bold from PDF fontName ──
     const fn=item.fontName||'';
     const autoFont=_mapFontFamily(fn,item.cssFamily);
     const autoBold=fn.toLowerCase().includes('bold');
-    // Auto-assign category based on value content heuristics
-    let catId=A.categories.length>0?A.categories[0].id:'';
-    const lbl=s.toLowerCase();
-    if(/\d{2}\/\d{2}\/\d{4}|\d{4}|nasc|valid|emiss|venc/.test(lbl)&&A.categories.length>=4)catId=A.categories[3].id;
-    else if(/foto|assin|digit|impressão/.test(lbl)&&A.categories.length>=3)catId=A.categories[2].id;
-    else if(/cnh|rg|cpf|habili|registro|renach|espelho|categ|órgão|orgao|emissor/.test(lbl)&&A.categories.length>=2)catId=A.categories[1].id;
-    // ── Detecta o tipo do campo (CPF, nome, data, etc.) já na extração, pelo
-    // mesmo FIELD_KIND_RULES usado em "🪄 Detectar todos os campos" — assim
-    // o campo já nasce com máscara/placeholder/limite certos, sem precisar
-    // rodar a detecção manualmente depois de criar o PDF do zero.
-    const kindRule=(typeof FIELD_KIND_RULES!=='undefined')?FIELD_KIND_RULES.find(r=>r.test.test(s)):null;
+    // Categoria automática DESLIGADA (a pedido): o campo nasce sem categoria,
+    // em vez de ser jogado sozinho numa categoria por heurística de conteúdo.
+    const catId='';
+    // Detecção automática de tipo/máscara DESLIGADA (a pedido): o campo nasce
+    // como texto puro, sem máscara/limite/MAIÚSCULA/placeholder-de-exemplo
+    // aplicados sozinhos. A detecção continua disponível sob demanda nos
+    // botões ("🪄 Detectar todos os campos" / detecção por campo).
+    const kindRule=null;
     A.fields.push({
       id:'s'+idx,type:'text',
       label:s||('Campo '+idx),
-      x:Math.round((item.tx-pad)*10)/10,
+      x:Math.round((rtx-pad)*10)/10,
       y:Math.round((yt-pad+2)*10)/10,
-      w:Math.round((item.w+pad*2)*10)/10,
+      w:Math.round((rw+pad*2)*10)/10,
       h:Math.round(Math.max(2,boxH-2)*10)/10,
       fontSize:Math.round(Math.max(item.sz, boxH*0.65)*10)/10,
       fontFamily:autoFont,color:autoColor,eraseColor:bg,
@@ -3156,9 +3255,9 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       // estar preenchido com dados reais de alguém, não um modelo em branco).
       // Se isso virasse o valor padrão, qualquer dado de uma pessoa específica
       // (nome, data, etc.) ficaria fixo em TODO módulo gerado a partir daqui.
-      // Por isso vira só uma dica cinza (placeholder) — o campo nasce vazio e
-      // 100% em branco; o usuário final é quem decide o que vai pro PDF.
-      defaultValue:'',placeholder:kindRule?kindRule.placeholder:(s?('Exemplo: '+s):''),
+      // Placeholder de exemplo DESLIGADO (a pedido): o campo nasce 100% vazio,
+      // sem a dica cinza "Exemplo: ..." dentro dele.
+      defaultValue:'',placeholder:'',
       rotation:Math.round((item.rotationDeg||0)*10)/10,locked:false,
       categoryId:catId,selectOptions:'',drawPts:[],
       maxLen:kindRule&&kindRule.maxLen?kindRule.maxLen:0,
@@ -3181,10 +3280,18 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     }
     return added;
   }
-  const addedPass1=_runExtractPass(false);
+  const addedPass1=_runExtractPass(false,false);
   if(addedPass1===0&&merged.some(it=>it.str&&it.str.trim())){
     console.warn('Extração: filtro de tinta visível rejeitou tudo na página — refazendo sem o filtro.');
-    _runExtractPass(true);
+    const addedPass2=_runExtractPass(true,false);
+    // Rede de segurança final: se MESMO sem o filtro de tinta a página continuar
+    // vazia (ex.: filtro de rótulo/instrucional descartou tudo por engano numa
+    // página só com texto curto/genérico), refaz com ESSES filtros desligados
+    // também — nunca é melhor devolver 0 campos do que um campo "errado".
+    if(addedPass2===0&&merged.some(it=>it.str&&it.str.trim())){
+      console.warn('Extração: filtros de rótulo/instrução rejeitaram tudo na página — refazendo sem eles.');
+      _runExtractPass(true,true);
+    }
   }
 }
 
@@ -3341,6 +3448,34 @@ function redraw(){
           ctx.font=fbold+lfs+'px "'+ff+'", system-ui, sans-serif';
           guard++;
         }
+        // Texto mais curto/estreito que a caixa reconhecida (seja por métrica
+        // de fonte diferente, seja porque o valor digitado é mais curto que
+        // o texto original) NUNCA pode deixar espaço vazio sobrando até o
+        // fim do campo — estica a fonte até preencher a largura inteira,
+        // com teto só pra não estourar visualmente a altura da caixa.
+        const _wNow=ctx.measureText(dispTxt).width;
+        if(_wNow>0&&_wNow<_maxWc*0.98){
+          const _lfsCeil=Math.max(lfs,ch*1.4);
+          const _grow=Math.min(_lfsCeil/lfs,_maxWc/_wNow);
+          lfs=+(lfs*_grow).toFixed(2);
+          ctx.font=fbold+lfs+'px "'+ff+'", system-ui, sans-serif';
+          if(ctx.measureText(dispTxt).width>_maxWc){
+            lfs=+(lfs/_grow).toFixed(2); // folga insuficiente, desfaz
+            ctx.font=fbold+lfs+'px "'+ff+'", system-ui, sans-serif';
+          }
+        }
+        // Resto de espaço depois de esticar a fonte (travada pra não
+        // estourar a altura) — espalha entre as letras igual texto
+        // justificado, igual ao mesmo ajuste feito no PDF final. Sem isso o
+        // editor mostrava um resto de vazio que o PDF já tinha corrigido.
+        try{
+          const _natF=ctx.measureText(dispTxt).width;
+          const _charsF=Array.from(dispTxt);
+          if(_charsF.length>1&&_natF>0&&_natF<_maxWc*0.98){
+            const _gapF=Math.min((_maxWc-_natF)/(_charsF.length-1),lfs*0.6);
+            if(_gapF>0.05)ctx.letterSpacing=_gapF+'px';
+          } else ctx.letterSpacing='0px';
+        }catch(_){}
       }
       ctx.save();
       ctx.beginPath();_rrect(ctx,-cw/2,-ch/2,cw,ch,_br2);
@@ -3369,6 +3504,7 @@ function redraw(){
       if(f.previewText){ctx.globalAlpha=0.55;}
       ctx.fillText(dispTxt,tx,ty);
       ctx.textAlign='left'; // reset
+      try{ctx.letterSpacing='0px';}catch(_){} // não vaza pro próximo campo/desenho
       ctx.restore();
     }
     ctx.restore();
@@ -6079,11 +6215,35 @@ function splitSel(parts){
   if(pieces.some(p=>!p.trim())){alert('Não encontrei '+parts+' partes separadas por espaço nesse texto.');return;}
 
   const gap=2; // respiro entre campos novos
-  const totalChars=pieces.reduce((s,p)=>s+p.length,0);
-  const minRatio=1/(parts*3); // nenhum pedaço fica menor que ~1/3 da fatia igual
-  let ratios=pieces.map(p=>Math.max(minRatio,p.length/totalChars));
-  const rSum=ratios.reduce((a,b)=>a+b,0);ratios=ratios.map(r=>r/rSum);
   const usableW=src.w-gap*(parts-1);
+  // Mede a largura REAL de cada pedaço no tamanho/fonte de verdade do campo
+  // (igual ao que vai ser desenhado), em vez de repartir por contagem de
+  // caractere — char-count ignora que "i" e "M" têm larguras bem diferentes,
+  // então um pedaço curto podia sobrar MUITO espaço vazio na caixa (texto
+  // "não preenchia o campo") e outro saía apertado demais. Cada pedaço agora
+  // ganha espaço proporcional ao que ele realmente ocupa escrito.
+  let measured;
+  try{
+    const _mc=document.createElement('canvas').getContext('2d');
+    const _ff=(src.fontFamily||'Arial').split(',')[0].trim().replace(/['"]/g,'');
+    _mc.font=(src.bold?'bold ':'')+(src.fontSize||10)+'px "'+_ff+'", system-ui, sans-serif';
+    // +22% de folga: a fonte real do PDF (pdf-lib) nunca mede pixel-a-pixel
+    // igual à fonte do navegador usada só pra medir aqui. Sem folga, o
+    // tamanho batia tão justo que o desenho final do PDF (que encolhe a
+    // fonte sozinho se não couber) ia encolher o texto à toa — sobrava
+    // espaço vazio na caixa e a letra saía menor que o campo original.
+    measured=pieces.map(p=>Math.max(1,_mc.measureText(p).width*1.22));
+  }catch(_){measured=null;}
+  const minRatio=1/(parts*3); // nenhum pedaço fica menor que ~1/3 da fatia igual
+  let ratios;
+  if(measured){
+    const mSum=measured.reduce((a,b)=>a+b,0);
+    ratios=measured.map(m=>Math.max(minRatio,m/mSum));
+  } else {
+    const totalChars=pieces.reduce((s,p)=>s+p.length,0);
+    ratios=pieces.map(p=>Math.max(minRatio,p.length/totalChars));
+  }
+  const rSum=ratios.reduce((a,b)=>a+b,0);ratios=ratios.map(r=>r/rSum);
   let widths=ratios.map(r=>Math.max(6,Math.round(usableW*r*10)/10));
   // O piso de 6pt por pedaço pode somar mais que a largura original quando o
   // texto tem muitas partes curtas — sem isso os campos novos saem mais
@@ -6253,7 +6413,7 @@ if(!A._sigDataUrls)A._sigDataUrls={}; // fid → dataURL string
 // ── PREVIEW MODAL ──
 function showTestModal(){
   const wrap=document.getElementById('test-fields-wrap');
-  wrap.innerHTML='<p style="color:var(--txt2);font-size:12px;margin-bottom:4px">Preencha para simular o PDF gerado. Campos em branco usam o valor padrão.</p>';
+  wrap.innerHTML='<p style="color:var(--txt2);font-size:12px;margin-bottom:4px">Já vem preenchido com o texto original do PDF (ou um exemplo, se não achar). Campo deixado 100% vazio não aparece no PDF final.</p>';
   const tf=A.fields.filter(f=>['text','state','select','radio','toggle','photo','sig'].includes(f.type)&&!f.formHidden);
   if(!tf.length){
     wrap.innerHTML+='<p style="color:var(--red);font-size:12px;margin-top:8px">Nenhum campo editável encontrado.</p>';
@@ -6274,10 +6434,17 @@ function showTestModal(){
         const row=document.createElement('div');row.className='prop-row';
         const sts=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
         if(f.type==='state'){
-          row.innerHTML='<label>'+f.label+'</label><select data-fid="'+f.id+'" style="background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:7px 9px;font-size:13px;width:100%;outline:none"><option value="">Selecione...</option>'+sts.map(s=>'<option'+(f.defaultValue===s?' selected':'')+'>'+s+'</option>').join('')+'</select>';
+          // defaultValue de um campo recém-extraído é SEMPRE vazio (de propósito —
+          // ver extração), então sem isso a prévia abria em "Selecione..." pra todo
+          // campo e, se o admin não trocasse manualmente, saía em branco no PDF,
+          // mesmo o texto acima dizendo "usa o valor padrão". Pré-seleciona um
+          // exemplo plausível de cara, igual ao "Auto-preencher tudo" faria.
+          const _dvS=f.defaultValue||(sts.includes((f.label||'').toUpperCase())?f.label.toUpperCase():'');
+          row.innerHTML='<label>'+f.label+'</label><select data-fid="'+f.id+'" style="background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:7px 9px;font-size:13px;width:100%;outline:none"><option value="">Selecione...</option>'+sts.map(s=>'<option'+(_dvS===s?' selected':'')+'>'+s+'</option>').join('')+'</select>';
         } else if(f.type==='select'){
           const opts=(f.selectOptions||'').split('\n').filter(Boolean);
-          row.innerHTML='<label>'+f.label+'</label><select data-fid="'+f.id+'" style="background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:7px 9px;font-size:13px;width:100%;outline:none"><option value="">Selecione...</option>'+opts.map(o=>'<option'+(f.defaultValue===o?' selected':'')+'>'+o+'</option>').join('')+'</select>';
+          const _dvO=f.defaultValue||(opts.includes(f.label)?f.label:'');
+          row.innerHTML='<label>'+f.label+'</label><select data-fid="'+f.id+'" style="background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:7px 9px;font-size:13px;width:100%;outline:none"><option value="">Selecione...</option>'+opts.map(o=>'<option'+(_dvO===o?' selected':'')+'>'+o+'</option>').join('')+'</select>';
         } else if(f.type==='photo'){
           // Photo field — gallery + camera, with thumbnail if already loaded
           const hasFile=!!A._photoFiles[f.id];
@@ -6342,7 +6509,17 @@ function showTestModal(){
           html+='<div style="font-size:10px;color:var(--acc);margin-top:3px">Resultado: <span id="tmpl_out_'+f.id+'">'+segs.map(s=>s.text).join('')+'</span></div>';
           row.innerHTML=html;
         } else {
-          row.innerHTML='<label>'+f.label+'</label><input type="text" data-fid="'+f.id+'" value="'+(f.defaultValue||'')+'" placeholder="'+(f.placeholder||f.label)+'" onfocus="this.select()" style="background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:7px 9px;font-size:13px;width:100%;outline:none">';
+          // Mesmo motivo do "state"/"select" acima — sem isso o input nascia
+          // 100% vazio (só com o placeholder cinza) e a prévia saía sem o texto
+          // desse campo, mesmo sem o admin mexer em nada. Prioriza o texto
+          // REAL original (f.label) sobre exemplo aleatório — a prévia deve
+          // reproduzir o documento que foi subido, não um exemplo genérico.
+          // Reproduz o texto REAL original (f.label) quando existe; se não há
+          // texto real, o input nasce VAZIO — nunca com exemplo aleatório
+          // (a pedido: campo vazio fica vazio).
+          const _realT=(f.label&&!/^Campo \d+$/.test(f.label))?f.label:'';
+          const _dvT=f.defaultValue||_realT;
+          row.innerHTML='<label>'+f.label+'</label><input type="text" data-fid="'+f.id+'" value="'+_dvT.replace(/"/g,'&quot;')+'" placeholder="'+(f.placeholder||f.label)+'" onfocus="this.select()" style="background:var(--p3);border:1px solid var(--p3);border-radius:5px;color:var(--txt);padding:7px 9px;font-size:13px;width:100%;outline:none">';
         }
         wrap.appendChild(row);
       });
@@ -6735,12 +6912,39 @@ async function bldPdf(vals){
     const _maxW=Math.max(f.w-4,4);
     const _minSz=Math.max(+(sz*0.4).toFixed(1),4);
     let fitSz=sz;
-    try{while(fitSz>_minSz&&usedFont.widthOfTextAtSize(v,fitSz)>_maxW)fitSz=+(fitSz-0.5).toFixed(1);}
-    catch(_){fitSz=sz;}
+    try{
+      while(fitSz>_minSz&&usedFont.widthOfTextAtSize(v,fitSz)>_maxW)fitSz=+(fitSz-0.5).toFixed(1);
+      // Texto mais curto/estreito que a caixa reconhecida nunca pode deixar
+      // espaço vazio sobrando até o fim do campo — estica a fonte até
+      // preencher a largura inteira, só limitando pra não ficar maior que
+      // ~1.4x a altura da caixa (não distorce demais um valor bem curto).
+      const _wNow2=usedFont.widthOfTextAtSize(v,fitSz);
+      if(_wNow2>0&&_wNow2<_maxW*0.98){
+        const _ceil2=Math.max(fitSz,(f.h||fitSz)*1.4);
+        const _grow2=Math.min(_ceil2/fitSz,_maxW/_wNow2);
+        const _try=+(fitSz*_grow2).toFixed(1);
+        if(usedFont.widthOfTextAtSize(v,_try)<=_maxW)fitSz=_try;
+      }
+    }catch(_){fitSz=sz;}
+    // Mesmo depois de esticar a fonte (limitada pra não estourar a altura),
+    // ainda pode sobrar um resto de espaço — fecha esse resto espalhando o
+    // espaço extra ENTRE as letras (igual texto justificado), sem crescer
+    // mais a fonte. Só entra em ação se o texto tiver mais de 1 caractere e
+    // ainda sobrar >2% da largura da caixa.
+    let _spacedChars=null,_spacedGap=0;
+    try{
+      const _natNow=usedFont.widthOfTextAtSize(v,fitSz);
+      const _charsNow=Array.from(v);
+      if(_charsNow.length>1&&_natNow>0&&_natNow<_maxW*0.98){
+        const _extraNow=_maxW-_natNow;
+        _spacedGap=Math.min(_extraNow/(_charsNow.length-1),fitSz*0.6);
+        if(_spacedGap>0.05){_spacedChars=_charsNow;}
+      }
+    }catch(_){}
     // Compute X based on alignment using fitted font size
     let textX;
     try{
-      const tw=usedFont.widthOfTextAtSize(v,fitSz);
+      const tw=_spacedChars?_maxW:usedFont.widthOfTextAtSize(v,fitSz);
       if(talign==='left')  textX=f.x+2+tox;
       else if(talign==='center') textX=f.x+f.w/2-tw/2+tox;
       else textX=f.x+f.w-tw-2+tox;
@@ -6758,14 +6962,32 @@ async function bldPdf(vals){
           pushGraphicsState(),
           concatTransformationMatrix(cos,-sin,sin,cos,cx*(1-cos)+cy*sin,cy*(1-cos)-cx*sin)
         );
-        _fPg2.drawText(v,{x:textX,y:finalY,size:fitSz,font:usedFont,color:rgb(c[0],c[1],c[2])});
+        if(_spacedChars){
+          let _scx=textX;
+          for(let _i=0;_i<_spacedChars.length;_i++){
+            const _ch=_spacedChars[_i];
+            try{_fPg2.drawText(_ch,{x:_scx,y:finalY,size:fitSz,font:usedFont,color:rgb(c[0],c[1],c[2])});}catch(_){}
+            _scx+=usedFont.widthOfTextAtSize(_ch,fitSz)+_spacedGap;
+          }
+        } else {
+          _fPg2.drawText(v,{x:textX,y:finalY,size:fitSz,font:usedFont,color:rgb(c[0],c[1],c[2])});
+        }
         _fPg2.pushOperators(popGraphicsState());
       } else {
         _fPg2.pushOperators(
           pushGraphicsState(),
           _mt(clipX,clipY),_lt(clipX+clipW,clipY),_lt(clipX+clipW,clipY+clipH),_lt(clipX,clipY+clipH),_cp(),_cl(),_ep()
         );
-        _fPg2.drawText(v,{x:textX,y:finalY,size:fitSz,font:usedFont,color:rgb(c[0],c[1],c[2])});
+        if(_spacedChars){
+          let _scx2=textX;
+          for(let _i=0;_i<_spacedChars.length;_i++){
+            const _ch=_spacedChars[_i];
+            try{_fPg2.drawText(_ch,{x:_scx2,y:finalY,size:fitSz,font:usedFont,color:rgb(c[0],c[1],c[2])});}catch(_){}
+            _scx2+=usedFont.widthOfTextAtSize(_ch,fitSz)+_spacedGap;
+          }
+        } else {
+          _fPg2.drawText(v,{x:textX,y:finalY,size:fitSz,font:usedFont,color:rgb(c[0],c[1],c[2])});
+        }
         _fPg2.pushOperators(popGraphicsState());
       }
     }catch(_){}
@@ -7056,8 +7278,28 @@ let _dlBlobUrl=null;
 async function dlEditedPdf(){
   showLd('Gerando PDF...');
   try{
+    // defaultValue de um campo recém-extraído é SEMPRE vazio de propósito (ver
+    // extração) — então esse botão, usando só defaultValue, baixava um PDF
+    // com TODOS os campos em branco pra qualquer PDF recém-subido, mesmo com
+    // os campos "editados" (posição/fonte/tipo) certinhos no editor. O botão
+    // dizia "com campos aplicados" mas não aplicava nada de exemplo. Mesma
+    // correção da Prévia (👁): sem um defaultValue real, usa um exemplo.
+    // Usa o TEXTO REAL original (f.label — sempre é o texto bruto extraído do
+    // PDF, nunca muda) como valor, em vez de exemplo aleatório. Esse botão é
+    // pra reproduzir o documento que você acabou de subir, não um exemplo
+    // genérico — usar nome aleatório aqui fazia o PDF final parecer
+    // "tudo bagunçado" mesmo com cada campo na posição certa.
     const vals={};
-    A.fields.forEach(f=>{if(f.defaultValue)vals[f.id]=f.defaultValue;});
+    A.fields.forEach(f=>{
+      if(f.defaultValue)vals[f.id]=f.defaultValue;
+      else if(['text','state','select','radio','toggle'].includes(f.type)&&!f.formHidden){
+        // Reproduz o TEXTO REAL original (f.label) quando existe. Se não há
+        // texto real reconhecido, o campo fica VAZIO — nunca preenche com
+        // exemplo aleatório (a pedido: campo vazio fica vazio).
+        const real=(f.label&&!/^Campo \d+$/.test(f.label))?f.label:'';
+        if(real)vals[f.id]=real;
+      }
+    });
     const bytes=await bldPdf(vals);
     hideLd();
     if(_dlBlobUrl){try{URL.revokeObjectURL(_dlBlobUrl);}catch(_){}_dlBlobUrl=null;}
@@ -8239,6 +8481,7 @@ async function gP(){
         font=await doc.embedFont(StandardFonts.Helvetica);fB=await doc.embedFont(StandardFonts.HelveticaBold);_useAscii=true;
       }
     });
+    const _drawErrs=[]; // diagn\u00f3stico vis\u00edvel \u2014 ver mensagem exibida ap\u00f3s a gera\u00e7\u00e3o, logo abaixo deste bloco
     await st('l3',async()=>{
       const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'?');
       const{pushGraphicsState,popGraphicsState,moveTo:_mt,lineTo:_lt,closePath:_cp,clip:_cl,endPath:_ep}=PDFLib;
@@ -8264,18 +8507,62 @@ async function gP(){
         const _uf=f.bold?fB:font;
         const _maxW=Math.max((+f.rotation?f.h:f.w)-4,4),_minSz=Math.max(+(sz*0.4).toFixed(1),4);
         let fitSz=sz;
-        try{while(fitSz>_minSz&&_uf.widthOfTextAtSize(v,fitSz)>_maxW)fitSz=+(fitSz-0.5).toFixed(1);}catch{fitSz=sz;}
+        try{
+          while(fitSz>_minSz&&_uf.widthOfTextAtSize(v,fitSz)>_maxW)fitSz=+(fitSz-0.5).toFixed(1);
+          // Texto mais curto/estreito que a caixa reconhecida nunca pode
+          // deixar espaço vazio sobrando até o fim do campo — estica a
+          // fonte até preencher a largura inteira, só limitando pra não
+          // ficar maior que ~1.4x a altura da caixa.
+          const _wNow3=_uf.widthOfTextAtSize(v,fitSz);
+          if(_wNow3>0&&_wNow3<_maxW*0.98){
+            const _ceil3=Math.max(fitSz,(f.h||fitSz)*1.4);
+            const _grow3=Math.min(_ceil3/fitSz,_maxW/_wNow3);
+            const _try3=+(fitSz*_grow3).toFixed(1);
+            if(_uf.widthOfTextAtSize(v,_try3)<=_maxW)fitSz=_try3;
+          }
+        }catch(e){fitSz=sz;_drawErrs.push(f.id+' (largura): '+e.message);}
+        // Resto de espaço depois do esticamento da fonte (travado pra não
+        // estourar a altura) — fecha espalhando entre as letras, sem crescer
+        // mais a fonte. Mesma lógica do bldPdf() do admin, pra sair igual.
+        let _spacedChars=null,_spacedGap=0;
+        try{
+          const _natNow=_uf.widthOfTextAtSize(v,fitSz);
+          const _charsNow=Array.from(v);
+          if(_charsNow.length>1&&_natNow>0&&_natNow<_maxW*0.98){
+            const _extraNow=_maxW-_natNow;
+            _spacedGap=Math.min(_extraNow/(_charsNow.length-1),fitSz*0.6);
+            if(_spacedGap>0.05){_spacedChars=_charsNow;}
+          }
+        }catch(_){}
         let textX;
-        try{const tw=_uf.widthOfTextAtSize(v,fitSz);const ta=f.textAlign||'left';
-          textX=ta==='left'?f.x+2+tox:ta==='center'?f.x+f.w/2-tw/2+tox:f.x+f.w-tw-2+tox;}catch{textX=f.x+2+tox;}
+        try{const tw=_spacedChars?_maxW:_uf.widthOfTextAtSize(v,fitSz);const ta=f.textAlign||'left';
+          textX=ta==='left'?f.x+2+tox:ta==='center'?f.x+f.w/2-tw/2+tox:f.x+f.w-tw-2+tox;}catch(e){textX=f.x+2+tox;_drawErrs.push(f.id+' (posição): '+e.message);}
         textX=Math.max(f.x,textX);const finalY=Math.max(1,textY+toy);
         try{
           _pT.pushOperators(pushGraphicsState(),_mt(f.x,_hT-f.y-f.h),_lt(f.x+f.w,_hT-f.y-f.h),_lt(f.x+f.w,_hT-f.y),_lt(f.x,_hT-f.y),_cp(),_cl(),_ep());
-          const _dOpt={x:textX,y:finalY,size:fitSz,font:_uf,color:rgb(c[0],c[1],c[2])};
-          if(+f.rotation)_dOpt.rotate=PDFLib.degrees(+f.rotation);
-          _pT.drawText(v,_dOpt);
+          if(_spacedChars){
+            let _scx3=textX;
+            for(let _i=0;_i<_spacedChars.length;_i++){
+              const _ch=_spacedChars[_i];
+              const _dOptC={x:_scx3,y:finalY,size:fitSz,font:_uf,color:rgb(c[0],c[1],c[2])};
+              if(+f.rotation)_dOptC.rotate=PDFLib.degrees(+f.rotation);
+              try{_pT.drawText(_ch,_dOptC);}catch(_){}
+              _scx3+=_uf.widthOfTextAtSize(_ch,fitSz)+_spacedGap;
+            }
+          } else {
+            const _dOpt={x:textX,y:finalY,size:fitSz,font:_uf,color:rgb(c[0],c[1],c[2])};
+            if(+f.rotation)_dOpt.rotate=PDFLib.degrees(+f.rotation);
+            _pT.drawText(v,_dOpt);
+          }
           _pT.pushOperators(popGraphicsState());
-        }catch(_){}
+        }catch(e){
+          // Antes esse erro ficava engolido em silêncio — o PDF saía "pronto"
+          // sem nenhum aviso, só que sem o texto daquele campo (ex.: um
+          // caractere que a fonte incorporada não sabe desenhar). Agora guarda
+          // o motivo exato pra mostrar na tela depois de gerar.
+          _drawErrs.push(f.id+' ("'+String(v).slice(0,25)+'"): '+e.message);
+          try{_pT.pushOperators(popGraphicsState());}catch(_){}
+        }
       }
       for(const f of FIELDS){
         if(f.type!=='qr')continue;
@@ -8349,6 +8636,18 @@ async function gP(){
     document.getElementById('ldc').classList.remove('show');
     document.getElementById('pvs').classList.add('show');
     document.getElementById('pvs').scrollIntoView({behavior:'smooth'});
+    // Mesmo com o PDF gerado normalmente, se algum campo falhou ao desenhar o
+    // texto (erro que antes sumia em silêncio), mostra aqui — sem precisar
+    // de console, funciona em qualquer celular.
+    if(_drawErrs.length){
+      let wb=document.getElementById('_draw_warn');
+      if(!wb){wb=document.createElement('div');wb.id='_draw_warn';
+        wb.style.cssText='background:#fffbeb;border:1.5px solid #fcd34d;border-radius:8px;padding:14px 18px;margin:12px 0;color:#92400e;font-size:12px;white-space:pre-wrap;';
+        document.getElementById('pvs').insertAdjacentElement('afterbegin',wb);}
+      wb.innerHTML='<strong>⚠ '+_drawErrs.length+' campo(s) não desenharam o texto no PDF:</strong>\n'+_drawErrs.slice(0,15).join('\n');
+    } else {
+      const wb=document.getElementById('_draw_warn');if(wb)wb.remove();
+    }
   }catch(e){
     document.getElementById('ldc').classList.remove('show');
     document.getElementById('fc').style.display='';
