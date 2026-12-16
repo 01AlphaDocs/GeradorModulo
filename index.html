@@ -2720,6 +2720,18 @@ function _cleanGarbledText(s){
   if(!s)return s;
   return s.replace(/[■-◿\uFFFD-]/g,'').replace(/\s{2,}/g,' ').replace(/^[\s,.;:\-]+|[\s,.;:\-]+$/g,'').trim();
 }
+// Decide se uma linha do OCR é LIXO (não vira campo): fragmento de 1 letra,
+// quase só símbolo/pontuação, ou texto corrompido. Isso corta o grosso da
+// sujeira que o OCR cospe ao tentar "ler" QR code, bordas e texto girado.
+function _ocrLineIsJunk(s){
+  s=(s||'').trim();
+  if(s.length<2)return true;                         // caractere solto
+  const alnum=(s.match(/[\p{L}\p{N}]/gu)||[]).length;
+  if(alnum<2)return true;                             // quase sem letra/número
+  if(alnum/s.length<0.5)return true;                  // maioria é símbolo
+  if(_looksGarbled(s))return true;                    // quadradinho/lixo
+  return false;
+}
 async function runOcrExtraction(totalPages){
   if(typeof Tesseract==='undefined'){alert('O motor de OCR não carregou (sem internet ou bloqueado pelo app).\n\nDica: baixe o arquivo e abra no Safari/Chrome normal, fora do app — lá o OCR costuma funcionar.');return;}
   // Corre com limite de tempo: se o motor travar (bloqueio do app/worker), não
@@ -2770,7 +2782,9 @@ async function runOcrExtraction(totalPages){
         // Testado: a imagem renderizada crua, em resolução alta, é o que o OCR
         // lê melhor. Limite de tempo pra não travar numa página problemática.
         const{data}=await _tmo(_ocrWorker.recognize(oc),70000,'ler pág '+pageNum);
-        const words=(data.words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>40);
+        // Confiança mais alta (50): o lixo do QR/bordas/texto girado sai com
+        // confiança baixa, então subir o corte já tira boa parte da sujeira.
+        const words=(data.words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>50);
         // Agrupa palavras próximas na mesma linha (mesma lógica de "merge" já
         // usada na extração de texto normal, adaptada pras caixas do OCR).
         words.sort((a,b)=>(Math.round(a.bbox.y0/8)-Math.round(b.bbox.y0/8))||a.bbox.x0-b.bbox.x0);
@@ -2786,12 +2800,19 @@ async function runOcrExtraction(totalPages){
             lines.push({text:w.text,x0:w.bbox.x0,y0:w.bbox.y0,x1:w.bbox.x1,y1:w.bbox.y1});
           }
         }
+        // Regiões a IGNORAR nesta página: QR code (o OCR só tira lixo dele) e a
+        // foto 3x4 (não tem texto). Vêm da detecção de retângulos que já roda na
+        // extração. Qualquer palavra do OCR com centro dentro delas é descartada.
+        const skipRegions=(A._boxSuggestions||[]).filter(r=>(r.pageIndex||0)===pageIdx&&(r.type==='qr'||r.type==='photo'));
         let idx=A.fields.length;
         for(const ln of lines){
-          const s=ln.text.trim();if(!s)continue;
+          const s=ln.text.trim();
+          if(_ocrLineIsJunk(s))continue; // corta fragmento/símbolo/lixo
           const pad=1;
           const x=ln.x0/ocrSc-pad,y=ln.y0/ocrSc-pad;
           const w=(ln.x1-ln.x0)/ocrSc+pad*2,h=(ln.y1-ln.y0)/ocrSc+pad*2;
+          const cx=x+w/2,cy=y+h/2;
+          if(skipRegions.some(r=>cx>=r.x&&cx<=r.x+r.w&&cy>=r.y&&cy<=r.y+r.h))continue; // dentro do QR/foto
           const szEst=Math.max(4,(ln.y1-ln.y0)/ocrSc*0.9);
           idx++;
           A.fields.push({
