@@ -2459,6 +2459,7 @@ function _fcfgRender(){
 function _fcfgSet(id,k,v){
   const f=A.fields.find(x=>x.id===id);if(!f)return;
   f[k]=v;
+  if(k==='formHidden'&&v)_fillHiddenDefaultFromPlaceholder(f);
   saveH();updFL();redraw();
   _fcfgRender();
 }
@@ -2991,6 +2992,21 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     if(!s)return true; // só pula strings completamente vazias
     return false;
   }
+  // Frases de instrução/termo fixo (ex.: "autorizo a inclusão da", "aponte a
+  // câmera do celular", "leitor de QR code ou visite:") não são um dado que
+  // alguém preenche — é texto fixo do documento, igual em todo mundo. Virar
+  // campo editável só faz confundir o formulário com "campos" que na
+  // verdade são frase pronta. Critério propositalmente estreito (só pula
+  // frase com 4+ palavras, sem número, maioria minúscula, com uma palavra
+  // de instrução típica) pra nunca pular um valor real por engano.
+  function _looksInstructional(s){
+    const words=s.trim().split(/\s+/).filter(Boolean);
+    if(words.length<4)return false;
+    if(/\d/.test(s))return false;
+    const caps=words.filter(w=>w.length>1&&w===w.toUpperCase()).length;
+    if(caps/words.length>=0.4)return false;
+    return /\b(autorizo|aponte|visite|leitor|c[aâ]mera|celular|inclus[aã]o|c[oó]digo|conforme|segue|abaixo|acima|v[aá]lido|assinatura digital|favor|somente|apenas)\b/i.test(s);
+  }
 
   // ── Detecta texto "fantasma": a camada de texto do PDF contém a string,
   // mas no canvas RENDERIZADO (oc, já pintado por cima por retângulos/imagens
@@ -3046,6 +3062,7 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     if(!s)continue;
     // Skip labels — keep only editable data values
     if(_isLabel(s))continue;
+    if(_looksInstructional(s))continue;
     // Margem proporcional ao tamanho da fonte (era fixa em 2pt sempre) — num
     // documento com texto pequeno (comum em CNH/documentos oficiais, ~4-6pt),
     // 2pt de folga de cada lado é mais largo que a própria letra, então o
@@ -3111,7 +3128,14 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       fontSize:Math.round(Math.max(item.sz, boxH*0.65)*10)/10,
       fontFamily:autoFont,color:autoColor,eraseColor:bg,
       bold:autoBold,uppercase:kindRule?!!kindRule.uppercase:false,required:false,
-      defaultValue:s,placeholder:kindRule?kindRule.placeholder:s,
+      // defaultValue NUNCA recebe o texto bruto achado no PDF — esse texto é
+      // só o que estava escrito ali no arquivo que o admin subiu (que pode já
+      // estar preenchido com dados reais de alguém, não um modelo em branco).
+      // Se isso virasse o valor padrão, qualquer dado de uma pessoa específica
+      // (nome, data, etc.) ficaria fixo em TODO módulo gerado a partir daqui.
+      // Por isso vira só uma dica cinza (placeholder) — o campo nasce vazio e
+      // 100% em branco; o usuário final é quem decide o que vai pro PDF.
+      defaultValue:'',placeholder:kindRule?kindRule.placeholder:(s?('Exemplo: '+s):''),
       rotation:Math.round((item.rotationDeg||0)*10)/10,locked:false,
       categoryId:catId,selectOptions:'',drawPts:[],
       maxLen:kindRule&&kindRule.maxLen?kindRule.maxLen:0,
@@ -4046,7 +4070,7 @@ function batchToggle(k,tid){
   // derive new value from majority state (flip if >half ON)
   const onCount=fields.filter(f=>f[k]).length;
   const newVal=onCount<Math.ceil(fields.length/2);
-  fields.forEach(f=>f[k]=newVal);
+  fields.forEach(f=>{f[k]=newVal;if(k==='formHidden'&&newVal)_fillHiddenDefaultFromPlaceholder(f);});
   setTog(tid,newVal);
   saveH();redraw();updFL();
 }
@@ -4178,13 +4202,30 @@ function apBR(v){
   const ni=document.getElementById('p-br');if(ni)ni.value=v;
   ap('borderRadius',v);
 }
+// Campo "Oculto no formulário" sem nenhum valor fixo definido imprime em
+// branco no PDF — some do formulário E do documento, que não é o que
+// "ocultar" deveria fazer (só tira a pergunta do usuário, o texto continua
+// saindo igual em todo mundo). Por isso, no instante em que o admin liga
+// esse toggle, se ainda não tem um valor fixo, recupera o texto ORIGINAL
+// que foi achado na extração. Esse texto vive em f.label (a extração sempre
+// grava ali o texto bruto, mesmo quando um campo bate com uma regra de tipo
+// — CPF, data, hora etc — e troca o placeholder por uma dica genérica tipo
+// "DD/MM/AAAA"). Por isso usa label primeiro, e só cai pro placeholder
+// (limpando o prefixo "Exemplo :") se o label não tiver nada aproveitável.
+function _fillHiddenDefaultFromPlaceholder(f){
+  if(!f.formHidden||f.defaultValue)return;
+  const fromLabel=(f.label&&!/^Campo \d+$/.test(f.label))?f.label:'';
+  const fromPh=(f.placeholder||'').replace(/^Exemplo\s*:\s*/i,'');
+  f.defaultValue=fromLabel||fromPh;
+}
 function togP(k,tid){
   if(!A.sel)return;
   const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
   f[k]=!f[k];setTog(tid,f[k]);
+  if(k==='formHidden')_fillHiddenDefaultFromPlaceholder(f);
   // Propagate to multiSel group if active
   if(A.multiSel.size>1){
-    A.multiSel.forEach(id=>{if(id!==A.sel){const ff=A.fields.find(x=>x.id===id);if(ff)ff[k]=f[k];}});
+    A.multiSel.forEach(id=>{if(id!==A.sel){const ff=A.fields.find(x=>x.id===id);if(ff){ff[k]=f[k];if(k==='formHidden')_fillHiddenDefaultFromPlaceholder(ff);}}});
   }
   saveH();redraw();updFL();
 }
@@ -4682,6 +4723,7 @@ function toggleFHSel(){
   if(!A.sel)return;
   const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
   f.formHidden=!f.formHidden;
+  if(f.formHidden)_fillHiddenDefaultFromPlaceholder(f);
   setTog('t-fh',f.formHidden);
   updFHBtn();
   saveH();redraw();updFL();
@@ -5197,7 +5239,7 @@ function _aiApplyLabelCatVis(f,kind){
   }
   // Só sugere ocultar se o rótulo claramente indicar um campo interno/de sistema —
   // nunca esconde algo que pareça informação que a pessoa preencheria.
-  if(/\bid\b|c[óo]digo\s*interno|hash|protocolo\s*interno/i.test(f.label||''))f.formHidden=true;
+  if(/\bid\b|c[óo]digo\s*interno|hash|protocolo\s*interno/i.test(f.label||'')){f.formHidden=true;_fillHiddenDefaultFromPlaceholder(f);}
 }
 // ── "💬 Explique o que é esse campo" — a pessoa digita em palavras o que o
 // campo representa ("nome do bairro do paciente", "CPF do responsável"...) e a
@@ -5350,7 +5392,7 @@ function _aiChatInterpret(f,text){
   // campo já visível e ela responde "fica visível"), nada é reconhecido e cai errado
   // no "não entendi" (foi exatamente o bug relatado).
   if(/ocult|escond|n[ãa]o aparece|sumir|invis[íi]vel/.test(low)){
-    const already=f.formHidden;f.formHidden=true;
+    const already=f.formHidden;f.formHidden=true;_fillHiddenDefaultFromPlaceholder(f);
     changes.push(already?'confirmado: continua oculto':'ficou OCULTO (não aparece mais no formulário)');
   }else if(/vis[íi]vel|edit[áa]vel|aparec[ae]|mostrar no formul[áa]rio/.test(low)){
     const already=!f.formHidden;f.formHidden=false;
@@ -5649,7 +5691,7 @@ function _aiChatHandle(text){
     return;
   }
   if(st.step==='ask_visibility2'){
-    if(/ocult|escond|n[ãa]o aparece/.test(low))f.formHidden=true;
+    if(/ocult|escond|n[ãa]o aparece/.test(low)){f.formHidden=true;_fillHiddenDefaultFromPlaceholder(f);}
     else if(/vis[íi]vel|edit[áa]vel|aparec/.test(low))f.formHidden=false;
     else{
       _aiChatBot('Não entendi — ele aparece pro usuário preencher (visível) ou fica escondido (oculto)?',
@@ -5991,7 +6033,17 @@ function splitSel(parts){
   let ratios=pieces.map(p=>Math.max(minRatio,p.length/totalChars));
   const rSum=ratios.reduce((a,b)=>a+b,0);ratios=ratios.map(r=>r/rSum);
   const usableW=src.w-gap*(parts-1);
-  const widths=ratios.map(r=>Math.max(6,Math.round(usableW*r*10)/10));
+  let widths=ratios.map(r=>Math.max(6,Math.round(usableW*r*10)/10));
+  // O piso de 6pt por pedaço pode somar mais que a largura original quando o
+  // texto tem muitas partes curtas — sem isso os campos novos saem mais
+  // largos que o campo de origem e "afastam" uns dos outros pra fora da área
+  // onde o texto realmente está no PDF. Encolhe tudo de volta na mesma
+  // proporção pra nunca estourar a largura/posição do campo original.
+  const widthSum=widths.reduce((a,b)=>a+b,0);
+  if(widthSum>usableW&&widthSum>0){
+    const scale=usableW/widthSum;
+    widths=widths.map(w=>Math.max(4,Math.round(w*scale*10)/10));
+  }
 
   // Propriedades de estilo travadas ANTES do split — nenhum pedaço pode sair
   // com fonte, tamanho, cor, negrito ou cor de fundo diferentes do campo original.
@@ -7509,11 +7561,24 @@ function _sv(f){
 }
 window.autoFill=function(){
   FIELDS.filter(f=>['text','state','select','radio','toggle'].includes(f.type)).forEach(f=>{
+    // Campo oculto SEM sincronização é texto fixo (o admin escolheu o valor
+    // de propósito) — o botão de exemplo não deve sobrescrever isso com um
+    // valor aleatório. Fica de fora daqui.
+    if(f.formHidden&&!f.syncId)return;
+    // Campo que é ESCRAVO de outro (sincronizado) não recebe valor próprio —
+    // ele só reflete o que o campo mestre tiver. Preenchido abaixo, via
+    // _syncSlaves, junto com o mestre.
+    if(f.syncId&&SYNC_MAP[f.syncId]&&SYNC_MAP[f.syncId].includes(f.id))return;
     const el=document.getElementById(f.id);if(!el)return;
     const v=_sv(f);
     if(el.tagName==='SELECT'){for(const o of el.options){if(o.value===v||o.text===v){el.value=o.value;break;}}}
     else el.value=v;
     if(f.type==='radio'||f.type==='toggle')_refreshChoiceUI(f.id);
+    // Atribuir .value por script nunca dispara o oninput do campo — por isso
+    // o preenchimento automático nunca propagava pros campos-escravo
+    // ocultos, e esse texto ficava faltando no PDF final mesmo a pessoa
+    // nunca tendo mexido ali. Propaga manualmente aqui.
+    if(f.syncId&&SYNC_MAP[f.syncId])_syncSlaves(f.syncId,el.value);
   });
 };`;
 
@@ -8818,9 +8883,15 @@ function _findMatchingTemplate(){
   }
   return bestScore>=0.55?{session:best,score:bestScore}:null;
 }
+// useTemplate/templateStr/templateLabel ficam de fora de propósito: esses
+// guardam trechos de texto FIXO literal do PDF antigo (só a parte entre aspas
+// é editável). Reaplicar isso num PDF diferente colaria frases do documento
+// anterior no formulário novo — exatamente o "aparece coisa fixa de outro
+// PDF" que não pode acontecer. Cada PDF novo nasce 100% editável (tipo
+// 'text' puro); o admin decide manualmente se quer usar template ali.
 const TEMPLATE_CONFIG_KEYS=['formHidden','categoryId','mask','placeholder','maxLen','required',
   'fontFamily','color','bold','uppercase','textAlign','rotation','selectOptions',
-  'borderRadius','eraseColor','useTemplate','templateStr','templateLabel'];
+  'borderRadius','eraseColor'];
 function _applyTemplateConfig(d){
   // Categorias inteiras vêm da sessão salva — assim o categoryId copiado pros
   // campos continua apontando pra categoria certa (nomes/ids batem de novo).
