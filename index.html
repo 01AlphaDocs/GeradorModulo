@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>PDF Module Builder — Admin v7</title>
 <style>
 /* ═══════════════════════════════════════════════
@@ -13,29 +13,29 @@
 *{box-sizing:border-box;margin:0;padding:0}
 
 :root{
-  --bg:#0b0d12;
-  --surf:#11141b;
-  --surf2:#171b24;
-  --surf3:#20252f;
-  --line:#262c38;
-  --line2:#303746;
-  --acc:#6d8cff;
-  --acc2:#5876f0;
-  --acc-hi:#8aa3ff;
-  --acc-bg:rgba(109,140,255,.12);
-  --acc-bd:rgba(109,140,255,.34);
-  --txt:#e7eaf2;
-  --txt2:#9aa3b5;
-  --txt3:#5f6878;
-  --red:#f0606a;
-  --grn:#3ddc97;
-  --blu:#6aa8ff;
-  --pur:#b08cff;
-  --ora:#ffa64d;
+  --bg:#f3faf6;
+  --surf:#ffffff;
+  --surf2:#eef8f2;
+  --surf3:#e1f1e8;
+  --line:#cfe9db;
+  --line2:#aedcc2;
+  --acc:#16a34a;
+  --acc2:#15803d;
+  --acc-hi:#22c55e;
+  --acc-bg:rgba(22,163,74,.10);
+  --acc-bd:rgba(22,163,74,.38);
+  --txt:#0d2a19;
+  --txt2:#4c6d59;
+  --txt3:#7fa08d;
+  --red:#dc2626;
+  --grn:#16a34a;
+  --blu:#0d9488;
+  --pur:#166534;
+  --ora:#65a30d;
   --r-sm:7px;
   --r-md:11px;
   --r-lg:16px;
-  --shadow:0 18px 50px rgba(0,0,0,.45);
+  --shadow:0 18px 50px rgba(16,90,55,.16);
   --ui:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
 }
 
@@ -47,9 +47,17 @@ body{
   overflow:hidden;
   font-size:13px;
   line-height:1.5;
-  -webkit-font-smoothing:antialiased
+  -webkit-font-smoothing:antialiased;
+  touch-action:manipulation
 }
 button{font-family:inherit}
+/* Evita o zoom automático do navegador ao focar um campo de texto no mobile
+   (iOS/Android zoomam quando o font-size do input é menor que 16px) e também
+   o zoom por duplo toque / toques rápidos repetidos — sem tirar o pinch-zoom
+   proposital de quem precisa dele via gesto lento. */
+@media (hover:none) and (pointer:coarse){
+  input,select,textarea{font-size:16px!important}
+}
 
 ::-webkit-scrollbar{width:6px;height:6px}
 ::-webkit-scrollbar-track{background:transparent}
@@ -163,9 +171,10 @@ button{font-family:inherit}
 /* Header: identity + document + primary actions */
 .ed-topbar{
   height:56px;background:var(--surf);border-bottom:1px solid var(--line);
-  display:flex;align-items:center;padding:0 12px;gap:8px;flex-shrink:0;z-index:10
+  display:flex;align-items:center;padding:0 12px;gap:8px;flex-shrink:0;z-index:10;
+  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin
 }
-.tb-group{display:flex;align-items:center;gap:4px}
+.tb-group{display:flex;align-items:center;gap:4px;flex-shrink:0}
 .tb-div{width:1px;height:22px;background:var(--line);margin:0 6px;flex-shrink:0}
 .ed-fname{
   font-size:13px;font-weight:500;color:var(--txt);flex:1;padding-left:6px;
@@ -196,7 +205,8 @@ button{font-family:inherit}
   background:var(--surf2);border:1px solid var(--line);border-radius:var(--r-sm);padding:2px
 }
 #page-label{font-size:12px;color:var(--txt2);min-width:60px;text-align:center;white-space:nowrap}
-.ed-actions{display:flex;align-items:center;gap:6px}
+#page-nav{flex-shrink:0}
+.ed-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .ed-actions .btn-sec{background:transparent;border-color:transparent;color:var(--txt2)}
 .ed-actions .btn-sec:hover{background:var(--surf2);color:var(--txt)}
 
@@ -210,18 +220,23 @@ button{font-family:inherit}
 .ed-title{display:flex;flex-direction:column;min-width:0;flex:1;padding:0 6px}
 .ed-title .ed-fname{padding:0;font-size:13px;font-weight:600}
 .ed-sub{font-size:11px;color:var(--txt3);line-height:1.2}
-.seg{display:flex;align-items:center;gap:2px;background:var(--surf2);border:1px solid var(--line);border-radius:var(--r-sm);padding:2px}
+.seg{display:flex;align-items:center;gap:2px;background:var(--surf2);border:1px solid var(--line);border-radius:var(--r-sm);padding:2px;flex-shrink:0}
 .seg .btn-icon{border-color:transparent;background:transparent}
 .seg .btn-icon:hover{background:var(--surf3)}
 .seg .btn-lockx{border:none;background:transparent;padding:6px 8px}
 .seg .btn-lockx.locked{background:var(--acc-bg);color:var(--acc)}
-.ed-actions{display:flex;align-items:center;gap:6px;margin-left:4px}
-.ed-more{position:relative}
+.ed-actions{display:flex;align-items:center;gap:6px;margin-left:4px;flex-shrink:0}
+.ed-more{position:relative;flex-shrink:0}
 .ed-more>summary{list-style:none;cursor:pointer}
 .ed-more>summary::-webkit-details-marker{display:none}
 .ed-more[open]>summary{background:var(--surf3);border-color:var(--line2)}
 .ed-more-menu{
-  position:absolute;right:0;top:calc(100% + 6px);min-width:200px;z-index:50;
+  /* position:fixed (não absolute) de propósito — o topo da tela agora rola
+     horizontalmente (overflow-x:auto) pra caber todos os botões sem
+     sobrepor função nenhuma, e isso corta qualquer filho "absolute" que
+     tente sair da área visível dela. _posEdMoreMenu() calcula a posição
+     certa via JS toda vez que o menu abre. */
+  position:fixed;min-width:200px;z-index:9999;
   background:var(--surf3);border:1px solid var(--line2);border-radius:var(--r-md);
   padding:6px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px
 }
@@ -264,6 +279,7 @@ button{font-family:inherit}
 }
 .tool-btn:hover{background:var(--surf2);color:var(--txt)}
 .tool-btn.active{background:var(--acc-bg);border-color:var(--acc-bd);color:var(--acc)}
+#btn-bgenhance.active{background:var(--acc);border-color:var(--acc);color:#fff}
 .tool-btn .ti{font-size:16px;line-height:1;display:block}
 .tool-btn .tl{font-size:10.5px;line-height:1;color:inherit;letter-spacing:.1px;display:block;white-space:nowrap}
 
@@ -474,7 +490,8 @@ button{font-family:inherit}
   position:fixed;bottom:56px;left:50%;transform:translateX(-50%) translateY(6px);
   background:var(--surf3);border:1px solid var(--line2);border-radius:var(--r-sm);padding:8px 14px;
   font-size:12px;color:var(--txt);z-index:300;opacity:0;transition:opacity .18s,transform .18s;
-  pointer-events:none;white-space:nowrap;box-shadow:var(--shadow)
+  pointer-events:none;white-space:normal;box-shadow:var(--shadow);
+  max-width:min(92vw,460px);text-align:center;line-height:1.5
 }
 #pdf-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
@@ -672,18 +689,19 @@ button{font-family:inherit}
   .tg-zoom{right:12px;bottom:12px}
 }
 
-/* Rail: ícones em grade de duas colunas; nomes aparecem no tooltip */
-.ed-toolbar{width:84px;padding:10px 8px}
-.dock-row{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.ed-toolbar .tool-btn{width:100%;height:42px;min-height:42px;padding:0;gap:0;border-radius:var(--r-sm)}
-.ed-toolbar .tool-btn .ti{font-size:16px}
+/* Rail: fina, 1 ícone por linha; nomes aparecem no tooltip.
+   Mais estreita de propósito — sobra mais espaço pro PDF no centro. */
+.ed-toolbar{width:52px;padding:8px 6px}
+.dock-row{display:grid;grid-template-columns:1fr;gap:4px}
+.ed-toolbar .tool-btn{width:100%;height:36px;min-height:36px;padding:0;gap:0;border-radius:var(--r-sm)}
+.ed-toolbar .tool-btn .ti{font-size:15px}
 .ed-toolbar .tool-btn .tl{display:none}
 .ed-toolbar .tool-btn[title]::after{font-size:12px;padding:6px 10px}
-.dock-grp{padding:0 0 9px;margin-bottom:9px}
+.dock-grp{padding:0 0 7px;margin-bottom:7px}
 .dock-grp:has(> .dock-row > .tool-btn:only-child){}
 @media(max-width:700px){
-  .ed-toolbar{width:64px}
-  .ed-toolbar .tool-btn{height:40px;min-height:40px}
+  .ed-toolbar{width:46px}
+  .ed-toolbar .tool-btn{height:34px;min-height:34px}
 }
 
 /* ── Estilo do texto: botões B / I ── */
@@ -808,17 +826,17 @@ button{font-family:inherit}
       <button class="btn-lockx locked" id="btn-lockx" onclick="toggleLockX()" title="Travar/destravar rolagem horizontal">🔒 X</button>
     </div>
     <div class="ed-actions">
-      <button class="btn btn-sec" onclick="showFieldCfgModal()" title="Configurar todos os campos em uma lista, sem precisar abrir cada um no canvas">📋 Configurar campos</button>
+      <button class="btn btn-sec" id="btn-bgenhance" onclick="toggleBgEnhance()" title="Melhora nitidez e contraste do fundo — aplica ao vivo no editor e é mantido ao baixar o PDF ou gerar o módulo">✨ Melhorar fundo</button>
       <button class="btn btn-sec" onclick="showTestModal()" title="Prévia do formulário">👁 Prévia</button>
       <button class="btn btn-sec" onclick="promptSaveSession()" title="Salvar sessão com nome">💾 Salvar</button>
       <button class="btn btn-sec" onclick="dlEditedPdf()" title="Baixar PDF com campos aplicados">⬇ PDF</button>
       <button class="btn btn-sec" id="btn-img2pdf" onclick="showImg2Pdf()" title="Converter imagem para PDF" style="display:none">🖼→PDF</button>
       <button class="btn btn-acc" onclick="showExport()" title="Gerar módulo HTML">⚡ Módulo</button>
     </div>
-    <details class="ed-more">
+    <details class="ed-more" id="ed-more-det" ontoggle="_posEdMoreMenu(this)">
       <summary class="btn btn-sec btn-icon" title="Mais opções">⋯</summary>
-      <div class="ed-more-menu">
-        <button onclick="this.closest('details').open=false;detectAllFields()" title="Configura placeholder, máscara e limite de todos os campos de texto de uma vez, pelo rótulo/valor de cada um">🪄 Detectar todos os campos</button>
+      <div class="ed-more-menu" id="ed-more-menu">
+        <button onclick="this.closest('details').open=false;detectAllFields()" title="Configura TODOS os campos de texto de uma vez pelo rótulo/valor: título no formulário, categoria, placeholder, máscara, limite e visibilidade">🪄 Detectar todos os campos</button>
         <button onclick="this.closest('details').open=false;showCoordsExport()">📐 Coordenadas JSON</button>
         <button onclick="this.closest('details').open=false;reloadPdfBase()">🔄 Recarregar PDF base</button>
         <button onclick="this.closest('details').open=false;showHelp()">? Ajuda</button>
@@ -1043,6 +1061,20 @@ button{font-family:inherit}
         <div class="prop-sec">
           <h4>Campo</h4>
           <div class="prop-row"><label>Rótulo no formulário</label><input type="text" id="p-label" oninput="ap('label',this.value)" onblur="apBlur('label',this.value)"></div>
+          <div class="prop-row" style="display:flex;gap:6px">
+            <button class="btn-autofill" style="width:100%;margin:0" onclick="aiConfigureField()" title="Analisa o rótulo/valor deste campo e configura sozinho: título no formulário, categoria, máscara, placeholder e se aparece ou não">🪄✨ IA: configurar este campo</button>
+            <button class="btn-autofill" style="width:auto;margin:0;white-space:nowrap;flex:0 0 auto" onclick="showAiSuggestionModal()" title="Explica em detalhe como este campo vai se comportar no formulário e verifica se ele é duplicado de outro campo do PDF">📋 Sugestão completa</button>
+          </div>
+          <div id="ai-field-preview" style="display:none;margin:0 0 4px;padding:8px 10px;border:1px dashed var(--line2);border-radius:8px;background:var(--surf2)"></div>
+          <div class="prop-row">
+            <label>💬 Converse com a IA sobre este campo</label>
+            <div id="ai-chat-log" style="max-height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line2);border-radius:8px;background:var(--surf2);margin-bottom:6px;font-size:12px"></div>
+            <div id="ai-chat-quick" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px"></div>
+            <div style="display:flex;gap:6px">
+              <input type="text" id="ai-chat-input" placeholder="Me conta o que é esse campo..." onkeydown="if(event.key==='Enter')aiChatSend()" style="flex:1">
+              <button class="btn-autofill" style="width:auto;white-space:nowrap;flex:0 0 auto;margin:0" onclick="aiChatSend()">Enviar</button>
+            </div>
+          </div>
           <div class="prop-row"><label>Tipo</label>
             <select id="p-type" onchange="ap('type',this.value);updPV()">
               <option value="text">Texto editável</option>
@@ -1508,6 +1540,18 @@ button{font-family:inherit}
     <div class="modal-foot">
       <button class="btn btn-sec" onclick="closeM('modal-img2pdf')">Cancelar</button>
       <button class="btn btn-acc" onclick="runImg2Pdf()" style="background:#4ade80;color:#000">⬇ Baixar PDF de Alta Qualidade</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI FULL SUGGESTION MODAL -->
+<div class="modal-bg" id="modal-ai-suggest">
+  <div class="modal" style="width:min(94vw,520px)">
+    <div class="modal-head"><h2>📋 Sugestão completa da IA</h2><button class="btn btn-sec btn-icon" onclick="closeM('modal-ai-suggest')">✕</button></div>
+    <div class="modal-body" id="ai-suggest-body" style="display:flex;flex-direction:column;gap:12px;font-size:12.5px;color:var(--txt2);line-height:1.6"></div>
+    <div class="modal-foot">
+      <button class="btn btn-sec" onclick="closeM('modal-ai-suggest')">Fechar</button>
+      <button class="btn btn-acc" id="ai-suggest-apply" onclick="_aiSuggestApplyAll()">✓ Aplicar configuração</button>
     </div>
   </div>
 </div>
@@ -1993,6 +2037,8 @@ button{font-family:inherit}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/fontkit.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<!-- OCR (só usado como fallback, sob demanda, pra PDF sem camada de texto real) -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -2107,6 +2153,11 @@ async function loadPdfFile(file){
     hideLd();updFL();updCatUI();redraw();
     // Auto-save new session after load
     setTimeout(_sessionSave,500);
+    // Esse PDF pode ser o MESMO modelo de um que você já configurou antes
+    // (mesmo formulário, outra pessoa/dados) — se bater o layout, oferece
+    // aplicar sozinho a mesma configuração (visível ou não no formulário,
+    // categoria, máscara, foto/assinatura etc.) em vez de refazer tudo.
+    _offerTemplateMatch();
   }catch(e){hideLd();alert('Erro ao carregar: '+e.message);}
 }
 
@@ -2174,6 +2225,7 @@ async function renderPage(){
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.fillStyle='#fff';ctx.fillRect(0,0,lw,lh);
     if(A.imgEl)ctx.drawImage(A.imgEl,0,0,lw,lh);
+    if(A.bgEnhance)_applyBgEnhanceToCtx(c.getContext('2d'),c.width,c.height);
     ov.width=Math.round(lw*dpr);ov.height=Math.round(lh*dpr);
     ov.style.width=lw+'px';ov.style.height=lh+'px';
     A._logW=lw;A._logH=lh;A._dpr=dpr;
@@ -2191,9 +2243,85 @@ async function renderPage(){
   ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
   const vp2=A.page.getViewport({scale:A.sc*dpr});
   await A.page.render({canvasContext:ctx,viewport:vp2}).promise;
+  if(A.bgEnhance)_applyBgEnhanceToCtx(c.getContext('2d'),c.width,c.height);
   ov.width=Math.round(lw*dpr);ov.height=Math.round(lh*dpr);
   ov.style.width=lw+'px';ov.style.height=lh+'px';
   A._logW=lw;A._logH=lh;A._dpr=dpr;
+}
+
+// ── MELHORAR FUNDO: contraste automático (histograma) + nitidez (unsharp mask) ──
+// Roda só quando o botão "✨ Melhorar fundo" está ativo — nunca sem o usuário pedir.
+// Usada tanto na tela ao vivo (renderPage) quanto na hora de gerar o PDF/módulo final,
+// pra o resultado baixado sair igual ao que foi visto no editor.
+function _enhanceImageData(imageData){
+  const d=imageData.data,n=d.length;
+  for(let c=0;c<3;c++){
+    const hist=new Uint32Array(256);
+    for(let i=c;i<n;i+=4)hist[d[i]]++;
+    const total=n/4,clip=Math.max(1,Math.floor(total*0.006));
+    let lo=0,acc=0;while(lo<255&&(acc+=hist[lo])<clip)lo++;
+    let hi=255;acc=0;while(hi>0&&(acc+=hist[hi])<clip)hi--;
+    if(hi<=lo)continue;
+    const range=hi-lo,scale=255/range;
+    for(let i=c;i<n;i+=4){
+      let v=(d[i]-lo)*scale;
+      d[i]=v<0?0:v>255?255:v;
+    }
+  }
+  return imageData;
+}
+function _sharpenImageData(imageData,w,h,amount){
+  const src=imageData.data;
+  const out=new Uint8ClampedArray(src.length);
+  const k=amount==null?0.35:amount;
+  for(let y=0;y<h;y++){
+    const yw=y*w;
+    for(let x=0;x<w;x++){
+      const i=(yw+x)*4;
+      if(x===0||y===0||x===w-1||y===h-1||k<=0){
+        out[i]=src[i];out[i+1]=src[i+1];out[i+2]=src[i+2];out[i+3]=src[i+3];
+        continue;
+      }
+      for(let c=0;c<3;c++){
+        const ic=i+c;
+        const lap=src[ic]*4-src[ic-w*4]-src[ic+w*4]-src[ic-4]-src[ic+4];
+        const v=src[ic]+lap*k*0.25;
+        out[ic]=v<0?0:v>255?255:v;
+      }
+      out[i+3]=src[i+3];
+    }
+  }
+  imageData.data.set(out);
+  return imageData;
+}
+// Aplica direto num contexto 2D já desenhado (usado na tela ao vivo do editor).
+function _applyBgEnhanceToCtx(ctx,w,h){
+  try{
+    if(w<=0||h<=0)return;
+    let id=ctx.getImageData(0,0,w,h);
+    id=_enhanceImageData(id);
+    id=_sharpenImageData(id,w,h,0.35);
+    ctx.putImageData(id,0,0);
+  }catch(_){/* getImageData pode falhar em canvas "tainted" — ignora em silêncio */}
+}
+// Recebe um canvas/imagem fonte e devolve um NOVO canvas melhorado — usado na
+// geração do PDF/módulo final, nunca mexe na fonte original.
+function _enhanceSourceToCanvas(src,w,h){
+  const out=document.createElement('canvas');out.width=w;out.height=h;
+  const octx=out.getContext('2d');
+  octx.drawImage(src,0,0,w,h);
+  _applyBgEnhanceToCtx(octx,w,h);
+  return out;
+}
+function toggleBgEnhance(){
+  A.bgEnhance=!A.bgEnhance;
+  const btn=document.getElementById('btn-bgenhance');
+  if(btn)btn.classList.toggle('active',A.bgEnhance);
+  renderPage();
+  ptToast(A.bgEnhance
+    ?'Fundo melhorado — fica assim no editor e também no PDF/módulo baixado'
+    :'Melhoria de fundo desativada');
+  saveH();
 }
 
 // ── MULTI-PAGE NAVIGATION ──
@@ -2455,25 +2583,187 @@ async function extractFields(){
   A.fields=[];A.hi=-1;A.hist=[];
   A._boxSuggestions=[]; // candidatos a foto/assinatura/QR, oferecidos (não criados sozinhos)
   const totalPages=A.pdfJs?A.pdfJs.numPages:1;
+  let hadTextLayer=false; // ao menos 1 página tinha texto extraível pelo pdf.js
+  const failedPages=[];
   for(let pageNum=1;pageNum<=totalPages;pageNum++){
     const pageIdx=pageNum-1;
-    const pg=await A.pdfJs.getPage(pageNum);
-    const v1=pg.getViewport({scale:1});
-    const pgW=v1.width,pgH=v1.height;
-    // Render offscreen para amostragem de cor de fundo
-    const oc=document.createElement('canvas');
-    const sc=A.sc||1;
-    const vp=pg.getViewport({scale:sc});
-    oc.width=Math.round(vp.width*(A._dpr||1));
-    oc.height=Math.round(vp.height*(A._dpr||1));
-    const octx=oc.getContext('2d');
-    octx.scale(A._dpr||1,A._dpr||1);
-    await pg.render({canvasContext:octx,viewport:vp}).promise;
-    await _extractFieldsFromPage(pg,pgW,pgH,sc,oc,pageIdx);
-    _detectBoxCandidates(oc,pgW,pgH,sc,pageIdx);
+    // Uma página com conteúdo incomum (fonte corrompida, stream grande, etc.)
+    // não pode mais derrubar a extração inteira — antes, um erro em QUALQUER
+    // página de um PDF de várias páginas abortava o await e o resto nunca era
+    // processado, dando a impressão de "não reconheceu nada" no PDF inteiro.
+    try{
+      const pg=await A.pdfJs.getPage(pageNum);
+      const v1=pg.getViewport({scale:1});
+      const pgW=v1.width,pgH=v1.height;
+      // Render offscreen para amostragem de cor de fundo e detecção de "tinta visível".
+      // IMPORTANTE: usa uma escala própria pra extração (no mínimo 1.5x), nunca o
+      // zoom atual do editor (A.sc). Em PDFs com página grande, o auto-fit pode
+      // cair pra um zoom bem baixo (ex. 0.3x) só pra caber na tela — renderizado
+      // nessa escala, o texto vira traços finíssimos com antialiasing tão fraco
+      // que a checagem de "tem tinta" reprovava tudo, até texto 100% real e
+      // visível, fazendo o PDF inteiro parecer "sem nenhum campo reconhecido".
+      const sc=A.sc||1;
+      const extractSc=Math.max(sc,1.5);
+      const oc=document.createElement('canvas');
+      const vp=pg.getViewport({scale:extractSc});
+      oc.width=Math.round(vp.width*(A._dpr||1));
+      oc.height=Math.round(vp.height*(A._dpr||1));
+      const octx=oc.getContext('2d');
+      octx.scale(A._dpr||1,A._dpr||1);
+      await pg.render({canvasContext:octx,viewport:vp}).promise;
+      const beforeCount=A.fields.length;
+      await _extractFieldsFromPage(pg,pgW,pgH,extractSc,oc,pageIdx);
+      if(A.fields.length>beforeCount)hadTextLayer=true;
+      _detectBoxCandidates(oc,pgW,pgH,extractSc,pageIdx);
+    }catch(e){
+      console.warn('Falha ao processar a página '+pageNum+' — pulando pra próxima:',e);
+      failedPages.push(pageNum);
+    }
   }
+  // Limpa de vez o lixo visual (quadradinho, caractere de substituição, Área de
+  // Uso Privado) do texto de CADA campo extraído — antes eu só ignorava esse
+  // lixo na hora de comparar/reconhecer o tipo, mas ele continuava aparecendo
+  // escrito no rótulo/valor do campo. Agora tira do texto mesmo, não só da
+  // comparação, então some da tela, da prévia e do PDF final.
+  A.fields.forEach(f=>{
+    if(f.type!=='text')return;
+    if(_looksGarbled(f.label))f.label=_cleanGarbledText(f.label)||f.label;
+    if(_looksGarbled(f.defaultValue))f.defaultValue=_cleanGarbledText(f.defaultValue);
+  });
   saveH();
   _showBoxSuggestions();
+  if(failedPages.length){
+    ptToast('⚠ Erro ao ler '+failedPages.length+' de '+totalPages+' página(s) (pág. '+failedPages.join(', ')+'). As demais foram processadas — desenhe os campos dessa(s) página(s) manualmente.');
+  } else if(!hadTextLayer&&totalPages>0){
+    // Nenhuma página tinha texto extraível em nenhum lugar — o PDF não tem
+    // camada de texto real (nem outro programa conseguiria copiar esse texto),
+    // então não há "rótulo" pra detectar pela extração normal. Em vez de só
+    // avisar e parar por aí, oferece rodar OCR (lê o texto pela IMAGEM
+    // renderizada da página, não pela camada de texto do PDF) como alternativa.
+    _offerOcrFallback(totalPages);
+  } else {
+    // Tem texto, mas ele pode vir CORROMPIDO (fonte com codificação quebrada —
+    // sai quadradinho ou letra trocada, tipo "Novoham Urgo,r"). Isso é diferente
+    // de "sem texto nenhum": aqui a extração roda e cria campos, só que com
+    // valor/rótulo errado. Conta quantos campos de texto saíram assim e, se for
+    // uma fração relevante, oferece OCR também (mesma solução, motivo diferente).
+    const textFields=A.fields.filter(f=>f.type==='text');
+    const garbled=textFields.filter(f=>_looksGarbled(f.label)||_looksGarbled(f.defaultValue));
+    if(textFields.length&&garbled.length/textFields.length>0.25){
+      _offerOcrFallback(totalPages,'garbled');
+    }
+  }
+}
+
+// ── OCR FALLBACK — pra PDF sem camada de texto extraível ──
+// Só roda sob demanda (o usuário decide, clicando no botão) porque: baixa um
+// pacote de idioma na primeira vez (precisa de internet) e é bem mais lento
+// que ler a camada de texto do PDF (segundos por página, não instantâneo).
+let _ocrWorker=null;
+function _dismissOcrBar(){const b=document.getElementById('ocr-fallback-bar');if(b)b.remove();}
+function _offerOcrFallback(totalPages,reason){
+  _dismissOcrBar();
+  const cw=document.getElementById('cw');if(!cw)return;
+  const bar=document.createElement('div');
+  bar.id='ocr-fallback-bar';
+  bar.style.cssText='position:absolute;z-index:46;top:8px;left:50%;transform:translateX(-50%);'+
+    'display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:min(560px,92%);background:var(--surf2);'+
+    'border:1px solid var(--acc-bd);border-radius:9px;padding:9px 12px;box-shadow:var(--shadow);font-size:12.5px;color:var(--txt)';
+  const msg=reason==='garbled'
+    ? 'ℹ️ Este PDF tem texto, mas ele está <b>corrompido/embaralhado</b> (fonte com codificação quebrada — letras viram quadradinhos ou saem trocadas, tipo "Novoham Urgo,r"). A extração normal não dá pra confiar aqui. Quer tentar <b>OCR</b> (lê o texto pela imagem da página, não pela camada de texto quebrada)? É mais lento e baixa um pacote de idioma na 1ª vez.'
+    : 'ℹ️ Este PDF não tem texto selecionável (nem outro programa consegue copiar esse texto) — por isso nenhum campo foi detectado nas '+totalPages+' páginas pela extração normal. Quer tentar <b>OCR</b> (ler o texto pela imagem da página)? É mais lento e baixa um pacote de idioma na 1ª vez.';
+  bar.innerHTML='<span>'+msg+'</span>'+
+    '<button type="button" id="ocr-fallback-run" class="btn btn-acc" style="flex-shrink:0">🔍 Tentar OCR</button>'+
+    '<button type="button" id="ocr-fallback-dismiss" class="btn btn-sec" style="flex-shrink:0">'+(reason==='garbled'?'Manter assim':'Desenhar manualmente')+'</button>';
+  cw.appendChild(bar);
+  document.getElementById('ocr-fallback-run').onclick=()=>{_dismissOcrBar();runOcrExtraction(totalPages);};
+  document.getElementById('ocr-fallback-dismiss').onclick=_dismissOcrBar;
+}
+// Detecta texto corrompido por fonte com codificação quebrada: quadradinho,
+// caractere de substituição Unicode, Área de Uso Privado, ou proporção alta
+// de símbolo estranho — é o "Novoham Urgo,r"/texto com quadrado que o PDF
+// mostra quando a extração normal lê os bytes errados.
+function _looksGarbled(s){
+  if(!s)return false;
+  const junk=(s.match(/[■-◿�-]/g)||[]).length;
+  if(junk>0)return true;
+  const bad=(s.match(/[^\p{L}\p{N}\s.,\-\/:()]/gu)||[]).length;
+  return s.length>=3&&bad/s.length>0.25;
+}
+// Tira de vez o lixo visual do texto (nao so da comparacao) - quadradinho,
+// caractere de substituicao, Area de Uso Privado - e junta os espacos que
+// sobraram. So mexe quando _looksGarbled ja confirmou que ha lixo.
+function _cleanGarbledText(s){
+  if(!s)return s;
+  return s.replace(/[■-◿�-]/g,'').replace(/\s{2,}/g,' ').replace(/^[\s,.;:\-]+|[\s,.;:\-]+$/g,'').trim();
+}
+async function runOcrExtraction(totalPages){
+  if(typeof Tesseract==='undefined'){alert('Não foi possível carregar o motor de OCR (sem internet?). Tente de novo com conexão.');return;}
+  showLd('Preparando OCR (baixando pacote de idioma na 1ª vez)...');
+  try{
+    if(!_ocrWorker)_ocrWorker=await Tesseract.createWorker('por');
+    let totalAdded=0;
+    for(let pageNum=1;pageNum<=totalPages;pageNum++){
+      showLd('OCR na página '+pageNum+' de '+totalPages+'... (pode demorar alguns segundos)');
+      const pageIdx=pageNum-1;
+      try{
+        const pg=await A.pdfJs.getPage(pageNum);
+        const v1=pg.getViewport({scale:1});
+        const pgW=v1.width,pgH=v1.height;
+        // Resolução própria pro OCR — maior que a usada pra extração de texto
+        // normal, porque reconhecimento por imagem precisa de mais nitidez
+        // nos traços das letras pra acertar o que está escrito.
+        const ocrSc=2.5;
+        const oc=document.createElement('canvas');
+        const vp=pg.getViewport({scale:ocrSc});
+        oc.width=Math.round(vp.width);oc.height=Math.round(vp.height);
+        await pg.render({canvasContext:oc.getContext('2d'),viewport:vp}).promise;
+        const{data}=await _ocrWorker.recognize(oc);
+        const words=(data.words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>40);
+        // Agrupa palavras próximas na mesma linha (mesma lógica de "merge" já
+        // usada na extração de texto normal, adaptada pras caixas do OCR).
+        words.sort((a,b)=>(Math.round(a.bbox.y0/8)-Math.round(b.bbox.y0/8))||a.bbox.x0-b.bbox.x0);
+        const lines=[];
+        for(const w of words){
+          const last=lines[lines.length-1];
+          const sameLine=last&&Math.abs(((w.bbox.y0+w.bbox.y1)/2)-((last.y0+last.y1)/2))<(w.bbox.y1-w.bbox.y0)*0.6;
+          const gap=last?w.bbox.x0-last.x1:Infinity;
+          if(sameLine&&gap>=0&&gap<(w.bbox.y1-w.bbox.y0)*2.2){
+            last.text+=' '+w.text;last.x1=Math.max(last.x1,w.bbox.x1);
+            last.y0=Math.min(last.y0,w.bbox.y0);last.y1=Math.max(last.y1,w.bbox.y1);
+          } else {
+            lines.push({text:w.text,x0:w.bbox.x0,y0:w.bbox.y0,x1:w.bbox.x1,y1:w.bbox.y1});
+          }
+        }
+        let idx=A.fields.length;
+        for(const ln of lines){
+          const s=ln.text.trim();if(!s)continue;
+          const pad=1;
+          const x=ln.x0/ocrSc-pad,y=ln.y0/ocrSc-pad;
+          const w=(ln.x1-ln.x0)/ocrSc+pad*2,h=(ln.y1-ln.y0)/ocrSc+pad*2;
+          const szEst=Math.max(4,(ln.y1-ln.y0)/ocrSc*0.9);
+          idx++;
+          A.fields.push({
+            id:'ocr'+idx,type:'text',label:s,
+            x:Math.round(x*10)/10,y:Math.round(y*10)/10,
+            w:Math.round(Math.max(6,w)*10)/10,h:Math.round(Math.max(4,h)*10)/10,
+            fontSize:Math.round(szEst*10)/10,fontFamily:'Arial',color:'#000000',eraseColor:'#ffffff',
+            bold:false,uppercase:false,required:false,defaultValue:s,placeholder:s,
+            rotation:0,locked:false,categoryId:A.categories.length?A.categories[0].id:'',
+            selectOptions:'',drawPts:[],maxLen:0,formHidden:false,useTemplate:false,
+            templateStr:'',templateLabel:'',mask:'',pageIndex:pageIdx,borderRadius:0,
+            _autoKind:'',_ocr:true // marca de origem — útil se quiser filtrar/revisar depois
+          });
+          totalAdded++;
+        }
+      }catch(e){console.warn('OCR falhou na página '+pageNum+':',e);}
+    }
+    saveH();updFL();updCatUI();redraw();
+    hideLd();
+    ptToast(totalAdded>0
+      ?('✅ OCR encontrou '+totalAdded+' campo(s) de texto nas '+totalPages+' páginas — confira e ajuste cada um (o OCR erra letra de vez em quando).')
+      :'OCR não encontrou texto legível nas páginas — desenhe os campos manualmente.');
+  }catch(e){hideLd();alert('Erro ao rodar OCR: '+e.message);}
 }
 
 // ── DETECÇÃO DE RETÂNGULOS VAZIOS (foto 3x4, assinatura, QR) ──
@@ -2725,27 +3015,45 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
         const r=d[i],g=d[i+1],b=d[i+2],a=d[i+3];
         if(a<10)continue;
         const lum=(0.299*r+0.587*g+0.114*b);
-        if(lum<210)inkPx++; // bem abaixo de branco/quase-branco
+        if(lum<225)inkPx++; // bem abaixo de branco/quase-branco (tolera antialiasing leve)
       }
       if(total===0)return true;
       // precisa de uma fração mínima de pixels escuros pra contar como "tem tinta"
-      // (um texto real preenche uma parte visível da caixa; ruído de anti-aliasing isolado não)
-      return (inkPx/total)>0.015;
+      // (um texto real preenche uma parte visível da caixa; ruído de anti-aliasing isolado não).
+      // Limiar baixo de propósito (era 0.015) — é bem melhor aceitar um campo
+      // "fantasma" raro do que, por engano, apagar texto 100% real e visível.
+      return (inkPx/total)>0.004;
     }catch(_){return true;}
   }
 
-  let idx=A.fields.length; // base global p/ IDs únicos entre páginas
-  const _placed=[]; // bounding boxes já aceitos nesta página, p/ dedup de sobreposição
-  for(const item of merged){
+  // Roda em 2 passagens possíveis: a 1ª com o filtro de "tinta visível" ligado
+  // (pensado pra ignorar texto fantasma escondido atrás de imagem escaneada).
+  // Se essa passagem não aceitar NENHUM item — mas existia texto de verdade
+  // na página (merged.length>0) — é sinal de que o filtro errou (falso
+  // positivo em massa, ex.: amostragem de pixel desalinhada numa página
+  // específica) e está descartando texto 100% real. Nesse caso ela roda de
+  // novo sem o filtro, pra nunca devolver "0 campos" numa página que tinha
+  // conteúdo — melhor aceitar um texto a mais do que perder tudo.
+  function _runExtractPass(skipInkFilter){
+    let idx=A.fields.length; // base global p/ IDs únicos entre páginas
+    let added=0;
+    const _placed=[]; // bounding boxes já aceitos nesta página, p/ dedup de sobreposição
+    for(const item of merged){
     const s=item.str.trim();
     if(!s)continue;
     // Skip labels — keep only editable data values
     if(_isLabel(s))continue;
-    const pad=2;
+    // Margem proporcional ao tamanho da fonte (era fixa em 2pt sempre) — num
+    // documento com texto pequeno (comum em CNH/documentos oficiais, ~4-6pt),
+    // 2pt de folga de cada lado é mais largo que a própria letra, então o
+    // começo/fim da caixa ficava nitidamente maior que o texto real. Numa
+    // fonte grande, 2pt quase não se nota — por isso a imprecisão só aparecia
+    // em textos pequenos. Agora escala com o tamanho da fonte do próprio item.
+    const pad=Math.max(0.4,Math.min(2,item.sz*0.14));
     const yt=pgH-item.ty-item.h;
     const boxH=Math.max(item.h,item.sz*1.2)+pad;
     // ── Filtro 1: texto fantasma (coberto no próprio PDF por algo pintado depois) ──
-    if(!_hasVisibleInk(item.tx,yt,item.w,boxH))continue;
+    if(!skipInkFilter&&!_hasVisibleInk(item.tx,yt,item.w,boxH))continue;
     // ── Filtro 2: duplicata por sobreposição forte com um campo já aceito nesta
     // página (mesmo quando ambos têm tinta visível — ex.: dois textos quase na
     // mesma caixa com fontes diferentes). Mantém o primeiro (ordem de leitura);
@@ -2819,6 +3127,14 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       _blFs:Math.round(Math.max(item.sz, boxH*0.65)*10)/10,
       _autoKind:kindRule?kindRule.kind:''
     });
+    added++;
+    }
+    return added;
+  }
+  const addedPass1=_runExtractPass(false);
+  if(addedPass1===0&&merged.some(it=>it.str&&it.str.trim())){
+    console.warn('Extração: filtro de tinta visível rejeitou tudo na página — refazendo sem o filtro.');
+    _runExtractPass(true);
   }
 }
 
@@ -2910,7 +3226,7 @@ function redraw(){
     ctx.lineWidth=sel?2.5:inGrp?2:1;
     if(f.type==='static'){
       ctx.globalAlpha=sel?0.9:0.6;
-      ctx.strokeStyle=sel?'#4a9eff':inGrp?'#4ade80':col;ctx.setLineDash([3,3]);
+      ctx.strokeStyle=sel?'#15803d':inGrp?'#4ade80':col;ctx.setLineDash([3,3]);
       ctx.strokeRect(-cw/2+0.5,-ch/2+0.5,cw,ch);ctx.setLineDash([]);
     } else {
       const _br2=(f.borderRadius||0)*A.sc;
@@ -2934,7 +3250,7 @@ function redraw(){
         else{ctx.globalAlpha=1;ctx.fillStyle=ec;ctx.beginPath();_rrect(ctx,-cw/2,-ch/2,cw,ch,_br2);ctx.fill();}
       }
       ctx.globalAlpha=sel?1:0.7;
-      ctx.strokeStyle=sel?'#4a9eff':inGrp?'#4ade80':col;
+      ctx.strokeStyle=sel?'#15803d':inGrp?'#4ade80':col;
       ctx.setLineDash([]);
       ctx.beginPath();_rrect(ctx,-cw/2+0.5,-ch/2+0.5,cw-1,ch-1,_br2);ctx.stroke();
       // grouped: extra outer dashed green border
@@ -2944,7 +3260,8 @@ function redraw(){
       // text: always use the field's own color — NEVER white on selection
       ctx.globalAlpha=0.95;
       ctx.fillStyle=f.color||'#000000';
-      const lfs=Math.min(Math.max(+(f.fontSize||10)*A.sc,7),ch*0.9);
+      const rawSz=+(f.fontSize||10);
+      const lfs=Math.min(Math.max(rawSz*A.sc,7),ch*0.9);
       const ff=(f.fontFamily||'Arial').split(',')[0].trim().replace(/['"]/g,'');
       const fbold=f.bold?'bold ':'' ;
       ctx.font=fbold+lfs+'px "'+ff+'", system-ui, sans-serif';
@@ -2959,7 +3276,17 @@ function redraw(){
       if(talign==='left')tx=-cw/2+2+tox;
       else if(talign==='center')tx=tox;
       else tx=cw/2-2+tox;
-      const ty=-ch/2+lfs*0.88+1+toy;
+      // A mesma conta de baseline usada pro PDF/módulo final (_resolveTextY) —
+      // antes o canvas usava uma fórmula própria (sempre "perto do topo da
+      // caixa"), diferente da fórmula do PDF exportado (sempre "no meio da
+      // caixa"). Pra campo recém-extraído com caixa "justa" isso quase não
+      // aparecia, mas quanto mais a caixa era redimensionada no editor, mais
+      // o texto do módulo/prévia final saía deslocado em relação ao que se via
+      // aqui. Convertendo o mesmo valor em pt pra coordenada local do canvas,
+      // o editor passa a mostrar EXATAMENTE onde o texto vai cair no PDF.
+      const _pgHc=A.ph||1000;
+      const pdfY=_resolveTextY(f,_pgHc,rawSz);
+      const ty=((_pgHc-pdfY-f.y)*A.sc-ch/2)+toy;
       const dispTxt=f.previewText||(f.defaultValue||f.label);
       if(f.previewText){ctx.globalAlpha=0.55;}
       ctx.fillText(dispTxt,tx,ty);
@@ -3053,17 +3380,19 @@ function drawHandlesRotated(ctx,mcx,mcy,cw,ch,rot){
   // 8 handle positions in local coords (relative to center)
   const pts=[[-cw/2,-ch/2],[0,-ch/2],[cw/2,-ch/2],[cw/2,0],[cw/2,ch/2],[0,ch/2],[-cw/2,ch/2],[-cw/2,0]];
   const cos=Math.cos(rot),sin=Math.sin(rot);
-  ctx.fillStyle='#fff';ctx.strokeStyle='#4a9eff';ctx.lineWidth=2;
+  ctx.fillStyle='#fff';ctx.strokeStyle='#16a34a';ctx.lineWidth=2;
   for(const[lx,ly]of pts){
     // rotate local point by field rotation, translate to canvas coords
     const wx=mcx+lx*cos-ly*sin;
     const wy=mcy+lx*sin+ly*cos;
-    ctx.beginPath();ctx.arc(wx,wy,10,0,Math.PI*2);ctx.fill();ctx.stroke();
+    // alça maior (era 10) — mais fácil de mirar pro dedo/mouse e combina com a
+    // tolerância de clique maior em hdlHit()
+    ctx.beginPath();ctx.arc(wx,wy,12,0,Math.PI*2);ctx.fill();ctx.stroke();
   }
   // rotation arc indicator at top-center
   const tx=mcx+(0)*cos-(-ch/2-18)*sin;
   const ty=mcy+(0)*sin+(-ch/2-18)*cos;
-  ctx.fillStyle='#4a9eff';ctx.beginPath();ctx.arc(tx,ty,7,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#16a34a';ctx.beginPath();ctx.arc(tx,ty,7,0,Math.PI*2);ctx.fill();
 }
 
 // ── POINTER / MOUSE — fix scroll conflict ──
@@ -3098,7 +3427,10 @@ function hdlHit(cp,f){
   if(A.lockSize||f.locked)return null; // size locked or field locked — no resize
   const pts=[['nw',f.x,f.y],['n',f.x+f.w/2,f.y],['ne',f.x+f.w,f.y],['e',f.x+f.w,f.y+f.h/2],
     ['se',f.x+f.w,f.y+f.h],['s',f.x+f.w/2,f.y+f.h],['sw',f.x,f.y+f.h],['w',f.x,f.y+f.h/2]];
-  for(const[n,hx,hy]of pts){if(Math.abs(cp.x/A.sc-hx)<16&&Math.abs(cp.y/A.sc-hy)<16)return n;}
+  // Tolerância maior (era 16) — a alça fica mais fácil de pegar e não some
+  // "atrás" do preenchimento azul do campo selecionado em zooms baixos.
+  const tol=Math.max(16,20/Math.max(A.sc,0.01));
+  for(const[n,hx,hy]of pts){if(Math.abs(cp.x/A.sc-hx)<tol&&Math.abs(cp.y/A.sc-hy)<tol)return n;}
   return null;
 }
 
@@ -3138,6 +3470,34 @@ function toggleProps(){
   document.querySelector('.ed-props').classList.toggle('collapsed',_prCollapsed);
   document.getElementById('btn-pr').textContent=_prCollapsed?'◀':'▶';
 }
+
+// Menu "⋯ Mais opções" do topo — posicionado via JS (position:fixed) porque
+// a barra de cima agora rola horizontalmente (overflow-x:auto) pra nunca
+// sobrepor botão nenhum, e isso corta qualquer menu "absolute" que tentasse
+// escapar dela. Calculando aqui, o menu sempre aparece colado no botão "⋯",
+// visível por cima de tudo, mesmo com a barra rolada ou em tela pequena.
+function _posEdMoreMenu(det){
+  const menu=document.getElementById('ed-more-menu');
+  if(!menu)return;
+  if(!det.open){menu.style.top='';menu.style.right='';menu.style.left='';return;}
+  requestAnimationFrame(()=>{
+    const sum=det.querySelector('summary');
+    if(!sum)return;
+    const r=sum.getBoundingClientRect();
+    const menuW=menu.offsetWidth||200;
+    let left=r.right-menuW;
+    left=Math.max(8,Math.min(left,window.innerWidth-menuW-8));
+    menu.style.left=left+'px';
+    menu.style.right='auto';
+    menu.style.top=Math.round(r.bottom+6)+'px';
+  });
+}
+// Fecha o menu se clicar fora dele (o <details> nativo já fecha ao clicar
+// fora, mas sem isso a posição calculada ficava "presa" até abrir de novo).
+document.addEventListener('click',e=>{
+  const det=document.getElementById('ed-more-det');
+  if(det&&det.open&&!det.contains(e.target))det.open=false;
+});
 
 function omDown(e){
   const cp=gcp(e);
@@ -3501,6 +3861,8 @@ function selF(id){
     document.getElementById('ph').style.display='none';
     document.getElementById('pf').style.display='flex';
     document.getElementById('p-label').value=f.label;
+    {const aipv=document.getElementById('ai-field-preview');if(aipv){aipv.style.display='none';aipv.innerHTML='';}}
+    if(typeof _aiChatReset==='function')_aiChatReset(id);
     document.getElementById('p-type').value=f.type;
     document.getElementById('p-dv').value=f.defaultValue||'';
     const pprev=document.getElementById('p-prev');if(pprev)pprev.value=f.previewText||'';
@@ -3798,7 +4160,7 @@ function copySyncId(){
   if(!f||!f.syncId){alert('Digite um ID de sincronia primeiro.');return;}
   navigator.clipboard.writeText(f.syncId).then(()=>{
     const el=document.getElementById('p-sync-status');
-    if(el){const prev=el.textContent;el.style.color='#4a9eff';el.textContent='📋 Copiado!';setTimeout(()=>updSyncStatus(f),1200);}
+    if(el){const prev=el.textContent;el.style.color='#16a34a';el.textContent='📋 Copiado!';setTimeout(()=>updSyncStatus(f),1200);}
   });
 }
 function apBR(v){
@@ -4342,53 +4704,234 @@ function dupSel(){
 // kind aqui é o "papel" do campo (nome_paciente, cpf_cliente, nasc_pai...), não só
 // o tipo de dado — isso é o que deixa o reconhecimento útil pra formulário com
 // vários nomes/CPFs/datas diferentes na mesma página (prontuário, ficha, contrato etc.).
+// ── RECONHECIMENTO PELO FORMATO DO VALOR — não depende de NENHUMA palavra no
+// rótulo. Na maioria dos PDFs reais o campo só tem o valor mesmo ("Fortaleza",
+// "123.456.789-00", "60740-000"), sem nenhuma legenda do lado, então o
+// reconhecimento por palavra-chave abaixo (FIELD_KIND_RULES) nunca bateria.
+// Estes padrões reconhecem pela FORMA do texto em si (pontuação, tamanho).
+const UF_LIST=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+const UF_NAMES=['acre','alagoas','amap[áa]','amazonas','bahia','cear[áa]','distrito federal','esp[íi]rito santo','goi[áa]s','maranh[ãa]o','mato grosso do sul','mato grosso','minas gerais','par[áa]','para[íi]ba','paran[áa]','pernambuco','piau[íi]','rio de janeiro','rio grande do norte','rio grande do sul','rond[ôo]nia','roraima','santa catarina','s[ãa]o paulo','sergipe','tocantins'];
+const FIELD_VALUE_SHAPE_RULES=[
+  {test:/^\d{3}\.\d{3}\.\d{3}-\d{2}$/,                        kind:'cpf',    mask:'cpf',  maxLen:14,placeholder:'000.000.000-00'},
+  {test:/^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/,                 kind:'cnpj',   mask:'cnpj', maxLen:18,placeholder:'00.000.000/0000-00'},
+  {test:/^\d{2}\.\d{3}\.\d{3}-[\dXx]$/,                        kind:'rg',     mask:'rg',   maxLen:12,placeholder:'00.000.000-0'},
+  {test:/^\d{5}-\d{3}$/,                                        kind:'cep',    mask:'cep',  maxLen:9, placeholder:'00000-000'},
+  {test:/^\(\d{2}\)\s?\d{4,5}-\d{4}$/,                         kind:'phone',  mask:'phone',maxLen:15,placeholder:'(00) 00000-0000'},
+  {test:/^\d{2}\/\d{2}\/\d{4}$/,                               kind:'date',   mask:'date', maxLen:10,placeholder:'DD/MM/AAAA'},
+  {test:/^\d{2}:\d{2}$/,                                        kind:'time',   mask:'time', maxLen:5, placeholder:'HH:MM'},
+  {test:/^[A-Za-z]{3}-?[0-9][A-Za-z0-9][0-9]{2}$/,                kind:'plate',  mask:'placa',maxLen:7, placeholder:'ABC-1234',uppercase:true},
+  {test:/^R\$\s?[\d.,]+$/,                                      kind:'money',  mask:'dec',  maxLen:0, placeholder:'Valor (R$)'},
+  {test:/^[\w.+-]+@[\w-]+\.[a-z]{2,}$/i,                         kind:'email',  mask:'email',maxLen:0, placeholder:'nome@exemplo.com'},
+  // Estado (UF) — só bate se o texto for EXATAMENTE a sigla ou o nome de um dos 27 estados,
+  // nunca uma palavra qualquer de 2 letras (evita falso positivo tipo "DE", "DA").
+  {test:new RegExp('^(?:'+UF_LIST.join('|')+')$'),                kind:'estado', mask:'',     maxLen:2, placeholder:'UF',uppercase:true},
+  {test:new RegExp('^(?:'+UF_NAMES.join('|')+')$','i'),           kind:'estado', mask:'',     maxLen:0, placeholder:'Estado'},
+  // Valores de "lista fixa" (sexo, estado civil, sim/não, tipo sanguíneo) — SEM nenhuma
+  // legenda do lado, só vem o valor em si. São textos curtos, fixos e bem conhecidos,
+  // então reconhecer por valor EXATO aqui evita que caiam (errado) no palpite de "nome".
+  {test:/^(masculino|feminino|m|f)$/i,                             kind:'gender', mask:'',     maxLen:0, placeholder:'Sexo'},
+  {test:/^(solteir[oa]|casad[oa]|divorciad[oa]|vi[úu]v[oa]|uni[ãa]o est[áa]vel|separad[oa] judicialmente)$/i,
+                                                                      kind:'marital',mask:'',     maxLen:0, placeholder:'Estado civil'},
+  {test:/^(sim|n[ãa]o)$/i,                                          kind:'yesno',  mask:'',     maxLen:0, placeholder:'Sim/Não'},
+  {test:/^(ativ[oa]|inativ[oa]|pendente|conclu[íi]do|cancelad[oa]|aprovad[oa]|reprovad[oa])$/i,
+                                                                      kind:'status', mask:'',     maxLen:0, placeholder:'Status'},
+  {test:/^(a|b|ab|o)[+-]$/i,                                        kind:'blood_type',mask:'',  maxLen:3, placeholder:'Tipo sanguíneo',uppercase:true},
+];
+// ── TEXTO LIVRE SEM NENHUMA PISTA — o caso mais comum de todos: o PDF já vem
+// PREENCHIDO ("Fortaleza", "João da Silva", "Centro") e nunca vem com uma
+// legenda explicando o que é cada campo. CPF/CEP/telefone/data dá pra pegar
+// pelo formato (acima), mas um nome de cidade e um nome de pessoa têm o
+// mesmo "formato" (só letras) — a única forma de diferenciar sem uma legenda
+// é reconhecer CIDADES CONHECIDAS por uma lista, e tratar o resto (texto com
+// 2 a 4 palavras, só letras, sem números) como o palpite mais provável: nome
+// de pessoa — de longe o campo de texto livre mais comum nesses PDFs
+// (ficha médica, documento, matrícula escolar, etc.).
+function _normBr(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();}
+const BR_CAPITALS=['rio branco','maceio','macapa','manaus','salvador','fortaleza','brasilia','vitoria','goiania','sao luis','cuiaba','campo grande','belo horizonte','belem','joao pessoa','curitiba','recife','teresina','rio de janeiro','natal','porto alegre','porto velho','boa vista','florianopolis','sao paulo','aracaju','palmas'];
+const BR_MAJOR_CITIES=['guarulhos','campinas','sao bernardo do campo','santo andre','osasco','sorocaba','ribeirao preto','santos','mauá','sao jose dos campos','mogi das cruzes','diadema','jundiai','piracicaba','carapicuiba','bauru','sao jose do rio preto','franca','americana','taubate','niteroi','duque de caxias','nova iguacu','sao goncalo','campos dos goytacazes','volta redonda','petropolis','uberlandia','uberaba','juiz de fora','contagem','montes claros','governador valadares','ipatinga','londrina','maringa','foz do iguacu','ponta grossa','cascavel','caxias do sul','pelotas','canoas','santa maria','gravatai','novo hamburgo','feira de santana','vitoria da conquista','ilheus','itabuna','camacari','caruaru','olinda','jaboatao dos guararapes','petrolina','mossoro','parnamirim','sobral','juazeiro do norte','caucaia','imperatriz','santarem','ananindeua','marabá','anapolis','aparecida de goiania','rondonopolis','varzea grande','dourados','blumenau','joinville','criciuma','chapeco','itajai','balneario camboriu'];
+const BR_CITIES=[...BR_CAPITALS,...BR_MAJOR_CITIES].map(_normBr);
+// Distância de edição simples (Levenshtein) — usada pra tolerar texto extraído
+// errado do PDF, tipo "Novoham Urgo,r" em vez de "Novo Hamburgo" (letras
+// embaralhadas/perdidas na extração, acontece bastante em PDF escaneado/ruim).
+function _levenshtein(a,b){
+  const al=a.length,bl=b.length;
+  if(!al)return bl;if(!bl)return al;
+  let prev=new Array(bl+1);for(let j=0;j<=bl;j++)prev[j]=j;
+  for(let i=1;i<=al;i++){
+    const cur=[i];
+    for(let j=1;j<=bl;j++){
+      const cost=a[i-1]===b[j-1]?0:1;
+      cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+cost);
+    }
+    prev=cur;
+  }
+  return prev[bl];
+}
+function _isKnownBrCity(val){
+  const vTight=_normBr(val).replace(/[^a-z]/g,''); // tira espaço/pontuação, só letras
+  if(vTight.length<4)return false; // texto curto demais pra comparar com segurança
+  for(const city of BR_CITIES){
+    const cTight=city.replace(/[^a-z]/g,'');
+    if(vTight===cTight)return true;
+    // tolera até 2 erros de extração em nomes mais longos (1 erro em nomes curtos),
+    // só quando o tamanho já bate perto — evita reconhecer qualquer coisa parecida à toa.
+    if(Math.abs(vTight.length-cTight.length)<=3){
+      const maxDist=cTight.length>=8?2:1;
+      if(_levenshtein(vTight,cTight)<=maxDist)return true;
+    }
+  }
+  return false;
+}
+function _looksLikePersonName(val){
+  // Heurística tolerante: nome sozinho ("Maria") até nome completo com conectores,
+  // tolerando lixo de extração (pontuação solta, carácter quebrado grudado etc.)
+  // Em vez de validar cada palavra rigidamente, mede a PROPORÇÃO de letras no texto
+  // inteiro — isso aguenta ruído tipo "Urgo,r" sem deixar passar números/códigos.
+  const s=String(val||'').trim();
+  if(!s||s.length>60)return false;
+  if(/\d/.test(s))return false; // nome de pessoa não tem dígito
+  const letters=(s.match(/[A-Za-zÀ-ÿ]/g)||[]).length;
+  const nonSpace=(s.match(/\S/g)||[]).length;
+  if(!nonSpace||letters/nonSpace<0.8)return false; // ≥80% do texto (sem espaços) é letra
+  const words=s.split(/\s+/).filter(Boolean);
+  if(!words.length||words.length>6)return false;
+  // cada palavra precisa ter ao menos 1 letra de verdade (descarta palavra 100% símbolo)
+  if(!words.every(w=>/[A-Za-zÀ-ÿ]/.test(w)))return false;
+  // Exige "cara" de nome próprio: cada palavra começa com maiúscula (tolera conectores
+  // de/da/do/dos/das/e em minúscula) OU a palavra toda em caixa alta (ex: "JOÃO DA SILVA").
+  // Isso evita confundir uma palavra comum qualquer (status, profissão, doença escrita em
+  // minúsculo etc.) com nome de pessoa — nome próprio em português é sempre capitalizado.
+  return words.every(w=>{
+    const clean=w.replace(/[^A-Za-zÀ-ÿ]/g,'');
+    if(!clean)return false;
+    if(/^(de|da|do|dos|das|e)$/i.test(clean))return true;
+    const firstLetter=clean.match(/[A-Za-zÀ-ÿ]/)[0];
+    return firstLetter===firstLetter.toUpperCase()||clean===clean.toUpperCase();
+  });
+}
 const FIELD_KIND_RULES=[
   // ── DOCUMENTOS — de quem, antes do genérico ──
   {test:/cpf.*(paciente|cliente)|( paciente|cliente).*cpf/i,          kind:'cpf_cliente',    mask:'cpf', maxLen:14,placeholder:'CPF do cliente/paciente',uppercase:false},
-  {test:/cpf.*(respons[áa]vel)|respons[áa]vel.*cpf/i,                 kind:'cpf_responsavel',mask:'cpf', maxLen:14,placeholder:'CPF do responsável',     uppercase:false},
-  {test:/cpf.*(profissional|m[ée]dic[oa]|dentista|terapeuta|m[eé]dica|enfermeir)|profissional.*cpf/i,
+  {test:/cpf.*(responsável)|responsável.*cpf/i,                 kind:'cpf_responsavel',mask:'cpf', maxLen:14,placeholder:'CPF do responsável',     uppercase:false},
+  {test:/cpf.*(profissional|médic[oa]|dentista|terapeuta|médica|enfermeir)|profissional.*cpf/i,
                                                                         kind:'cpf_profissional',mask:'cpf',maxLen:14,placeholder:'CPF do profissional',    uppercase:false},
   {test:/cpf.*(pai\b)|pai.*cpf/i,                                     kind:'cpf_pai',        mask:'cpf', maxLen:14,placeholder:'CPF do pai',               uppercase:false},
-  {test:/cpf.*(m[ãa]e\b)|m[ãa]e.*cpf/i,                               kind:'cpf_mae',        mask:'cpf', maxLen:14,placeholder:'CPF da mãe',               uppercase:false},
+  {test:/cpf.*(mãe\b)|mãe.*cpf/i,                               kind:'cpf_mae',        mask:'cpf', maxLen:14,placeholder:'CPF da mãe',               uppercase:false},
   {test:/cpf/i,                                                        kind:'cpf',            mask:'cpf', maxLen:14,placeholder:'000.000.000-00',          uppercase:false},
-  {test:/\brg\b.*(respons[áa]vel)|respons[áa]vel.*\brg\b/i,           kind:'rg_responsavel', mask:'rg',  maxLen:12,placeholder:'RG do responsável',        uppercase:false},
+  {test:/\brg\b.*(responsável)|responsável.*\brg\b/i,           kind:'rg_responsavel', mask:'rg',  maxLen:12,placeholder:'RG do responsável',        uppercase:false},
   {test:/\brg\b|registro geral/i,                                      kind:'rg',             mask:'rg',  maxLen:12,placeholder:'00.000.000-0',            uppercase:false},
-  {test:/cnh|habilita[çc][ãa]o|renach/i,                               kind:'cnh',            mask:'int', maxLen:11,placeholder:'00000000000',             uppercase:false},
+  {test:/cnh|habilitação|renach/i,                               kind:'cnh',            mask:'int', maxLen:11,placeholder:'00000000000',             uppercase:false},
   {test:/cep/i,                                                        kind:'cep',            mask:'cep', maxLen:9, placeholder:'00000-000',                uppercase:false},
-  // ── CONTATO — de quem, antes do genérico ──
-  {test:/telefone.*(respons[áa]vel)|respons[áa]vel.*telefone/i,       kind:'phone_responsavel',mask:'phone',maxLen:15,placeholder:'Telefone do responsável',uppercase:false},
+  // ── CONTATO ─ de quem, antes do genérico ──
+  {test:/telefone.*(responsável)|responsável.*telefone/i,       kind:'phone_responsavel',mask:'phone',maxLen:15,placeholder:'Telefone do responsável',uppercase:false},
   {test:/telefone|celular|whatsapp|contato/i,                          kind:'phone',          mask:'phone',maxLen:15,placeholder:'(00) 00000-0000',         uppercase:false},
   {test:/e-?mail/i,                                                    kind:'email',          mask:'email',maxLen:0, placeholder:'nome@exemplo.com',        uppercase:false},
-  // ── DATAS — de quem, antes do genérico ──
+  // ── DATAS / HORA ─ de quem, antes do genérico ──
   {test:/data.*nasc.*(paciente|cliente)|nascimento.*(paciente|cliente)/i,kind:'dob_cliente',  mask:'date',maxLen:10,placeholder:'Nascimento do cliente/paciente (DD/MM/AAAA)',uppercase:false},
   {test:/data.*nasc.*(pai\b)|nascimento.*(pai\b)/i,                   kind:'dob_pai',         mask:'date',maxLen:10,placeholder:'Nascimento do pai (DD/MM/AAAA)',uppercase:false},
-  {test:/data.*nasc.*(m[ãa]e\b)|nascimento.*(m[ãa]e\b)/i,             kind:'dob_mae',         mask:'date',maxLen:10,placeholder:'Nascimento da mãe (DD/MM/AAAA)',uppercase:false},
+  {test:/data.*nasc.*(mãe\b)|nascimento.*(mãe\b)/i,             kind:'dob_mae',         mask:'date',maxLen:10,placeholder:'Nascimento da mãe (DD/MM/AAAA)',uppercase:false},
   {test:/data.*nasc|nascimento/i,                                      kind:'dob',            mask:'date',maxLen:10,placeholder:'DD/MM/AAAA',               uppercase:false},
   {test:/data.*(consulta|atendimento|exame|procedimento)/i,           kind:'date_evento',     mask:'date',maxLen:10,placeholder:'Data do atendimento (DD/MM/AAAA)',uppercase:false},
-  {test:/data|emiss[ãa]o|validade|vencimento/i,                        kind:'date',           mask:'date',maxLen:10,placeholder:'DD/MM/AAAA',               uppercase:false},
+  {test:/data|emissão|validade|vencimento/i,                        kind:'date',           mask:'date',maxLen:10,placeholder:'DD/MM/AAAA',               uppercase:false},
+  {test:/horário|\bhora\b/i,                                        kind:'time',           mask:'time',maxLen:5, placeholder:'HH:MM',                    uppercase:false},
   {test:/idade/i,                                                      kind:'age',            mask:'int', maxLen:3, placeholder:'Idade',                    uppercase:false},
   {test:/peso/i,                                                       kind:'weight',         mask:'dec', maxLen:6, placeholder:'Peso (kg)',                uppercase:false},
   {test:/altura|estatura/i,                                            kind:'height',         mask:'dec', maxLen:5, placeholder:'Altura (m)',               uppercase:false},
-  {test:/n[uú]mero|matr[ií]cula|prontu[áa]rio|registro(?!.*geral)/i,  kind:'num',            mask:'int', maxLen:0, placeholder:'Número',                   uppercase:false},
-  // ── NOMES — cada papel antes do "nome completo" genérico ──
+  {test:/número|matrícula|prontuário|registro(?!.*geral)/i,  kind:'num',            mask:'int', maxLen:0, placeholder:'Número',                   uppercase:false},
+  // ── NOMES ─ cada papel antes do "nome completo" genérico ──
   {test:/nome.*(do |da |)?paciente|paciente.*nome/i,                  kind:'nome_paciente',  mask:'',   maxLen:0, placeholder:'Nome do paciente',          uppercase:true},
   {test:/nome.*(do |da |)?cliente|cliente.*nome/i,                    kind:'nome_cliente',   mask:'',   maxLen:0, placeholder:'Nome do cliente',           uppercase:true},
-  {test:/nome.*(do |da |)?(cond[uú]tor)|cond[uú]tor.*nome/i,          kind:'nome_condutor',  mask:'',   maxLen:0, placeholder:'Nome do condutor',          uppercase:true},
-  {test:/nome.*(do |da |)?(profissional|m[ée]dic[oa]|dentista|terapeuta|enfermeir[oa]|respons[áa]vel t[ée]cnico)/i,
+  {test:/nome.*(do |da |)?(condútor)|condútor.*nome/i,          kind:'nome_condutor',  mask:'',   maxLen:0, placeholder:'Nome do condutor',          uppercase:true},
+  {test:/nome.*(do |da |)?(profissional|médic[oa]|dentista|terapeuta|enfermeir[oa]|responsável técnico)/i,
                                                                         kind:'nome_profissional',mask:'', maxLen:0, placeholder:'Nome do profissional',     uppercase:true},
-  {test:/nome.*(do |da |)?respons[áa]vel(?!.*t[ée]cnico)|respons[áa]vel.*nome/i,
+  {test:/nome.*(do |da |)?responsável(?!.*técnico)|responsável.*nome/i,
                                                                         kind:'nome_responsavel',mask:'', maxLen:0, placeholder:'Nome do responsável',       uppercase:true},
   {test:/nome.*(do )?pai\b|\bpai\b.*nome/i,                           kind:'nome_pai',       mask:'',   maxLen:0, placeholder:'Nome do pai',                uppercase:true},
-  {test:/nome.*(da )?m[ãa]e\b|\bm[ãa]e\b.*nome/i,                     kind:'nome_mae',       mask:'',   maxLen:0, placeholder:'Nome da mãe',                uppercase:true},
-  {test:/nome.*(do )?c[ôo]njuge|c[ôo]njuge.*nome/i,                   kind:'nome_conjuge',   mask:'',   maxLen:0, placeholder:'Nome do cônjuge',            uppercase:true},
+  {test:/nome.*(da )?mãe\b|\bmãe\b.*nome/i,                     kind:'nome_mae',       mask:'',   maxLen:0, placeholder:'Nome da mãe',                uppercase:true},
+  {test:/nome.*(do )?cônjuge|cônjuge.*nome/i,                   kind:'nome_conjuge',   mask:'',   maxLen:0, placeholder:'Nome do cônjuge',            uppercase:true},
+  // ── PAPÉIS/FUNÇÕES ─ reconhece mesmo sem a palavra "nome" na frente ──
+  {test:/professor(a)?|docente/i,                                      kind:'nome_professor', mask:'',   maxLen:0, placeholder:'Nome do professor',         uppercase:true},
+  {test:/gestor(a)?|coordenador(a)?|supervisor(a)?/i,                  kind:'nome_gestor',    mask:'',   maxLen:0, placeholder:'Nome do gestor',            uppercase:true},
+  {test:/médic[oa]|enfermeir[oa]|dentista|terapeuta/i,              kind:'nome_medico',    mask:'',   maxLen:0, placeholder:'Nome do médico',            uppercase:true},
   {test:/nome\s*(completo)?$|nome completo|nome e sobrenome/i,        kind:'nome_completo',  mask:'',   maxLen:0, placeholder:'Nome completo',             uppercase:true},
   {test:/\bpaciente\b/i,                                               kind:'nome_paciente',  mask:'',   maxLen:0, placeholder:'Nome do paciente',          uppercase:true},
-  {test:/\bcliente\b/i,                                                kind:'nome_cliente',   mask:'',   maxLen:0, placeholder:'Nome do cliente',           uppercase:true},
+  {test:/\bcliente\b/i,                                                kind:'nome_cliente',  mask:'',   maxLen:0, placeholder:'Nome do cliente',           uppercase:true},
   {test:/nome/i,                                                       kind:'nome_generico',  mask:'',   maxLen:0, placeholder:'Nome completo',             uppercase:true},
-  {test:/endere[çc]o|logradouro/i,                                    kind:'address',        mask:'',   maxLen:0, placeholder:'Rua, número, bairro',       uppercase:false},
-  {test:/cidade|munic[íi]pio/i,                                       kind:'city',           mask:'',   maxLen:0, placeholder:'Cidade',                    uppercase:false},
-  {test:/[óo]rg[ãa]o|emissor/i,                                       kind:'org',            mask:'',   maxLen:0, placeholder:'Órgão emissor',             uppercase:true},
+  // ── ENDEREÇO ──
+  {test:/endereço|logradouro/i,                                    kind:'address',        mask:'',   maxLen:0, placeholder:'Rua, número, bairro',       uppercase:false},
+  {test:/\brua\b|\bavenida\b|\btravessa\b|\balameda\b/i,              kind:'street',         mask:'',   maxLen:0, placeholder:'Rua/Avenida',               uppercase:false},
+  {test:/bairro/i,                                                    kind:'neighborhood',   mask:'',   maxLen:0, placeholder:'Bairro',                    uppercase:false},
+  {test:/cidade|município/i,                                       kind:'city',           mask:'',   maxLen:0, placeholder:'Cidade',                    uppercase:false},
+  {test:/órgão|emissor/i,                                       kind:'org',            mask:'',   maxLen:0, placeholder:'Órgão emissor',             uppercase:true},
   {test:/pronome/i,                                                   kind:'pronoun',        mask:'',   maxLen:0, placeholder:'ele/dele',                  uppercase:false},
+  // ── INSTITUCIONAL / CLÍNICO ─ genéricos, por último dentro do grupo ──
+  {test:/unidade|setor|departamento/i,                                kind:'unit',           mask:'',   maxLen:0, placeholder:'Unidade',                   uppercase:false},
+  {test:/doença|diagnóstico|patologia/i,                         kind:'disease',        mask:'',   maxLen:0, placeholder:'Doença/diagnóstico',        uppercase:false},
+  {test:/modelo/i,                                                    kind:'model',          mask:'',   maxLen:0, placeholder:'Modelo',                    uppercase:false},
+  {test:/\btipo\b/i,                                                  kind:'type',           mask:'',   maxLen:0, placeholder:'Tipo',                      uppercase:false},
+  // ── SAÚDE ─ reconhece formulários/fichas clínicas ──
+  {test:/cartão\s*(do\s*)?sus|\bsus\b/i,                            kind:'cartao_sus',     mask:'int', maxLen:15,placeholder:'Cartão SUS (15 dígitos)',   uppercase:false},
+  {test:/conv[êe]nio|plano\s*de\s*saúde|operadora/i,                  kind:'convenio',       mask:'',    maxLen:0, placeholder:'Convênio/plano de saúde',       uppercase:false},
+  {test:/alergi/i,                                                      kind:'allergy',        mask:'',    maxLen:0, placeholder:'Alergias',                  uppercase:false},
+  {test:/medicamento|remédio|posologia/i,                            kind:'medication',     mask:'',    maxLen:0, placeholder:'Medicamento/posologia',     uppercase:false},
+  {test:/\bcid\b|classifica[çc][ãa]o\s*internacional/i,          kind:'cid',            mask:'',    maxLen:8, placeholder:'CID',                       uppercase:true},
+  {test:/press[ãa]o\s*arterial|\bpa\b(?!\w)/i,                          kind:'blood_pressure', mask:'',    maxLen:7, placeholder:'Pressão arterial (ex: 120/80)', uppercase:false},
+  {test:/tipo\s*sangu[íi]neo|fator\s*rh/i,                               kind:'blood_type',     mask:'',    maxLen:3, placeholder:'Tipo sanguíneo (ex: O+)',       uppercase:true},
+  {test:/leito|enfermaria|quarto/i,                                     kind:'bed',            mask:'',    maxLen:0, placeholder:'Leito/quarto',               uppercase:false},
+  {test:/especialidade/i,                                               kind:'specialty',      mask:'',    maxLen:0, placeholder:'Especialidade',             uppercase:false},
+  {test:/\bexame\b|procedimento\s*realizado/i,                         kind:'exam',           mask:'',    maxLen:0, placeholder:'Exame/procedimento',        uppercase:false},
+  {test:/sintoma/i,                                                     kind:'symptom',        mask:'',    maxLen:0, placeholder:'Sintomas',                  uppercase:false},
+  // ── DOCUMENTOS (extra) ─ CNPJ, PIS, passaporte, título de eleitor, certidão ──
+  {test:/cnpj/i,                                                        kind:'cnpj',           mask:'cnpj',maxLen:18,placeholder:'00.000.000/0000-00',       uppercase:false},
+  {test:/pis\s*\/?\s*pasep|\bpis\b|\bpasep\b|nit\b/i,                 kind:'pis',            mask:'int', maxLen:11,placeholder:'PIS/PASEP',               uppercase:false},
+  {test:/passaporte/i,                                                  kind:'passport',       mask:'',    maxLen:9, placeholder:'Passaporte',                uppercase:true},
+  {test:/t[íi]tulo\s*de\s*eleitor|zona\s*eleitoral/i,                    kind:'voter_id',       mask:'int', maxLen:12,placeholder:'Título de eleitor',         uppercase:false},
+  {test:/certid[ãa]o\s*de\s*nascimento/i,                                kind:'birth_cert',     mask:'',    maxLen:0, placeholder:'Certidão de nascimento',     uppercase:false},
+  {test:/certid[ãa]o\s*de\s*casamento/i,                                 kind:'marriage_cert',  mask:'',    maxLen:0, placeholder:'Certidão de casamento',      uppercase:false},
+  {test:/certid[ãa]o/i,                                                  kind:'certidao',       mask:'',    maxLen:0, placeholder:'Certidão',                   uppercase:false},
+  {test:/cartório/i,                                                  kind:'notary',         mask:'',    maxLen:0, placeholder:'Cartório',                   uppercase:false},
+  {test:/testemunha/i,                                                  kind:'witness',        mask:'',    maxLen:0, placeholder:'Nome da testemunha',        uppercase:true},
+  {test:/n[uú]mero\s*do\s*processo|protocolo/i,                         kind:'process_num',    mask:'',    maxLen:0, placeholder:'Número do processo/protocolo',uppercase:false},
+  // ── EDUCAÇÃO ─ escola, curso, turma, notas ──
+  {test:/escola|institui[çc][ãa]o\s*de\s*ensino|colégio/i,     kind:'school',         mask:'',    maxLen:0, placeholder:'Escola/instituição',        uppercase:false},
+  {test:/curso/i,                                                       kind:'course',         mask:'',    maxLen:0, placeholder:'Curso',                     uppercase:false},
+  {test:/turma|s[ée]rie|ano\s*escolar/i,                                 kind:'class_grade',    mask:'',    maxLen:0, placeholder:'Turma/série',               uppercase:false},
+  {test:/disciplina|mat[ée]ria/i,                                       kind:'subject',        mask:'',    maxLen:0, placeholder:'Disciplina',                uppercase:false},
+  {test:/nota\s*fiscal/i,                                               kind:'invoice_num',    mask:'',    maxLen:0, placeholder:'Número da nota fiscal',     uppercase:false},
+  {test:/\bnota\b|m[ée]dia/i,                                           kind:'grade',          mask:'dec', maxLen:5, placeholder:'Nota/média',                uppercase:false},
+  {test:/carga\s*hor[áa]ria/i,                                          kind:'workload',       mask:'',    maxLen:0, placeholder:'Carga horária',             uppercase:false},
+  {test:/semestre|per[íi]odo\s*letivo/i,                                 kind:'semester',       mask:'',    maxLen:0, placeholder:'Semestre/período',          uppercase:false},
+  {test:/diploma|certificado(?!.*nascimento|.*casamento)/i,              kind:'diploma',        mask:'',    maxLen:0, placeholder:'Diploma/certificado',       uppercase:false},
+  {test:/nome.*(do |da |)?aluno|aluno.*nome/i,                          kind:'nome_aluno',     mask:'',    maxLen:0, placeholder:'Nome do aluno',             uppercase:true},
+  {test:/\baluno\b/i,                                                   kind:'nome_aluno',     mask:'',    maxLen:0, placeholder:'Nome do aluno',             uppercase:true},
+  // ── FINANCEIRO ─ valores, banco, pagamento ──
+  {test:/valor|pre[çc]o|total\s*a\s*pagar/i,                             kind:'money',          mask:'dec', maxLen:0, placeholder:'Valor (R$)',                uppercase:false},
+  {test:/sal[áa]rio|renda/i,                                            kind:'income',         mask:'dec', maxLen:0, placeholder:'Valor (R$)',                uppercase:false},
+  {test:/ag[êe]ncia/i,                                                  kind:'bank_agency',    mask:'int', maxLen:6, placeholder:'Agência',                   uppercase:false},
+  {test:/conta\s*corrente|conta\s*banc[áa]ria|n[uú]mero\s*da\s*conta/i,  kind:'bank_account',   mask:'',    maxLen:0, placeholder:'Conta bancária',            uppercase:false},
+  {test:/\bbanco\b/i,                                                   kind:'bank_name',      mask:'',    maxLen:0, placeholder:'Banco',                     uppercase:false},
+  {test:/\bpix\b/i,                                                     kind:'pix',            mask:'',    maxLen:0, placeholder:'Chave PIX',                 uppercase:false},
+  {test:/boleto/i,                                                      kind:'boleto',         mask:'',    maxLen:0, placeholder:'Número do boleto',          uppercase:false},
+  {test:/parcela/i,                                                     kind:'installment',    mask:'',    maxLen:0, placeholder:'Parcela',                   uppercase:false},
+  {test:/cartão\s*de\s*cr[ée]dito|n[uú]mero\s*do\s*cart[ãa]o/i,         kind:'credit_card',    mask:'',    maxLen:19,placeholder:'Número do cartão',       uppercase:false},
+  // ── CONSELHOS PROFISSIONAIS ─ CRM, CREF, CRECI, CREA, CRO, CRC, OAB ──
+  {test:/\bcrm\b|\bcref\b|\bcreci\b|\bcrea\b|\bcro\b|\bcrc\b|\boab\b|registro\s*(no\s*)?conselho/i,
+                                                                        kind:'registro_conselho',mask:'',maxLen:0,placeholder:'Número do registro profissional',uppercase:true},
+  {test:/certificado\s*de\s*reservista|regi[ãa]o\s*militar|\bcsm\b/i, kind:'service_cert',   mask:'',    maxLen:0, placeholder:'Certificado de reservista', uppercase:false},
+  // ── VEÍCULO ─ CRLV, placa, renavam, chassi ──
+  {test:/\bplaca\b/i,                                                  kind:'plate',          mask:'placa',maxLen:7, placeholder:'ABC-1234',                 uppercase:true},
+  {test:/renavam/i,                                                     kind:'renavam',        mask:'int', maxLen:11,placeholder:'Renavam',                  uppercase:false},
+  {test:/chassi/i,                                                      kind:'chassis',        mask:'',    maxLen:17,placeholder:'Chassi',                   uppercase:true},
+  {test:/\bcor\b.*(ve[íi]culo)?|ve[íi]culo.*\bcor\b/i,                kind:'vehicle_color',  mask:'',    maxLen:0, placeholder:'Cor',                      uppercase:false},
+  {test:/combust[íi]vel/i,                                             kind:'fuel',           mask:'',    maxLen:0, placeholder:'Combustível',               uppercase:false},
+  // ── EDUCAÇÃO (extra) ─ histórico acadêmico/escolar ──
+  {test:/hist[óo]rico\s*(acad[êe]mico|escolar)/i,                      kind:'transcript',     mask:'',    maxLen:0, placeholder:'Histórico acadêmico/escolar',uppercase:false},
+  // ── FINANCEIRO (extra) ─ comprovantes, folha de pagamento ──
+  {test:/id\s*da\s*transa[çc][ãa]o|c[óo]digo\s*de\s*autentica[çc][ãa]o|comprovante\s*n[uú]mero|n[uú]mero\s*do\s*comprovante/i,
+                                                                        kind:'transaction_id', mask:'',    maxLen:0, placeholder:'ID da transação/autenticação',uppercase:false},
+  {test:/\bcargo\b|fun[çc][ãa]o(?!.*t[ée]cnic)/i,                      kind:'job_title',      mask:'',    maxLen:0, placeholder:'Cargo/função',          uppercase:false},
+  {test:/data\s*de\s*admiss[ãa]o|admiss[ãa]o/i,                        kind:'hire_date',      mask:'date',maxLen:10,placeholder:'Data de admissão (DD/MM/AAAA)',uppercase:false},
+  {test:/\binss\b|\bfgts\b|desconto/i,                                kind:'money',          mask:'dec', maxLen:0, placeholder:'Valor (R$)',                uppercase:false},
 ];
 // Rótulo amigável do "papel" pra mostrar no aviso de detecção — sem isso o usuário
 // só veria o kind cru (ex: "nome_mae") no texto de confirmação.
@@ -4401,7 +4944,26 @@ const FIELD_KIND_LABELS={
   nome_paciente:'nome do paciente',nome_cliente:'nome do cliente',nome_condutor:'nome do condutor',
   nome_profissional:'nome do profissional',nome_responsavel:'nome do responsável',nome_pai:'nome do pai',
   nome_mae:'nome da mãe',nome_conjuge:'nome do cônjuge',nome_completo:'nome completo',nome_generico:'nome',
-  address:'endereço',city:'cidade',org:'órgão emissor',pronoun:'pronome',
+  nome_professor:'nome do professor',nome_gestor:'nome do gestor',nome_medico:'nome do médico',
+  address:'endereço',street:'rua/avenida',neighborhood:'bairro',city:'cidade',org:'órgão emissor',pronoun:'pronome',
+  time:'horário',unit:'unidade',disease:'doença/diagnóstico',model:'modelo',type:'tipo',
+  codigo_numerico:'código numérico',codigo_generico:'código',
+  cartao_sus:'cartão SUS',convenio:'convênio/plano de saúde',allergy:'alergias',medication:'medicamento',
+  cid:'CID',blood_pressure:'pressão arterial',blood_type:'tipo sanguíneo',bed:'leito/quarto',
+  specialty:'especialidade',exam:'exame/procedimento',symptom:'sintomas',
+  cnpj:'CNPJ',pis:'PIS/PASEP',passport:'passaporte',voter_id:'título de eleitor',
+  birth_cert:'certidão de nascimento',marriage_cert:'certidão de casamento',certidao:'certidão',
+  notary:'cartório',witness:'testemunha',process_num:'número do processo',
+  school:'escola/instituição',course:'curso',class_grade:'turma/série',subject:'disciplina',
+  invoice_num:'número da nota fiscal',grade:'nota/média',workload:'carga horária',semester:'semestre/período',
+  diploma:'diploma/certificado',nome_aluno:'nome do aluno',
+  money:'valor',income:'renda/salário',bank_agency:'agência bancária',bank_account:'conta bancária',
+  bank_name:'banco',pix:'chave PIX',boleto:'boleto',installment:'parcela',credit_card:'número do cartão',
+  registro_conselho:'registro no conselho profissional',service_cert:'certificado de reservista',
+  plate:'placa do veículo',renavam:'renavam',chassis:'chassi',vehicle_color:'cor do veículo',fuel:'combustível',
+  transcript:'histórico acadêmico/escolar',transaction_id:'ID da transação',job_title:'cargo/função',hire_date:'data de admissão',
+  estado:'estado (UF)',
+  gender:'sexo',marital:'estado civil',yesno:'sim/não',status:'status/situação',
 };
 function detectFieldKind(fid,notify){
   if(!fid)return null;
@@ -4410,6 +4972,66 @@ function detectFieldKind(fid,notify){
   const rule=FIELD_KIND_RULES.find(r=>r.test.test(probe));
   const box=document.getElementById('detect-result');
   if(!rule){
+    // Nenhuma PALAVRA-CHAVE bateu — e na prática é o caso mais comum: a maioria
+    // dos campos extraídos de um PDF real não tem escrito "CPF" ou "Cidade" do
+    // lado, só tem o valor em si ("123.456.789-00", "Fortaleza", "60.740-000").
+    // Por isso, antes de desistir, tenta reconhecer pelo FORMATO do valor —
+    // isso funciona mesmo sem nenhuma palavra perto.
+    const val=(f.defaultValue||'').trim();
+    const shapeRule=val?FIELD_VALUE_SHAPE_RULES.find(r=>r.test.test(val)):null;
+    if(shapeRule){
+      f.placeholder=shapeRule.placeholder;f.mask=shapeRule.mask;
+      if(shapeRule.maxLen)f.maxLen=shapeRule.maxLen;
+      if(shapeRule.uppercase)f.uppercase=true;
+      f._autoKind=shapeRule.kind;
+      f._aiConfidence='alta'; // formato do valor é um padrão bem definido (CPF, data, CEP...), confiável
+      if(A.sel===fid){
+        const pph=document.getElementById('p-ph');if(pph)pph.value=f.placeholder;
+        const pml=document.getElementById('p-maxlen');if(pml)pml.value=f.maxLen||0;
+        setTog('t-uc',f.uppercase);
+      }
+      const friendlyS=FIELD_KIND_LABELS[shapeRule.kind]||shapeRule.kind;
+      if(notify&&box){box.style.color='var(--grn)';box.textContent='✓ Reconhecido pelo FORMATO do valor (sem nenhuma palavra-chave no rótulo): '+friendlyS;}
+      return shapeRule.kind;
+    }
+    // Ainda sem palavra-chave nem formato — tenta a cidade conhecida e, por
+    // último, o palpite de "nome de pessoa" (texto livre mais comum nesses PDFs).
+    if(val){
+      let guessKind=null;
+      if(_isKnownBrCity(val))guessKind='city';
+      else if(_looksLikePersonName(val))guessKind='nome_generico';
+      if(guessKind){
+        const gRule=FIELD_KIND_RULES.find(r=>r.kind===guessKind)||{placeholder:FIELD_KIND_LABELS[guessKind]||'',mask:'',uppercase:guessKind==='nome_generico'};
+        f.placeholder=gRule.placeholder||f.placeholder;f.mask=gRule.mask||'';
+        if(gRule.uppercase)f.uppercase=true;
+        f._autoKind=guessKind;
+        f._aiConfidence='baixa'; // só deu pra adivinhar pelo valor (cidade conhecida ou "cara" de nome) — sem certeza
+        if(A.sel===fid){
+          const pph=document.getElementById('p-ph');if(pph)pph.value=f.placeholder;
+          setTog('t-uc',f.uppercase);
+        }
+        const friendlyG=FIELD_KIND_LABELS[guessKind]||guessKind;
+        if(notify&&box){box.style.color='var(--grn)';box.textContent='✓ Palpite (sem legenda nenhuma no PDF, só pelo valor "'+val+'"): '+friendlyG+' — confira se bateu';}
+        return guessKind;
+      }
+    }
+    // Nem palavra-chave, formato, cidade conhecida nem nome bateram — se ao
+    // menos já existe um valor extraído do PDF, usa o próprio tamanho desse
+    // valor como limite de caracteres, em vez de deixar sem limite nenhum.
+    if(val&&val.length<=40){
+      const digitsOnly=/^[0-9]+$/.test(val);
+      const alnum=/^[0-9A-Za-zÀ-ú.\-/ ]+$/.test(val);
+      if(digitsOnly||alnum){
+        f.maxLen=val.length;
+        if(digitsOnly)f.mask='int';
+        f._autoKind=digitsOnly?'codigo_numerico':'codigo_generico';
+        f._aiConfidence='baixa'; // não reconheceu papel nenhum, só copiou o tamanho do valor
+        if(A.sel===fid){const pml=document.getElementById('p-maxlen');if(pml)pml.value=f.maxLen;}
+        if(notify&&box){box.style.color='var(--grn)';box.textContent='✓ Não reconheci um papel pelo rótulo/formato, mas limitei a '+val.length+' caractere(s) — igual ao valor já reconhecido no PDF.';}
+        return f._autoKind;
+      }
+    }
+    f._aiConfidence=null;
     if(notify&&box){box.style.color='var(--txt3)';box.textContent='Não reconheci o tipo deste campo pelo rótulo/valor.';}
     return null;
   }
@@ -4418,6 +5040,7 @@ function detectFieldKind(fid,notify){
   if(rule.maxLen)f.maxLen=rule.maxLen;
   if(rule.uppercase)f.uppercase=true;
   f._autoKind=rule.kind; // guarda o papel detectado (nome_mae, cpf_cliente etc.) pra uso futuro
+  f._aiConfidence='alta'; // bateu palavra-chave no rótulo/valor — reconhecimento direto, não é palpite
   if(A.sel===fid){
     const pph=document.getElementById('p-ph');if(pph)pph.value=f.placeholder;
     const pml=document.getElementById('p-maxlen');if(pml)pml.value=f.maxLen||0;
@@ -4427,11 +5050,783 @@ function detectFieldKind(fid,notify){
   if(notify&&box){box.style.color='var(--grn)';box.textContent='✓ Detectado: '+friendly+' — placeholder, máscara'+(rule.maxLen?' e limite':'')+' aplicados';}
   return rule.kind;
 }
+
+// ── "🪄✨ IA: configurar este campo" — não é uma IA de verdade (sem chamada
+// externa nenhuma): junta num botão só o mesmo reconhecimento de padrão do
+// "Detectar todos os campos" (placeholder/máscara/limite) + escolha de
+// categoria + título bonito no formulário + aviso se vai aparecer ou não,
+// tudo pro campo que está selecionado, com um exemplo de como fica.
+const KIND_FAMILY={};
+['nome_paciente','nome_cliente','nome_condutor','nome_profissional','nome_responsavel','nome_pai','nome_mae','nome_conjuge','nome_completo','nome_generico','nome_professor','nome_gestor','nome_medico']
+  .forEach(k=>KIND_FAMILY[k]='pessoal');
+['cpf_cliente','cpf_responsavel','cpf_profissional','cpf_pai','cpf_mae','cpf','rg_responsavel','rg','cnh','cep']
+  .forEach(k=>KIND_FAMILY[k]='documento');
+['phone_responsavel','phone','email'].forEach(k=>KIND_FAMILY[k]='contato');
+['dob_cliente','dob_pai','dob_mae','dob','date_evento','date','age','time'].forEach(k=>KIND_FAMILY[k]='data');
+['weight','height'].forEach(k=>KIND_FAMILY[k]='medidas');
+['address','street','neighborhood','city'].forEach(k=>KIND_FAMILY[k]='endereco');
+['unit','disease','model','type'].forEach(k=>KIND_FAMILY[k]='institucional');
+['org','pronoun','num','codigo_numerico','codigo_generico'].forEach(k=>KIND_FAMILY[k]='outros');
+['cartao_sus','convenio','allergy','medication','cid','blood_pressure','blood_type','bed','specialty','exam','symptom']
+  .forEach(k=>KIND_FAMILY[k]='saude');
+['cnpj','pis','passport','voter_id','birth_cert','marriage_cert','certidao','notary','witness','process_num']
+  .forEach(k=>KIND_FAMILY[k]='documento');
+['school','course','class_grade','subject','invoice_num','grade','workload','semester','diploma','nome_aluno']
+  .forEach(k=>KIND_FAMILY[k]='educacao');
+['money','income','bank_agency','bank_account','bank_name','pix','boleto','installment','credit_card','transaction_id']
+  .forEach(k=>KIND_FAMILY[k]='financeiro');
+['registro_conselho','service_cert'].forEach(k=>KIND_FAMILY[k]='documento');
+['plate','renavam','chassis','vehicle_color','fuel'].forEach(k=>KIND_FAMILY[k]='veiculo');
+['transcript'].forEach(k=>KIND_FAMILY[k]='educacao');
+['job_title','hire_date'].forEach(k=>KIND_FAMILY[k]='financeiro');
+['estado'].forEach(k=>KIND_FAMILY[k]='endereco');
+const FAMILY_CAT_HINTS={
+  pessoal:/pessoa|identifica|dados\s*pessoa|paciente|cliente/i,
+  documento:/document|cpf|rg\b|identidade/i,
+  contato:/contato|comunica/i,
+  data:/\bdata\b|per[íi]odo|agenda|hor[áa]rio/i,
+  medidas:/medid|antropo|cl[íi]nic/i,
+  endereco:/endere[çc]o|localiza/i,
+  institucional:/institu|unidade|setor|cl[íi]nic|administrat/i,
+  outros:/outro|geral|diverso/i,
+  saude:/sa[úu]de|cl[íi]nic|m[ée]dic|hospital|paciente/i,
+  educacao:/educa[çc][ãa]o|escola|ensino|acad[êe]mic|curso/i,
+  financeiro:/financeiro|pagamento|banc[áa]rio|cobran[çc]a/i,
+  veiculo:/ve[íi]culo|autom[óo]vel|carro|transpor/i
+};
+// Banco de exemplos realistas (contexto brasileiro) pra cada "papel" reconhecido —
+// quanto mais completo, mais profissional fica a prévia mostrada antes de gerar o
+// módulo de verdade. Chaves específicas (ex: "nome_paciente") têm prioridade sobre
+// a versão genérica (ex: "nome"), então cobrimos as duas quando faz diferença.
+const AI_KIND_EXAMPLE={
+  // documentos
+  cpf:'123.456.789-00',cpf_cliente:'123.456.789-00',cpf_responsavel:'123.456.789-00',
+  cpf_profissional:'123.456.789-00',cpf_pai:'123.456.789-00',cpf_mae:'123.456.789-00',
+  rg:'12.345.678-9',rg_responsavel:'12.345.678-9',cnh:'00123456789',cep:'60000-000',
+  cnpj:'00.000.000/0001-00',pis:'123.45678.90-1',passport:'FZ123456',voter_id:'1234 5678 9012',
+  birth_cert:'12345 01 55 2024 1 00001 001 1234567-89',marriage_cert:'98765 01 55 2024 1 00002 002 7654321-01',
+  certidao:'12345 01 55 2024 1 00001 001 1234567-89',notary:'3º Ofício de Notas de Fortaleza',
+  witness:'Maria Oliveira Santos',process_num:'0001234-56.2026.8.06.0001',
+  registro_conselho:'CRM-CE 12345',service_cert:'0123456789',
+  // contato
+  phone:'(85) 90000-0000',phone_responsavel:'(85) 90000-0000',email:'nome@exemplo.com',
+  // datas/hora
+  date:'15/12/2026',date_evento:'15/12/2026',dob:'15/12/2026',dob_cliente:'15/12/2026',
+  dob_pai:'15/12/2026',dob_mae:'15/12/2026',time:'14:30',age:'32',hire_date:'15/12/2026',
+  // medidas
+  weight:'68,5 kg',height:'1,70 m',
+  // nomes
+  nome:'Maria Oliveira Santos',nome_generico:'Maria Oliveira Santos',nome_completo:'Maria Oliveira Santos',
+  nome_paciente:'Maria Oliveira Santos',nome_cliente:'João da Silva',nome_condutor:'Carlos Eduardo Lima',
+  nome_profissional:'Dr. Carlos Eduardo Lima',nome_responsavel:'Ana Paula Souza',
+  nome_pai:'José Carlos Souza',nome_mae:'Maria das Graças Souza',nome_conjuge:'Fernanda Lima',
+  nome_professor:'Prof. Roberto Alves',nome_gestor:'Patrícia Mendes',nome_medico:'Dr. Ricardo Nunes',
+  nome_aluno:'Ana Beatriz Costa',
+  // endereço
+  address:'Rua das Flores, 123',street:'Rua das Flores',neighborhood:'Centro',city:'Fortaleza',
+  estado:'CE',org:'SSP-CE',pronoun:'Sr(a)',
+  // saúde
+  cartao_sus:'898 0012 3456 7890',convenio:'Unimed',allergy:'Dipirona, penicilina',
+  medication:'Losartana 50mg',cid:'J45',blood_pressure:'120/80 mmHg',blood_type:'O+',
+  bed:'Leito 12 - Ala B',specialty:'Cardiologia',exam:'Hemograma completo',symptom:'Febre e tosse seca',
+  gender:'Feminino',marital:'Casado(a)',yesno:'Sim',status:'Ativo',
+  // educação
+  school:'Colégio Santa Maria',course:'Engenharia Civil',class_grade:'3º ano B',subject:'Matemática',
+  invoice_num:'000.001.234',grade:'8,5',workload:'60h',semester:'2026.1',
+  diploma:'Bacharel em Administração',transcript:'Histórico — 42 disciplinas cursadas',
+  // financeiro
+  money:'R$ 150,00',income:'R$ 2.500,00',bank_agency:'1234',bank_account:'12345-6',
+  bank_name:'Banco do Brasil',pix:'nome@exemplo.com',boleto:'34191.79001 01043.510047 91020.150008 1 96610000015000',
+  installment:'3/12',credit_card:'**** **** **** 1234',job_title:'Analista Administrativo',
+  // veículo
+  plate:'ABC-1234',renavam:'12345678901',chassis:'9BWZZZ377VT004251',vehicle_color:'Prata',fuel:'Flex',
+  // outros
+  num:'000123',unit:'Unidade Centro',disease:'Hipertensão arterial',model:'Padrão',type:'Comum',
+  transaction_id:'E12345678202612150001234567890',codigo_numerico:'000123',codigo_generico:'AB1234',
+};
+function _titleCasePt(s){
+  s=String(s||'').replace(/\s+/g,' ').replace(/[:：]\s*$/,'').trim();
+  if(!s)return s;
+  const small=new Set(['do','da','de','dos','das','e','em','no','na']);
+  return s.toLowerCase().split(' ').map((w,i)=>{
+    if(!w)return w;
+    if(i>0&&small.has(w))return w;
+    return w.charAt(0).toUpperCase()+w.slice(1);
+  }).join(' ');
+}
+function _autoPickCategory(family){
+  if(!family||!A.categories||!A.categories.length)return null;
+  const hint=FAMILY_CAT_HINTS[family];if(!hint)return null;
+  const found=A.categories.find(c=>hint.test(c.name||''));
+  return found?found.id:null;
+}
+// Um rótulo pode juntar vários pedaços de informação diferentes (ex: "Nome do
+// paciente / CPF / Data de nascimento" tudo numa linha só, comum em PDF
+// escaneado onde as colunas viraram um texto só). detectFieldKind só aplica o
+// PRIMEIRO papel que bate — por isso a IA "reconhece só um". Esta função acha
+// TODOS os papéis diferentes presentes no texto, agrupados por família, pra
+// avisar quando dá pra separar em mais de um campo.
+function _detectAllKindsInText(probe){
+  const matches=FIELD_KIND_RULES.filter(r=>r.test.test(probe));
+  const byFam={};
+  matches.forEach(r=>{
+    const fam=KIND_FAMILY[r.kind]||'outros';
+    if(!byFam[fam])byFam[fam]=r.kind; // guarda o papel mais específico já visto da família
+  });
+  return byFam; // {familia: kind}
+}
+// Aplica título bonito + categoria + visibilidade num campo já com "kind" detectado.
+// Compartilhado entre o botão de 1 campo (aiConfigureField) e o bulk (detectAllFields),
+// assim os dois ajudam igual, sem duplicar a lógica.
+function _aiApplyLabelCatVis(f,kind){
+  const family=kind?KIND_FAMILY[kind]:null;
+  const niceLabel=kind?_titleCasePt(FIELD_KIND_LABELS[kind]||f.label):_titleCasePt(f.label);
+  if(niceLabel)f.label=niceLabel;
+  if(!f.categoryId){
+    const cid=_autoPickCategory(family);
+    if(cid)f.categoryId=cid;
+  }
+  // Só sugere ocultar se o rótulo claramente indicar um campo interno/de sistema —
+  // nunca esconde algo que pareça informação que a pessoa preencheria.
+  if(/\bid\b|c[óo]digo\s*interno|hash|protocolo\s*interno/i.test(f.label||''))f.formHidden=true;
+}
+// ── "💬 Explique o que é esse campo" — a pessoa digita em palavras o que o
+// campo representa ("nome do bairro do paciente", "CPF do responsável"...) e a
+// IA usa a MESMA lista de palavras-chave (FIELD_KIND_RULES), só que testando
+// contra a explicação em vez do rótulo/valor do PDF. Como quem escreveu foi a
+// própria pessoa, isso vale como reconhecimento de ALTA confiança — resolve de
+// vez os casos que o valor sozinho nunca vai conseguir distinguir (bairro vs
+// nome vs cidade, por exemplo, que têm o mesmo "formato" de texto).
+function _aiChatEsc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function _aiChatRenderMsg(text,from){
+  const log=document.getElementById('ai-chat-log');if(!log)return;
+  const isBot=from==='bot';
+  const div=document.createElement('div');
+  div.style.cssText='max-width:88%;padding:7px 10px;border-radius:10px;font-size:12px;line-height:1.5;white-space:pre-wrap;'
+    +(isBot?'align-self:flex-start;background:var(--surf);border:1px solid var(--line);color:var(--txt)'
+            :'align-self:flex-end;background:var(--acc);color:#fff');
+  div.innerHTML=_aiChatEsc(text);
+  log.appendChild(div);
+  log.scrollTop=log.scrollHeight;
+}
+function _aiChatRenderQuick(opts){
+  A._aiChatOpts=opts||[];
+  const q=document.getElementById('ai-chat-quick');if(!q)return;
+  q.innerHTML=(opts||[]).map((o,i)=>'<button class="btn-autofill" style="padding:4px 9px;font-size:11px;margin:0" onclick="aiChatQuick('+i+')">'+_aiChatEsc(o)+'</button>').join('');
+}
+function _aiChatBot(text,opts){_aiChatRenderMsg(text,'bot');_aiChatRenderQuick(opts||[]);}
+// Reinicia a conversa pro campo selecionado — chamado toda vez que troca de campo.
+function _aiChatReset(fid){
+  A._aiChat={fid:fid,step:'start'};
+  const log=document.getElementById('ai-chat-log');if(log)log.innerHTML='';
+  _aiChatRenderQuick([]);
+  if(!fid)return;
+  const f=A.fields.find(x=>x.id===fid);
+  if(!f)return;
+  if(f.type!=='text'){
+    _aiChatBot('Este campo é do tipo "'+f.type+'" — ele já define sozinho como aparece no formulário, não precisa de conversa aqui.');
+    A._aiChat.step='na';
+    return;
+  }
+  // Antes de perguntar qualquer coisa, confere se o PRÓPRIO campo (a caixa desenhada
+  // em cima do PDF) já veio colando mais de um tipo de informação junto — isso é
+  // diferente de errar o reconhecimento: é a caixa em si cobrindo, por exemplo, o
+  // nome E a data juntos, porque a extração juntou os dois textos numa região só.
+  // Nesse caso editar vira uma confusão (editar "só uma parte" mexe em tudo), então
+  // avisa e oferece dividir a caixa em campos separados ANTES de qualquer pergunta.
+  const probe0=((f.label||'')+' '+(f.defaultValue||'')).trim();
+  const allKinds0=_detectAllKindsInText(probe0);
+  const fams0=Object.keys(allKinds0);
+  if(fams0.length>1){
+    const names0=fams0.map(fm=>FIELD_KIND_LABELS[allKinds0[fm]]||allKinds0[fm]).join(' + ');
+    const splitN=Math.min(3,Math.max(2,fams0.length));
+    _aiChatRenderMsg('⚠ Esse campo (a caixa em cima do PDF) parece juntar mais de uma informação diferente: '+names0+'.\nEditar assim mistura tudo — o melhor é dividir em '+splitN+' campos separados antes de configurar.','bot');
+    const log=document.getElementById('ai-chat-log');
+    if(log){
+      const div=document.createElement('div');
+      div.style.cssText='align-self:flex-start';
+      div.innerHTML='<button class="btn-autofill" style="padding:5px 10px;font-size:11px" onclick="splitSel('+splitN+')">✂ Dividir em '+splitN+' campos agora</button>';
+      log.appendChild(div);log.scrollTop=log.scrollHeight;
+    }
+  }
+  _aiChatBot('Oi! Me conta o que é esse campo, e pode já mandar tudo numa frase só: "é o CPF do responsável, fica oculto, limite de 14" — eu aplico tudo de uma vez. Também mudo nome, máscara, maiúsculo, categoria, tipo do campo (assinatura, foto, QR...), valor padrão e sincronizar com outro campo, a qualquer momento da conversa.');
+}
+function aiChatSend(){
+  const inp=document.getElementById('ai-chat-input');
+  const text=(inp?inp.value:'').trim();
+  if(!text)return;
+  if(inp)inp.value='';
+  _aiChatUser(text);
+}
+function aiChatQuick(i){
+  const val=(A._aiChatOpts||[])[i];
+  if(val===undefined)return;
+  _aiChatUser(val);
+}
+function _aiChatUser(text){
+  if(!A._aiChat||A._aiChat.step==='na'){ptToast('Selecione um campo de texto primeiro.');return;}
+  _aiChatRenderMsg(text,'user');
+  _aiChatRenderQuick([]);
+  _aiChatHandle(text);
+}
+// Aplica no campo de verdade (painel + histórico + redesenho) — chamado toda vez
+// que a conversa decide algo novo, pra já ir refletindo ao vivo.
+function _aiChatSync(f){
+  if(A.sel===f.id){
+    const pl=document.getElementById('p-label');if(pl)pl.value=f.label;
+    const pph=document.getElementById('p-ph');if(pph)pph.value=f.placeholder||'';
+    const pml=document.getElementById('p-maxlen');if(pml)pml.value=f.maxLen||0;
+    const pcat=document.getElementById('p-cat');if(pcat)pcat.value=f.categoryId||'';
+    if(typeof setTog==='function'){setTog('t-uc',f.uppercase);setTog('t-fh',f.formHidden);}
+  }
+  saveH();updFL();redraw();if(typeof updPV==='function')updPV();
+}
+function _aiChatPreview(f){
+  const exBox=document.getElementById('ai-field-preview');if(!exBox)return;
+  const kind=f._autoKind;
+  const base=kind?String(kind).replace(/_.*/,''):'';
+  const example=AI_KIND_EXAMPLE[kind]||AI_KIND_EXAMPLE[base]||f.placeholder||'(exemplo)';
+  exBox.style.display='block';
+  exBox.innerHTML='<div style="font-size:10.5px;color:var(--txt2);margin-bottom:4px">Assim fica no formulário (pela conversa):</div>'
+    +'<div style="font-size:12.5px;font-weight:600;color:var(--txt)">'+_aiChatEsc(f.label)
+    +(f.formHidden?' <span style="color:var(--txt3);font-weight:400;font-size:11px">(oculto — não aparece)</span>':'')+'</div>'
+    +(!f.formHidden?'<div style="margin-top:5px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surf);font-size:12px;color:var(--txt3)">'+_aiChatEsc(example)+'</div>':'');
+}
+// Máquina de conversa — cada "step" decide o que fazer com o que a pessoa escreveu
+// e qual pergunta fazer em seguida. Não é uma IA de verdade (sem modelo nenhum por
+// trás), mas conduz um diálogo de verdade: pergunta, espera resposta, confirma.
+// ── INTÉRPRETE DE COMANDOS — em vez de um script rígido de perguntas fixas,
+// toda mensagem é lida de uma vez procurando QUALQUER tanto de instrução que
+// tiver dentro ("chama de X, deixa maiúsculo, limite de 11 e oculto" tudo numa
+// frase só já aplica os 4). Só pergunta de volta o que realmente falta saber.
+const AI_CHAT_ACK=['Show!','Beleza!','Feito!','Prontinho!','Combinado!','Entendido!','Ótimo, já ajustei!','Pode deixar!'];
+const AI_CHAT_ASKMORE=['Mais alguma coisa nesse campo?','Quer ajustar outra coisa?','Precisa de mais algum ajuste?','Falta mais alguma coisa pra ficar do seu jeito?','Mais algum detalhe?'];
+function _aiChatPick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function _aiChatFindFieldByLabel(text,excludeId){
+  const low=_normBr(text);
+  if(!low)return null;
+  return A.fields.find(o=>o.id!==excludeId&&o.type==='text'&&_normBr(o.label||'').includes(low))||null;
+}
+// Lê o texto inteiro e aplica TUDO que reconhecer, devolvendo a lista do que mudou
+// (pra confirmar de forma específica) — nunca só "ok", sempre dizendo o que fez.
+function _aiChatInterpret(f,text){
+  const low=text.toLowerCase();
+  const changes=[];
+  // 1) TIPO do campo — muda o que o resto do campo sequer significa, checa primeiro.
+  const typeMap=[
+    [/assinatura/, 'sig','virou campo de ASSINATURA'],
+    [/foto|3x4|3 *x *4/,'photo','virou campo de FOTO 3x4'],
+    [/qr\s*code|qrcode/,'qr','virou campo de QR CODE'],
+    [/marca d.?[áa]gua|watermark/,'wm','virou MARCA D\'ÁGUA (só prévia)'],
+    [/desenho livre|rabisco/,'draw','virou campo de DESENHO LIVRE'],
+    [/apagar [áa]rea|borracha/,'erase','virou ÁREA DE APAGAR'],
+    [/est[áa]tico|texto fixo(?! no)|vira(?:r)? template/,'static','virou campo ESTÁTICO (texto fixo de template)'],
+    [/carimbo|data\s*\/?\s*hora.*autom[áa]tic|autom[áa]tic.*data\s*\/?\s*hora/,'timestamp','virou DATA/HORA AUTOMÁTICA (gerada na hora)'],
+    [/lista|sele[çc][ãa]o|dropdown|op[çc][õo]es pra escolher/,'select','virou campo de SELEÇÃO (lista)'],
+    [/estado.*\buf\b|\buf\b.*estado|campo de estado\b/,'state','virou campo de ESTADO (UF)'],
+    [/volta(?:r)? pra texto|campo de texto normal|texto edit[áa]vel simples/,'text','voltou a ser TEXTO EDITÁVEL normal'],
+  ];
+  for(const[re,val,desc] of typeMap){
+    if(re.test(low)&&f.type!==val){
+      if(A.sel===f.id)ap('type',val);else f.type=val;
+      changes.push(desc);
+      break; // só um tipo novo por mensagem
+    }
+  }
+  const isText=f.type==='text';
+  // 2) VISIBILIDADE — checa "oculto" antes de "visível" pra não confundir frase tipo
+  // "não quero que fique oculto, quero visível" (bate as duas, a ordem decide).
+  // IMPORTANTE: registra a confirmação SEMPRE que a palavra bater, mesmo se o campo
+  // já estava assim — senão, quando a pessoa confirma algo que já era o padrão (ex:
+  // campo já visível e ela responde "fica visível"), nada é reconhecido e cai errado
+  // no "não entendi" (foi exatamente o bug relatado).
+  if(/ocult|escond|n[ãa]o aparece|sumir|invis[íi]vel/.test(low)){
+    const already=f.formHidden;f.formHidden=true;
+    changes.push(already?'confirmado: continua oculto':'ficou OCULTO (não aparece mais no formulário)');
+  }else if(/vis[íi]vel|edit[áa]vel|aparec[ae]|mostrar no formul[áa]rio/.test(low)){
+    const already=!f.formHidden;f.formHidden=false;
+    changes.push(already?'confirmado: continua visível':'ficou VISÍVEL no formulário');
+  }
+  // 3) MAIÚSCULO/minúsculo
+  if(/mai[úu]sculo|caixa alta/.test(low)){
+    const already=f.uppercase;f.uppercase=true;
+    changes.push(already?'confirmado: já estava em maiúsculo':'texto passa sempre em MAIÚSCULO');
+  }else if(/min[úu]sculo|caixa baixa/.test(low)){
+    const already=!f.uppercase;f.uppercase=false;
+    changes.push(already?'confirmado: sem maiúsculo forçado':'não força mais maiúsculo');
+  }
+  // 4) LIMITE DE CARACTERES
+  let mLen=low.match(/(\d+)\s*(?:car[áa]cter|d[íi]gito|letra)/)||low.match(/limite\s*(?:de|:)?\s*(\d+)/);
+  if(mLen){
+    const n=parseInt(mLen[1],10);const already=f.maxLen===n;f.maxLen=n;
+    changes.push(already?'confirmado: limite já era '+n:'limite de '+n+' caractere(s)');
+  }else if(/sem limite|sem m[áa]ximo/.test(low)){
+    const already=!f.maxLen;f.maxLen=0;
+    changes.push(already?'confirmado: já estava sem limite':'sem limite de caracteres');
+  }
+  // 5) MÁSCARA/FORMATO — só faz sentido pra campo de texto
+  if(isText){
+    const maskMap=[
+      [/\bcpf\b/,'cpf',14,'000.000.000-00','formato de CPF'],
+      [/\bcnpj\b/,'cnpj',18,'00.000.000/0000-00','formato de CNPJ'],
+      [/\brg\b|registro geral/,'rg',12,'00.000.000-0','formato de RG'],
+      [/\bcep\b/,'cep',9,'00000-000','formato de CEP'],
+      [/telefone|celular|whatsapp/,'phone',15,'(00) 00000-0000','formato de telefone'],
+      [/\be-?mail\b/,'email',0,'nome@exemplo.com','formato de e-mail'],
+      [/\bhora\b|hor[áa]rio/,'time',5,'HH:MM','formato de horário'],
+      [/\bdata\b/,'date',10,'DD/MM/AAAA','formato de data'],
+      [/dinheiro|\br\$|valor em reais/,'dec',0,'Valor (R$)','formato de dinheiro'],
+      [/\bplaca\b/,'placa',7,'ABC-1234','formato de placa de veículo'],
+      [/s[óo]\s*n[úu]mero|somente n[úu]mero|apenas n[úu]mero|s[óo] d[íi]gito/,'int',0,'','só aceita números'],
+      [/texto livre|sem formato|qualquer texto/,'',0,'','sem máscara, texto livre'],
+    ];
+    for(const[re,mask,maxLen,ph,desc] of maskMap){
+      if(re.test(low)){
+        const already=f.mask===mask;
+        f.mask=mask;if(maxLen&&!mLen)f.maxLen=maxLen;if(ph)f.placeholder=ph;
+        changes.push(already?'confirmado: '+desc:desc);break;
+      }
+    }
+  }
+  // 6) RENOMEAR / TÍTULO NO FORMULÁRIO
+  const labelM=text.match(/(?:chama(?:r)?|chame|nomeia(?:r)?|renomeia(?:r)?|t[íi]tulo|r[óo]tulo)\s*(?:de|como|pra|para)?\s*[:\-]?\s*["“']?([^"”'\n]{2,60})$/i);
+  if(labelM){
+    const newLabel=_titleCasePt(labelM[1].trim());
+    if(newLabel&&newLabel!==f.label){f.label=newLabel;changes.push('título do formulário virou "'+newLabel+'"');}
+  }
+  // 7) VALOR PADRÃO / PLACEHOLDER
+  const dvM=text.match(/(?:valor\s*padr[ãa]o|valor\s*fixo|preenche(?:r)?\s*com|coloca(?:r)?\s*)\s*[:\-]?\s*["“']?([^"”'\n]{1,60})$/i);
+  if(dvM&&isText){
+    const nv=dvM[1].trim().replace(/\s*como valor$/i,'');
+    if(nv&&nv!==f.defaultValue){f.defaultValue=nv;changes.push('valor padrão virou "'+nv+'"');}
+  }
+  const phM=text.match(/placeholder\s*[:\-]?\s*["“']?([^"”'\n]{1,60})$/i);
+  if(phM){const nv=phM[1].trim();if(nv&&nv!==f.placeholder){f.placeholder=nv;changes.push('exemplo (placeholder) virou "'+nv+'"');}}
+  // 8) CATEGORIA — se não existir uma parecida, cria na hora
+  const catM=text.match(/categoria\s*[:\-]?\s*["“']?([^"”'\n]{2,40})$/i);
+  if(catM){
+    const name=catM[1].trim();
+    let cat=A.categories.find(c=>_normBr(c.name||'').includes(_normBr(name))||_normBr(name).includes(_normBr(c.name||'')));
+    if(!cat){newCat(name);cat=A.categories[A.categories.length-1];}
+    if(cat&&f.categoryId!==cat.id){f.categoryId=cat.id;changes.push('categoria "'+cat.name+'"');}
+  }
+  // 9) SINCRONIZAR COM OUTRO CAMPO
+  const syncM=text.match(/sincroniza(?:r)?\s*(?:com)?\s*[:\-]?\s*["“']?([^"”'\n]{2,60})$/i);
+  if(syncM&&isText){
+    const master=_aiChatFindFieldByLabel(syncM[1].trim(),f.id);
+    if(master){
+      if(!master.syncId)master.syncId=master.id;
+      f.syncId=master.syncId;f.formHidden=true;
+      if(typeof updSyncStatus==='function'){updSyncStatus(master);updSyncStatus(f);}
+      changes.push('sincronizado com "'+master.label+'" (fica oculto e se preenche sozinho)');
+    }else{
+      changes.push('__SYNC_NOT_FOUND__'+syncM[1].trim());
+    }
+  }
+  return changes;
+}
+function _aiChatHandle(text){
+  const st=A._aiChat;
+  const f=A.fields.find(x=>x.id===st.fid);
+  if(!f)return;
+  const low=text.toLowerCase();
+  // Confirmação pendente de apagar o campo (ação mais "pesada" — sempre confirma antes).
+  if(st.pendingDelete){
+    st.pendingDelete=false;
+    if(/^sim|confirmo|pode apagar|apaga(?:r)?/.test(low)){
+      ptToast('🗑 Campo apagado (Ctrl+Z pra desfazer)');
+      rmF(f.id); // esconde o painel/chat (selF(null) é chamado aqui dentro)
+      return;
+    }
+    _aiChatBot('Ok, não apaguei nada. '+_aiChatPick(AI_CHAT_ASKMORE));
+    return;
+  }
+  if(/apaga(?:r)?\s*(?:esse|este)?\s*campo|remove(?:r)?\s*(?:esse|este)?\s*campo|deleta(?:r)?\s*(?:esse|este)?\s*campo/.test(low)){
+    st.pendingDelete=true;
+    _aiChatBot('Tem certeza que quer apagar esse campo ("'+f.label+'")? Responda "sim" pra confirmar.');
+    return;
+  }
+  if(/sugest[ãa]o completa|ver sugest[ãa]o|an[áa]lise completa/.test(low)){
+    _aiChatBot('Abrindo a sugestão completa desse campo...');
+    showAiSuggestionModal(f.id);
+    return;
+  }
+  // "Divide"/"divide esse campo" a qualquer momento, não só no aviso automático —
+  // reconta pelo conteúdo ATUAL do campo (label+valor), não pela explicação digitada.
+  if(/divid(e|ir)/.test(low)&&!/j[áa] n[ãa]o|cancela/.test(low)){
+    const probeD=((f.label||'')+' '+(f.defaultValue||'')).trim();
+    const allKindsD=_detectAllKindsInText(probeD);
+    const famsD=Object.keys(allKindsD);
+    if(famsD.length>1){
+      const splitND=Math.min(3,Math.max(2,famsD.length));
+      _aiChatBot('Dividindo em '+splitND+' campos...');
+      splitSel(splitND);
+    }else{
+      _aiChatBot('Esse campo não parece juntar tipos diferentes de informação (pelo que ele tem hoje) — não tem o que dividir. Se quiser dividir por outro motivo, usa o botão "✂ Dividir campo" na barra de ferramentas e marca manualmente onde cortar.');
+    }
+    return;
+  }
+  // ── ITENS DO CARDÁPIO "o que ajustar" — cada botão pede o detalhe que falta
+  // antes de aplicar (ex: "mudar o nome" sozinho não diz qual nome novo).
+  if(/^mudar o nome do campo$/.test(low)){
+    _aiChatBot('Qual o novo nome pro campo?');st.step='await_label';return;
+  }
+  if(/^visível ou oculto$/.test(low)){
+    _aiChatBot('Fica visível (a pessoa preenche) ou oculto (preenchido sozinho)?',['Fica visível, editável','Fica oculto']);
+    st.step='ask_visibility2';return;
+  }
+  if(/^mudar m[áa]scara\/?formato$/.test(low)){
+    _aiChatBot('Qual formato?',['CPF','CNPJ','RG','CEP','Telefone','Data','Horário','Dinheiro (R$)','Só números','Texto livre']);
+    st.step='await_mask';return;
+  }
+  if(/^deixar mai[úu]sculo$/.test(low)){
+    f.uppercase=true;_aiChatSync(f);_aiChatPreview(f);
+    _aiChatBot(_aiChatPick(AI_CHAT_ACK)+' Vai sempre em MAIÚSCULO agora.\n'+_aiChatPick(AI_CHAT_ASKMORE),['Já está bom ✓','Quero ajustar mais algo']);
+    st.step='ask_more';return;
+  }
+  if(/^limite de car[áa]cteres$/.test(low)){
+    _aiChatBot('Quantos caracteres no máximo?');st.step='await_maxlen';return;
+  }
+  if(/^mudar categoria$/.test(low)){
+    _aiChatBot('Qual categoria?');st.step='await_cat';return;
+  }
+  if(/^sincronizar com outro campo$/.test(low)){
+    _aiChatBot('Com qual campo? Digite o rótulo dele (ex: "Nome do Paciente").');st.step='await_sync';return;
+  }
+  // ── RESPOSTAS LIVRES DEPOIS DE UM DOS ITENS ACIMA — aplica direto, sem precisar
+  // repetir a palavra-chave ("chama de", "categoria"...) que normalmente seria exigida.
+  if(st.step==='await_label'){
+    const nv=_titleCasePt(text.trim());
+    if(nv){f.label=nv;_aiChatSync(f);_aiChatPreview(f);
+      _aiChatBot(_aiChatPick(AI_CHAT_ACK)+' Agora o campo se chama "'+nv+'".\n'+_aiChatPick(AI_CHAT_ASKMORE),['Já está bom ✓','Quero ajustar mais algo']);
+      st.step='ask_more';return;
+    }
+    _aiChatBot('Não entendi o nome — digite só o texto que quer ver no formulário.');return;
+  }
+  if(st.step==='await_mask'){
+    const changesM=_aiChatInterpret(f,text);
+    _aiChatSync(f);_aiChatPreview(f);
+    const realM=changesM.filter(c=>!c.startsWith('__SYNC_NOT_FOUND__'));
+    if(realM.length){
+      _aiChatBot(_aiChatPick(AI_CHAT_ACK)+' Ajustei: '+realM.join(', ')+'.\n'+_aiChatPick(AI_CHAT_ASKMORE),['Já está bom ✓','Quero ajustar mais algo']);
+      st.step='ask_more';return;
+    }
+    _aiChatBot('Não reconheci esse formato — tenta CPF, CNPJ, RG, CEP, telefone, data, horário, dinheiro, só números ou texto livre.',
+      ['CPF','CNPJ','RG','CEP','Telefone','Data','Horário','Dinheiro (R$)','Só números','Texto livre']);
+    return;
+  }
+  if(st.step==='await_maxlen'){
+    const m=text.match(/\d+/);
+    if(m){f.maxLen=parseInt(m[0],10);_aiChatSync(f);_aiChatPreview(f);
+      _aiChatBot(_aiChatPick(AI_CHAT_ACK)+' Limite de '+m[0]+' caracteres.\n'+_aiChatPick(AI_CHAT_ASKMORE),['Já está bom ✓','Quero ajustar mais algo']);
+      st.step='ask_more';return;
+    }
+    _aiChatBot('Me diz só o número de caracteres (ex: 11).');return;
+  }
+  if(st.step==='await_cat'){
+    const name=text.trim();
+    let cat=A.categories.find(c=>_normBr(c.name||'').includes(_normBr(name))||_normBr(name).includes(_normBr(c.name||'')));
+    if(!cat&&name){newCat(name);cat=A.categories[A.categories.length-1];}
+    if(cat){f.categoryId=cat.id;_aiChatSync(f);_aiChatPreview(f);
+      _aiChatBot(_aiChatPick(AI_CHAT_ACK)+' Categoria "'+cat.name+'".\n'+_aiChatPick(AI_CHAT_ASKMORE),['Já está bom ✓','Quero ajustar mais algo']);
+      st.step='ask_more';return;
+    }
+    _aiChatBot('Digite o nome da categoria (crio uma nova se não existir ainda).');return;
+  }
+  if(st.step==='await_sync'){
+    const master=_aiChatFindFieldByLabel(text.trim(),f.id);
+    if(master){
+      if(!master.syncId)master.syncId=master.id;
+      f.syncId=master.syncId;f.formHidden=true;
+      if(typeof updSyncStatus==='function'){updSyncStatus(master);updSyncStatus(f);}
+      _aiChatSync(f);_aiChatPreview(f);
+      _aiChatBot(_aiChatPick(AI_CHAT_ACK)+' Sincronizado com "'+master.label+'" — fica oculto e se preenche sozinho.\n'+_aiChatPick(AI_CHAT_ASKMORE),['Já está bom ✓','Quero ajustar mais algo']);
+      st.step='ask_more';return;
+    }
+    _aiChatBot('Não achei nenhum campo com "'+text.trim()+'" no rótulo — confira o nome e tenta de novo.');
+    return;
+  }
+  if(st.step==='disambig_multi'){
+    const cands=st.candKinds||[];
+    const lowNorm=_normBr(text);
+    const pick=cands.find(k=>lowNorm.includes(_normBr(FIELD_KIND_LABELS[k]||k)))||cands.find(k=>low.includes(k));
+    if(!pick){
+      _aiChatBot('Não entendi qual — clica numa das opções ou escreve o nome de uma delas.',cands.map(k=>FIELD_KIND_LABELS[k]||k));
+      return;
+    }
+    const kindRule=FIELD_KIND_RULES.find(r=>r.kind===pick);
+    if(kindRule){f.placeholder=kindRule.placeholder;f.mask=kindRule.mask;if(kindRule.maxLen)f.maxLen=kindRule.maxLen;if(kindRule.uppercase)f.uppercase=true;}
+    f._autoKind=pick;
+    const family=KIND_FAMILY[pick];
+    if(!f.categoryId){const cid=_autoPickCategory(family);if(cid)f.categoryId=cid;}
+    _aiChatSync(f);
+    const friendly=FIELD_KIND_LABELS[pick]||pick;
+    _aiChatBot('Entendido — esse campo é "'+friendly+'". Fica visível (a pessoa preenche) ou oculto (preenchido sozinho)?',
+      ['Fica visível, editável','Fica oculto']);
+    st.step='ask_visibility2';
+    return;
+  }
+  // ── DESAMBIGUAÇÃO EM VÁRIAS PERGUNTAS — quando a explicação não bate com
+  // nenhuma palavra-chave conhecida, em vez de já perguntar tudo junto (visível/
+  // oculto + formato de uma vez, genérico demais), vai em etapas: primeiro
+  // descobre a CATEGORIA do campo, depois o detalhe certo dela, só então
+  // pergunta visibilidade — fica mais de conversa e acerta mais.
+  if(st.step==='disambig_cat'){
+    if(/nome/.test(low)){
+      f._autoKind='nome_generico';
+      if(!f.categoryId){const cid=_autoPickCategory('pessoal');if(cid)f.categoryId=cid;}
+    }else if(/documento/.test(low)){
+      st.step='disambig_doc';
+      _aiChatBot('Qual documento é esse?',['CPF','RG','CNH','CNPJ','CEP','Outro documento']);
+      return;
+    }else if(/endere[çc]o/.test(low)){
+      st.step='disambig_addr';
+      _aiChatBot('Qual parte do endereço?',['Rua/Avenida','Bairro','Cidade','Estado (UF)','Endereço completo']);
+      return;
+    }else if(/data|hor[áa]rio/.test(low)){
+      st.step='disambig_date';
+      _aiChatBot('É uma data ou um horário?',['Data (DD/MM/AAAA)','Horário (HH:MM)']);
+      return;
+    }else if(/financeiro|valor/.test(low)){
+      f.mask='dec';f.placeholder='Valor (R$)';
+      if(!f.categoryId){const cid=_autoPickCategory('financeiro');if(cid)f.categoryId=cid;}
+    }else if(/c[óo]digo|texto livre/.test(low)){
+      f.mask='';
+    }else{
+      _aiChatBot('Não entendi — escolhe uma das opções ou descreve de outro jeito.',
+        ['Nome de pessoa','Documento (CPF, RG...)','Endereço (rua/bairro/cidade)','Data ou horário','Valor financeiro','Só um código/texto livre']);
+      return;
+    }
+    _aiChatSync(f);
+    _aiChatBot('Entendido! Esse campo deve aparecer pra pessoa preencher (visível), ou fica oculto (preenchido sozinho)?',
+      ['Fica visível, editável','Fica oculto']);
+    st.step='ask_visibility2';
+    return;
+  }
+  if(st.step==='disambig_doc'){
+    if(/cpf/.test(low)){f.mask='cpf';f.maxLen=14;f.placeholder='000.000.000-00';f._autoKind='cpf';}
+    else if(/\brg\b/.test(low)){f.mask='rg';f.maxLen=12;f.placeholder='00.000.000-0';f._autoKind='rg';}
+    else if(/cnh/.test(low)){f.mask='int';f.maxLen=11;f._autoKind='cnh';}
+    else if(/cnpj/.test(low)){f.mask='cnpj';f.maxLen=18;f.placeholder='00.000.000/0000-00';f._autoKind='cnpj';}
+    else if(/cep/.test(low)){f.mask='cep';f.maxLen=9;f.placeholder='00000-000';f._autoKind='cep';}
+    else{f.mask='';}
+    if(!f.categoryId){const cid=_autoPickCategory('documento');if(cid)f.categoryId=cid;}
+    _aiChatSync(f);
+    _aiChatBot('Entendido! Esse campo deve aparecer pra pessoa preencher (visível), ou fica oculto (preenchido sozinho)?',
+      ['Fica visível, editável','Fica oculto']);
+    st.step='ask_visibility2';
+    return;
+  }
+  if(st.step==='disambig_addr'){
+    if(/rua|avenida/.test(low))f._autoKind='street';
+    else if(/bairro/.test(low))f._autoKind='neighborhood';
+    else if(/cidade/.test(low))f._autoKind='city';
+    else if(/estado|\buf\b/.test(low)){f._autoKind='estado';f.maxLen=2;}
+    else f._autoKind='address';
+    if(!f.categoryId){const cid=_autoPickCategory('endereco');if(cid)f.categoryId=cid;}
+    _aiChatSync(f);
+    _aiChatBot('Entendido! Esse campo deve aparecer pra pessoa preencher (visível), ou fica oculto (preenchido sozinho)?',
+      ['Fica visível, editável','Fica oculto']);
+    st.step='ask_visibility2';
+    return;
+  }
+  if(st.step==='disambig_date'){
+    if(/hor[áa]rio/.test(low)){f.mask='time';f.maxLen=5;f.placeholder='HH:MM';f._autoKind='time';}
+    else{f.mask='date';f.maxLen=10;f.placeholder='DD/MM/AAAA';f._autoKind='date';}
+    _aiChatSync(f);
+    _aiChatBot('Entendido! Esse campo deve aparecer pra pessoa preencher (visível), ou fica oculto (preenchido sozinho)?',
+      ['Fica visível, editável','Fica oculto']);
+    st.step='ask_visibility2';
+    return;
+  }
+  if(st.step==='ask_visibility2'){
+    if(/ocult|escond|n[ãa]o aparece/.test(low))f.formHidden=true;
+    else if(/vis[íi]vel|edit[áa]vel|aparec/.test(low))f.formHidden=false;
+    else{
+      _aiChatBot('Não entendi — ele aparece pro usuário preencher (visível) ou fica escondido (oculto)?',
+        ['Fica visível, editável','Fica oculto']);
+      return;
+    }
+    _aiChatSync(f);_aiChatPreview(f);
+    _aiChatBot(_aiChatPick(AI_CHAT_ACK)+' Já configurei tudo certinho.\n'+_aiChatPick(AI_CHAT_ASKMORE),
+      ['Já está bom ✓','Quero ajustar mais algo']);
+    st.step='ask_more';
+    return;
+  }
+  // Primeira mensagem (ou campo "zerado" sem rótulo ainda) — trata como a descrição
+  // do que o campo É, igual antes, e já pergunta o que falta pra fechar a config.
+  const isFirstMsg=(st.step==='start');
+  const isText=f.type==='text';
+  if(isFirstMsg){
+    // Antes de tudo, confere se a explicação junta mais de UMA coisa diferente
+    // (ex: "bairro da unidade e data") — nesses casos, escolher a primeira que bateu
+    // seria um chute (foi exatamente o que a pessoa reclamou: "ela é meio burra").
+    const allKinds0=_detectAllKindsInText(text);
+    const fams0=Object.keys(allKinds0);
+    if(fams0.length>1){
+      st.candKinds=fams0.map(fm=>allKinds0[fm]);
+      f.label=_titleCasePt(text);
+      _aiChatBot('Sua explicação parece juntar mais de uma coisa: '+fams0.map(fm=>FIELD_KIND_LABELS[allKinds0[fm]]||allKinds0[fm]).join(' + ')+'. Qual delas é ESSE campo específico (o valor que ele realmente tem)?',
+        st.candKinds.map(k=>FIELD_KIND_LABELS[k]||k));
+      st.step='disambig_multi';
+      return;
+    }
+    const rule=FIELD_KIND_RULES.find(r=>r.test.test(text));
+    f._aiConfidence='alta';
+    f.label=_titleCasePt(text);
+    if(rule){
+      f.placeholder=rule.placeholder;f.mask=rule.mask;
+      if(rule.maxLen)f.maxLen=rule.maxLen;
+      if(rule.uppercase)f.uppercase=true;
+      f._autoKind=rule.kind;
+      const family=KIND_FAMILY[rule.kind];
+      if(!f.categoryId){const cid=_autoPickCategory(family);if(cid)f.categoryId=cid;}
+      st.step='chat';
+    }else{
+      f._autoKind=null;
+      // Não reconheci nada pela explicação — em vez de já perguntar tudo junto
+      // (visível/oculto + formato de uma vez só), vai pergunta por pergunta,
+      // começando pela categoria do campo, pra entender melhor e acertar mais.
+      _aiChatSync(f);
+      st.step='disambig_cat';
+      _aiChatBot('Não conheço uma máscara pronta pra "'+f.label+'". Me ajuda a entender melhor: isso é mais...',
+        ['Nome de pessoa','Documento (CPF, RG...)','Endereço (rua/bairro/cidade)','Data ou horário','Valor financeiro','Só um código/texto livre']);
+      return;
+    }
+  }
+  // Depois (ou junto) roda o intérprete geral — assim a primeira mensagem já pode
+  // vir com tudo junto: "é o CPF do paciente, oculto, limite de 14" aplica tudo de uma vez.
+  const changes=_aiChatInterpret(f,text);
+  _aiChatSync(f);_aiChatPreview(f);
+  const syncFail=changes.find(c=>c.startsWith('__SYNC_NOT_FOUND__'));
+  const realChanges=changes.filter(c=>!c.startsWith('__SYNC_NOT_FOUND__'));
+
+  if(isFirstMsg){
+    const friendly=f._autoKind?(FIELD_KIND_LABELS[f._autoKind]||f._autoKind):null;
+    let msg=friendly?('Entendi — isso é "'+friendly+'". '):'Não achei uma máscara pronta pra isso, mas ';
+    msg+='Vou chamar de "'+f.label+'" no formulário.';
+    if(realChanges.length)msg+='\nJá apliquei também: '+realChanges.join(', ')+'.';
+    // Só pergunta o que ainda falta saber de verdade (não repete pergunta se já veio na mensagem)
+    const missing=[];
+    if(!/ocult|escond|vis[íi]vel|aparec/.test(low))missing.push('se aparece no formulário (visível) ou fica oculto (preenchido sozinho)');
+    if(isText&&!f.mask&&!/texto livre|sem formato/.test(low))missing.push('se tem algum formato fixo (CPF, data, número, dinheiro...) ou é texto livre mesmo');
+    if(missing.length){
+      msg+='\nMe diz também: '+missing.join(' e ')+'?';
+      _aiChatBot(msg,['Fica visível, editável','Fica oculto','É texto livre, sem formato']);
+    }else{
+      msg+='\n'+_aiChatPick(AI_CHAT_ASKMORE);
+      _aiChatBot(msg,['Já está bom ✓','Quero ajustar mais algo']);
+    }
+    return;
+  }
+  if(realChanges.length){
+    let msg=_aiChatPick(AI_CHAT_ACK)+' Ajustei: '+realChanges.join(', ')+'.';
+    if(syncFail)msg+='\n(Não achei nenhum campo com "'+syncFail.replace('__SYNC_NOT_FOUND__','')+'" no rótulo pra sincronizar — confira o nome.)';
+    msg+='\n'+_aiChatPick(AI_CHAT_ASKMORE);
+    _aiChatBot(msg,['Já está bom ✓','Quero ajustar mais algo']);
+    return;
+  }
+  if(syncFail){
+    _aiChatBot('Não achei nenhum campo com "'+syncFail.replace('__SYNC_NOT_FOUND__','')+'" no rótulo pra sincronizar — confira o nome e tenta de novo.');
+    return;
+  }
+  if(/j[áa] est[áa]|bom\b|^ok$|pronto|^sim$|perfeito|^obrigad/.test(low)){
+    _aiChatBot('Perfeito! 🙂 Se quiser mudar qualquer coisa nesse campo (nome, máscara, visível/oculto, categoria, sincronizar com outro campo, limite de caracteres, tipo do campo...) é só me falar a qualquer momento.');
+    return;
+  }
+  // "Quero ajustar mais algo" (ou parecido) sem nenhum comando junto — em vez de cair
+  // no "não entendi", mostra um cardápio de botões com as opções mais comuns pra
+  // clicar direto, já que a pessoa só avisou que quer mexer em algo, sem dizer o quê.
+  if(/ajust|mudar|outra coisa|mais algo|mexer/.test(low)){
+    _aiChatBot('Me diz o que ajustar (ou clica numa opção):',
+      ['Mudar o nome do campo','Visível ou oculto','Mudar máscara/formato','Deixar maiúsculo','Limite de caracteres','Mudar categoria','Sincronizar com outro campo']);
+    return;
+  }
+  // Não entendeu nenhum comando — explica tudo que sabe fazer em vez de repetir
+  // sempre a mesma pergunta de visível/oculto, pra deixar claro o leque de opções.
+  _aiChatBot('Não entendi esse pedido. Eu consigo mexer em: nome do campo ("chama de X"), visível/oculto, máscara (CPF, data, telefone, número, dinheiro...), maiúsculo, limite de caracteres, categoria, tipo do campo (assinatura, foto, QR, estático...), valor padrão, placeholder, sincronizar com outro campo, dividir o campo e apagar o campo. Descreve o que quer mudar.',
+    ['Fica visível, editável','Fica oculto']);
+}
+function aiConfigureField(fid){
+  fid=fid||A.sel;
+  const f=A.fields.find(x=>x.id===fid);
+  if(!f){ptToast('Selecione um campo primeiro.');return;}
+  if(f.type!=='text'){
+    ptToast('A configuração automática é pra campos de texto — este tipo já define sozinho como aparece no formulário.');
+    return;
+  }
+  const probeBefore=((f.label||'')+' '+(f.defaultValue||'')).trim();
+  const allKinds=_detectAllKindsInText(probeBefore); // todos os papéis distintos ANTES de mudar o label
+  const kind=detectFieldKind(fid,false); // reaproveita o mesmo motor do "Detectar todos os campos"
+  _aiApplyLabelCatVis(f,kind);
+
+  if(A.sel===fid){
+    const pl=document.getElementById('p-label');if(pl)pl.value=f.label;
+    const pph=document.getElementById('p-ph');if(pph)pph.value=f.placeholder||'';
+    const pml=document.getElementById('p-maxlen');if(pml)pml.value=f.maxLen||0;
+    const pcat=document.getElementById('p-cat');if(pcat)pcat.value=f.categoryId||'';
+    if(typeof setTog==='function'){setTog('t-uc',f.uppercase);setTog('t-fh',f.formHidden);}
+  }
+  saveH();updFL();redraw();if(typeof updPV==='function')updPV();
+
+  const multiFams=Object.keys(allKinds);
+  const exBox=document.getElementById('ai-field-preview');
+  if(exBox){
+    const base=kind?kind.replace(/_.*/,''):'';
+    const example=AI_KIND_EXAMPLE[kind]||AI_KIND_EXAMPLE[base]||f.placeholder||'(exemplo)';
+    let warnHtml='';
+    if(multiFams.length>1){
+      // Mais de uma família de papel no mesmo texto — provavelmente são campos
+      // diferentes colados num só. Mostra quais e oferece dividir na hora.
+      const names=multiFams.map(fm=>FIELD_KIND_LABELS[allKinds[fm]]||allKinds[fm]).join(' + ');
+      const splitN=Math.min(3,Math.max(2,multiFams.length));
+      warnHtml='<div style="margin-bottom:6px;padding:7px 9px;border:1px solid #f5a52344;border-radius:7px;background:#f5a52314;font-size:11.5px;color:var(--txt)">'
+        +'⚠ Este campo parece juntar vários tipos: <b>'+names+'</b>. A IA só configura um de cada vez — divida primeiro.'
+        +'<div style="margin-top:6px"><button class="btn-autofill" style="padding:5px 10px;font-size:11px" onclick="splitSel('+splitN+')">✂ Dividir em '+splitN+' campos agora</button></div>'
+        +'</div>';
+    }
+    // Confiança baixa = só deu pra adivinhar (cidade/nome pelo valor, sem nenhuma
+    // palavra-chave) — mostra isso bem claro pro usuário saber que precisa conferir,
+    // em vez de passar a impressão de que é certeza igual um CPF/data reconhecidos.
+    const lowConf=f._aiConfidence==='baixa';
+    const confTag=lowConf?'<span style="margin-left:6px;padding:1px 6px;border-radius:10px;background:#f5a52322;color:#d99a1f;font-size:10px;font-weight:600;white-space:nowrap">⚠ palpite — confira</span>':'';
+    exBox.style.display='block';
+    exBox.innerHTML=warnHtml
+      +'<div style="font-size:10.5px;color:var(--txt2);margin-bottom:4px">Assim fica no formulário:</div>'
+      +'<div style="font-size:12.5px;font-weight:600;color:var(--txt);display:flex;align-items:center;flex-wrap:wrap">'+f.label+confTag
+      +(f.formHidden?' <span style="color:var(--txt3);font-weight:400;font-size:11px">(oculto — não aparece)</span>':'')+'</div>'
+      +(!f.formHidden?'<div style="margin-top:5px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surf);font-size:12px;color:var(--txt3)">'+example+'</div>':'');
+  }
+  const friendly=kind?(FIELD_KIND_LABELS[kind]||kind):null;
+  if(multiFams.length>1){
+    ptToast('⚠ Esse campo parece juntar vários tipos diferentes — veja o aviso no painel pra dividir antes de configurar');
+  } else if(friendly&&f._aiConfidence==='baixa'){
+    ptToast('🪄 Palpite: "'+friendly+'" — não tinha nenhuma pista no rótulo, só pelo valor. Confira se bateu certo.');
+  } else {
+    ptToast(friendly
+      ?('🪄 Configurado como "'+friendly+'" — título, categoria e formulário ajustados')
+      :'Título e formulário ajustados (não reconheci um papel específico pelo rótulo/valor — confira categoria e máscara manualmente)');
+  }
+}
 function detectAllFields(){
   const targets=A.fields.filter(f=>f.type==='text');
-  let n=0;
+  let n=0,multiCount=0,lowConfCount=0;
   const foundKinds=new Set();
-  targets.forEach(f=>{const k=detectFieldKind(f.id,false);if(k){n++;foundKinds.add(k);}});
+  const multiIds=[];
+  const lowConfIds=[];
+  targets.forEach(f=>{
+    const probe=((f.label||'')+' '+(f.defaultValue||'')).trim();
+    const allKinds=_detectAllKindsInText(probe);
+    if(Object.keys(allKinds).length>1){multiCount++;multiIds.push(f.id);}
+    const k=detectFieldKind(f.id,false);
+    if(k)foundKinds.add(k);
+    if(k)n++;
+    if(k&&f._aiConfidence==='baixa'){lowConfCount++;lowConfIds.push(f.id);}
+    // Mesmo quando não reconhece um papel específico, ainda arruma o título
+    // (Title Case) e tenta achar categoria — por isso chama sempre, não só quando k existe.
+    _aiApplyLabelCatVis(f,k);
+  });
+  if(A.sel){const sf=A.fields.find(x=>x.id===A.sel);if(sf)selF(A.sel);} // refresca o painel se um campo deles está selecionado
   saveH();updFL();redraw();updPV();
   const st=document.getElementById('ed-status');
   if(st){
@@ -4439,10 +5834,114 @@ function detectAllFields(){
     // da mãe...) em vez da lista genérica antiga — ajuda a conferir rápido se detectou certo.
     const sample=[...foundKinds].slice(0,4).map(k=>FIELD_KIND_LABELS[k]||k).join(', ');
     const extra=foundKinds.size>4?' e mais '+(foundKinds.size-4):'';
+    const multiWarn=multiCount?(' · ⚠ '+multiCount+' campo(s) juntam vários tipos num texto só — selecione cada um e use "✂ Dividir campo" antes de configurar'):'';
+    // Separa claramente os reconhecidos com certeza (palavra-chave/formato) dos que foram
+    // só palpite (cidade/nome pelo valor, sem nenhuma pista) — pra não passar confiança
+    // igual num campo que precisa de conferência manual.
+    const lowWarn=lowConfCount?(' · ⚠ '+lowConfCount+' campo(s) foram só palpite (sem pista nenhuma no PDF) — selecione cada um e confira no painel'):'';
     st.style.display='flex';
-    st.innerHTML='🪄 '+n+' de '+targets.length+' campos reconhecidos: '+(sample||'nenhum papel específico')+extra;
-    setTimeout(()=>{st.style.display='none';},4200);
+    st.innerHTML='🪄 '+n+' de '+targets.length+' campos reconhecidos (título, categoria e formulário já ajustados): '+(sample||'nenhum papel específico')+extra+multiWarn+lowWarn;
+    setTimeout(()=>{st.style.display='none';},(multiCount||lowConfCount)?9000:5200);
   }
+  // Marca visualmente (seleção múltipla) os campos problemáticos (misturados OU só palpite)
+  // pra facilitar achar e conferir — não mexe no valor deles.
+  const flagIds=[...new Set([...multiIds,...lowConfIds])];
+  if(flagIds.length){A.multiSel=new Set(flagIds);redraw();}
+}
+
+// ── SUGESTÃO COMPLETA DA IA (modal) ──
+// Acha outro campo de TEXTO visível com o MESMO valor (normalizado) deste —
+// sinal forte de que o PDF repete a mesma informação em dois lugares
+// (ex: nome do paciente no cabeçalho e de novo no rodapé/assinatura).
+// Nesse caso, em vez de dois campos editáveis que podem ficar desalinhados,
+// sugere sincronizar: um vira "mestre" (editável) e o outro some do formulário,
+// preenchendo sozinho conforme o mestre for editado.
+function _findSyncCandidate(f){
+  const myVal=_normBr((f.defaultValue||'').trim());
+  if(!myVal||myVal.length<3)return null;
+  return A.fields.find(o=>o.id!==f.id&&o.type==='text'&&!o.formHidden&&o.syncId!==f.syncId&&
+    _normBr((o.defaultValue||'').trim())===myVal)||null;
+}
+function showAiSuggestionModal(fid){
+  fid=fid||A.sel;
+  const f=A.fields.find(x=>x.id===fid);
+  const body=document.getElementById('ai-suggest-body');
+  const applyBtn=document.getElementById('ai-suggest-apply');
+  if(!f||!body){ptToast('Selecione um campo primeiro.');return;}
+  if(f.type!=='text'){
+    body.innerHTML='<p>Este campo é do tipo <b>'+f.type+'</b> — sua aparência no formulário já é definida pelo próprio tipo (foto, assinatura, QR, data/hora automática etc.), não há "papel" de texto pra reconhecer aqui.</p>';
+    if(applyBtn)applyBtn.style.display='none';
+    document.getElementById('modal-ai-suggest').classList.add('open');
+    return;
+  }
+  if(applyBtn)applyBtn.style.display='';
+  // Aplica a mesma detecção/config de sempre (reaproveita o motor único) — já ajusta
+  // título, categoria, máscara e visibilidade antes de montar a explicação detalhada.
+  const probeBefore=((f.label||'')+' '+(f.defaultValue||'')).trim();
+  const allKinds=_detectAllKindsInText(probeBefore);
+  const kind=detectFieldKind(fid,false);
+  _aiApplyLabelCatVis(f,kind);
+  saveH();updFL();redraw();if(typeof updPV==='function')updPV();
+  if(A.sel===fid)selF(fid);
+
+  const friendly=kind?(FIELD_KIND_LABELS[kind]||kind):null;
+  const base=kind?kind.replace(/_.*/,''):'';
+  const example=AI_KIND_EXAMPLE[kind]||AI_KIND_EXAMPLE[base]||f.placeholder||'(sem exemplo)';
+  const dup=_findSyncCandidate(f);
+  A._aiSuggestFid=fid;
+  A._aiSuggestDupId=dup?dup.id:null;
+
+  const lowConf=f._aiConfidence==='baixa';
+  let html='';
+  html+='<div><div style="font-size:10.5px;color:var(--txt3);margin-bottom:3px">TIPO RECONHECIDO</div>'
+      +'<div style="font-size:13px;font-weight:600;color:var(--txt)">'+(friendly||'Não reconhecido pelo rótulo nem pelo valor — confira a máscara manualmente')
+      +(lowConf?' <span style="margin-left:4px;padding:1px 6px;border-radius:10px;background:#f5a52322;color:#d99a1f;font-size:10px;font-weight:600;white-space:nowrap">⚠ palpite</span>':'')+'</div>'
+      +(lowConf?'<div style="margin-top:4px;font-size:11.5px;color:var(--txt3)">Não tinha nenhuma palavra-chave perto desse campo no PDF — a IA adivinhou só pelo formato do valor ("'+(f.defaultValue||'')+'"). Confira se bateu certo antes de confiar.</div>':'')
+      +'</div>';
+
+  html+='<div><div style="font-size:10.5px;color:var(--txt3);margin-bottom:3px">COMO APARECE NO FORMULÁRIO</div>';
+  if(f.formHidden){
+    html+='<div>🙈 <b>Oculto</b> — não aparece como campo pro usuário final preencher. O valor fica fixo (ou vem de outro campo sincronizado) e só é usado na hora de gerar o PDF.</div>';
+  }else{
+    html+='<div>👁 <b>Visível</b> — aparece como "'+f.label+'", e a pessoa que for preencher o formulário digita o valor dela ali.'
+        +'<div style="margin-top:5px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surf);font-size:12px;color:var(--txt3)">Exemplo: '+example+'</div></div>';
+  }
+  html+='</div>';
+
+  html+='<div><div style="font-size:10.5px;color:var(--txt3);margin-bottom:3px">EDITÁVEL OU AUTOMÁTICO</div>'
+      +'<div>'+(f.syncId&&syncMaster(f.syncId)&&syncMaster(f.syncId).id!==f.id
+        ?'🔁 <b>Automático</b> — preenchido sozinho com o mesmo valor do campo "'+(syncMaster(f.syncId).label||'')+'" (sincronizados pelo mesmo ID).'
+        :'✍ <b>Editável</b> — quem preenche o formulário digita livremente (com a máscara/limite já configurados).')
+      +'</div></div>';
+
+  if(dup){
+    html+='<div style="padding:9px 10px;border:1px solid #f5a52344;border-radius:8px;background:#f5a52314">'
+        +'⚠ Encontrei outro campo visível com o <b>mesmo valor</b>: "<b>'+(dup.label||'(sem rótulo)')+'</b>". '
+        +'Isso costuma acontecer quando o mesmo dado aparece repetido no PDF (nome no topo e de novo embaixo, por exemplo). '
+        +'Posso sincronizar os dois: "'+(dup.label||'')+'" vira o campo mestre (editável) e este aqui ("'+f.label+'") fica oculto, preenchendo sozinho.'
+        +'<div style="margin-top:7px"><button class="btn-autofill" style="padding:5px 10px;font-size:11px" onclick="_aiApplySyncDuplicate()">🔗 Sincronizar e ocultar este campo</button></div>'
+        +'</div>';
+  }
+
+  body.innerHTML=html;
+  document.getElementById('modal-ai-suggest').classList.add('open');
+}
+function _aiApplySyncDuplicate(){
+  const fid=A._aiSuggestFid,masterId=A._aiSuggestDupId;
+  const f=A.fields.find(x=>x.id===fid),master=A.fields.find(x=>x.id===masterId);
+  if(!f||!master)return;
+  if(!master.syncId)master.syncId=master.id; // usa o próprio id do mestre como syncId — já é único
+  f.syncId=master.syncId;
+  f.formHidden=true;
+  if(typeof updSyncStatus==='function'){updSyncStatus(master);updSyncStatus(f);}
+  saveH();updFL();redraw();if(typeof updPV==='function')updPV();
+  if(A.sel===fid)selF(fid);
+  ptToast('🔗 "'+f.label+'" sincronizado com "'+master.label+'" e oculto do formulário');
+  showAiSuggestionModal(fid);
+}
+function _aiSuggestApplyAll(){
+  closeM('modal-ai-suggest');
+  ptToast('✓ Configuração aplicada');
 }
 
 // ── DIVIDIR CAMPO: separa um campo juntado (ex: "Condutor   Mizael   SP")
@@ -5009,19 +6508,33 @@ async function bldPdf(vals){
   if(A.mode==='image'){
     // Create a fresh PDF page from the image dimensions
     doc=await PDFDocument.create();
-    const raw=atob(A.imgB64);const sd=new Uint8Array(raw.length);
-    for(let i=0;i<raw.length;i++)sd[i]=raw.charCodeAt(i);
-    const isJpeg=(A.imgMime==='image/jpeg'||A.imgMime==='image/jpg');
     let bgImg;
-    try{bgImg=isJpeg?await doc.embedJpg(sd):await doc.embedPng(sd);}
-    catch{
-      // fallback: re-encode via canvas
-      const cv=document.createElement('canvas');cv.width=A.pw;cv.height=A.ph;
-      cv.getContext('2d').drawImage(A.imgEl,0,0,A.pw,A.ph);
-      const b64c=cv.toDataURL('image/png').split(',')[1];
-      const rawc=atob(b64c);const sdc=new Uint8Array(rawc.length);
-      for(let i=0;i<rawc.length;i++)sdc[i]=rawc.charCodeAt(i);
-      bgImg=await doc.embedPng(sdc);
+    if(A.bgEnhance&&A.imgEl){
+      // "✨ Melhorar fundo" ligado: embute uma versão com contraste/nitidez
+      // melhorados, na resolução nativa da imagem (nunca menor que o original).
+      try{
+        const nw=A.imgEl.naturalWidth||A.pw,nh=A.imgEl.naturalHeight||A.ph;
+        const enhCv=_enhanceSourceToCanvas(A.imgEl,nw,nh);
+        const b64e=enhCv.toDataURL('image/png').split(',')[1];
+        const rawe=atob(b64e);const sde=new Uint8Array(rawe.length);
+        for(let i=0;i<rawe.length;i++)sde[i]=rawe.charCodeAt(i);
+        bgImg=await doc.embedPng(sde);
+      }catch(_){bgImg=null;}
+    }
+    if(!bgImg){
+      const raw=atob(A.imgB64);const sd=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++)sd[i]=raw.charCodeAt(i);
+      const isJpeg=(A.imgMime==='image/jpeg'||A.imgMime==='image/jpg');
+      try{bgImg=isJpeg?await doc.embedJpg(sd):await doc.embedPng(sd);}
+      catch{
+        // fallback: re-encode via canvas
+        const cv=document.createElement('canvas');cv.width=A.pw;cv.height=A.ph;
+        cv.getContext('2d').drawImage(A.imgEl,0,0,A.pw,A.ph);
+        const b64c=cv.toDataURL('image/png').split(',')[1];
+        const rawc=atob(b64c);const sdc=new Uint8Array(rawc.length);
+        for(let i=0;i<rawc.length;i++)sdc[i]=rawc.charCodeAt(i);
+        bgImg=await doc.embedPng(sdc);
+      }
     }
     page=doc.addPage([A.pw,A.ph]);
     pgH=A.ph;
@@ -5777,7 +7290,7 @@ async function genHtml(){
       :'';
     if(f.type==='state'){
       const fsPt=Math.max(8,+(f.fontSize||10));
-      const fsDisplay=Math.max(16,Math.round(fsPt*1.333));
+      const fsDisplay=16; // tamanho FIXO e consistente pro formulário web — o tamanho da fonte do PDF (fsPt) é só pra desenhar o PDF final, nunca deve mudar o visual do campo no formulário
       return '<div class="fg"><label for="'+f.id+'">'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
         '<select id="'+f.id+'"'+(f.required?' required':'')+syncAttr+' style="font-size:'+fsDisplay+'px">'+
         '<option value="">Selecione o estado</option>'+
@@ -5787,7 +7300,7 @@ async function genHtml(){
     if(f.type==='select'){
       const opts=(f.selectOptions||'').split('\n').filter(Boolean);
       const fsPt=Math.max(8,+(f.fontSize||10));
-      const fsDisplay=Math.max(16,Math.round(fsPt*1.333));
+      const fsDisplay=16; // tamanho FIXO e consistente pro formulário web — o tamanho da fonte do PDF (fsPt) é só pra desenhar o PDF final, nunca deve mudar o visual do campo no formulário
       return '<div class="fg"><label for="'+f.id+'">'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
         '<select id="'+f.id+'"'+(f.required?' required':'')+syncAttr+' style="font-size:'+fsDisplay+'px">'+
         '<option value="">Selecione...</option>'+
@@ -5851,7 +7364,7 @@ async function genHtml(){
       '</div>';
     }
     const fsPt=Math.max(8,+(f.fontSize||10));
-    const fsDisplay=Math.max(16,Math.round(fsPt*1.333));
+    const fsDisplay=16; // tamanho FIXO e consistente pro formulário web — o tamanho da fonte do PDF (fsPt) é só pra desenhar o PDF final, nunca deve mudar o visual do campo no formulário
     // Template field: only quoted parts are editable inputs; fixed parts invisible in form
     if(f.useTemplate&&f.templateStr){
       const segs=parseTmpl(f.templateStr);
@@ -5876,7 +7389,7 @@ async function genHtml(){
           +inputsHtml+'</div>';
       }
     }
-    const maskAttr=(f.mask&&!f.readOnly)?' inputmode="'+(({cpf:'numeric',rg:'numeric',cep:'numeric',phone:'tel',date:'numeric',int:'numeric',dec:'decimal',email:'email'}[f.mask])||'text')+'" oninput="_maskInput(this,\''+f.mask+'\')"':'';
+    const maskAttr=(f.mask&&!f.readOnly)?' inputmode="'+(({cpf:'numeric',rg:'numeric',cep:'numeric',phone:'tel',date:'numeric',int:'numeric',dec:'decimal',email:'email',time:'numeric',cnpj:'numeric',placa:'text'}[f.mask])||'text')+'" oninput="_maskInput(this,\''+f.mask+'\')"':'';
     if(f.genBtn){
       const gcfg={mode:f.genMode||'fixed',value:f.genValue||'',maxLen:+(f.genMaxLen||11),alpha:f.genAlpha!==false};
       const gcjs=JSON.stringify(gcfg).replace(/"/g,"'");
@@ -5969,7 +7482,7 @@ window.autoFill=function(){
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
   --acc:#1f7a52;--acc2:#12503a;--gbtn:#1b6b48;--gl:#eaf6ef;--gc:#c7e8d4;
-  --bg:#f3f7f5;--p1:#fff;--p2:#eaf1ec;--txt:#13201a;--txt2:#51645b;--mt:#86988d;
+  --bg:#ffffff;--p1:#fff;--p2:#f3f7f5;--txt:#13201a;--txt2:#51645b;--mt:#86988d;
   --bd:#d6e3db;--red:#e53e3e;--grn:#1f7a52;
   --sh:0 2px 16px rgba(18,51,37,.07);--sh-lg:0 10px 34px rgba(18,51,37,.10);
   --rad:16px;--rs:11px;
@@ -6155,10 +7668,55 @@ const IS_IMG_MODE=${isImgMode};
 const IMG_MIME="${imgMime}";
 const IMG_W=${imgW};
 const IMG_H=${imgH};
+const BG_ENHANCE=${A.bgEnhance?true:false};
 const FIELDS=${fj};
 const FONT_R="${fontRegB64}";
 const FONT_B="${fontBoldB64}";
 let _pb=null,_cs=1,_ts=${totSteps},_useAscii=false;
+// Mesmas funções de melhoria de fundo (contraste + nitidez) do editor —
+// duplicadas aqui porque o módulo final roda sozinho, sem acesso ao editor.
+function _enhanceImageData(imageData){
+  const d=imageData.data,n=d.length;
+  for(let c=0;c<3;c++){
+    const hist=new Uint32Array(256);
+    for(let i=c;i<n;i+=4)hist[d[i]]++;
+    const total=n/4,clip=Math.max(1,Math.floor(total*0.006));
+    let lo=0,acc=0;while(lo<255&&(acc+=hist[lo])<clip)lo++;
+    let hi=255;acc=0;while(hi>0&&(acc+=hist[hi])<clip)hi--;
+    if(hi<=lo)continue;
+    const range=hi-lo,scale=255/range;
+    for(let i=c;i<n;i+=4){let v=(d[i]-lo)*scale;d[i]=v<0?0:v>255?255:v;}
+  }
+  return imageData;
+}
+function _sharpenImageData(imageData,w,h,amount){
+  const src=imageData.data;const out=new Uint8ClampedArray(src.length);
+  const k=amount==null?0.35:amount;
+  for(let y=0;y<h;y++){
+    const yw=y*w;
+    for(let x=0;x<w;x++){
+      const i=(yw+x)*4;
+      if(x===0||y===0||x===w-1||y===h-1||k<=0){
+        out[i]=src[i];out[i+1]=src[i+1];out[i+2]=src[i+2];out[i+3]=src[i+3];continue;
+      }
+      for(let c=0;c<3;c++){
+        const ic=i+c;
+        const lap=src[ic]*4-src[ic-w*4]-src[ic+w*4]-src[ic-4]-src[ic+4];
+        const v=src[ic]+lap*k*0.25;out[ic]=v<0?0:v>255?255:v;
+      }
+      out[i+3]=src[i+3];
+    }
+  }
+  imageData.data.set(out);
+  return imageData;
+}
+function _enhanceSourceToCanvas(src,w,h){
+  const out=document.createElement('canvas');out.width=w;out.height=h;
+  const octx=out.getContext('2d');
+  octx.drawImage(src,0,0,w,h);
+  try{let id=octx.getImageData(0,0,w,h);id=_enhanceImageData(id);id=_sharpenImageData(id,w,h,0.35);octx.putImageData(id,0,0);}catch(_){}
+  return out;
+}
 
 // Sync map: syncId → [slaveFieldIds]
 const SYNC_MAP=${syncMapJson};
@@ -6384,6 +7942,19 @@ function _tsFormat(fmt,d){
     case 'datahora': default: return dd+'/'+mm+'/'+yyyy+' '+hh+':'+mi;
   }
 }
+// Mesmo resolvedor de baseline do editor (ver _resolveTextY no script do admin) —
+// duplicado aqui porque o módulo roda sozinho, sem acesso ao escopo do editor.
+function _resolveTextY(f,pgH,sz){
+  const hasBaseline=f.baselineY&&f.baselineY>0;
+  const hasSnapshot=f._blY!=null&&f._blH!=null&&f._blFs!=null;
+  if(hasBaseline&&hasSnapshot){
+    const movedOrResized=Math.abs((f.y||0)-f._blY)>0.3||Math.abs((f.h||0)-f._blH)>0.3||Math.abs((f.fontSize||0)-f._blFs)>0.3;
+    if(!movedOrResized)return Math.max(1,f.baselineY);
+  } else if(hasBaseline){
+    return Math.max(1,f.baselineY);
+  }
+  return Math.max(1,pgH-(f.y||0)-(f.h||0)*0.5-sz*0.3);
+}
 
 ${autoFillScript}
 
@@ -6406,17 +7977,30 @@ async function gP(){
       for(let i=0;i<raw.length;i++)buf[i]=raw.charCodeAt(i);
       if(IS_IMG_MODE){
         doc=await PDFDocument.create();
-        const isJpeg=(IMG_MIME==='image/jpeg'||IMG_MIME==='image/jpg');
-        let bgImg;
-        try{bgImg=isJpeg?await doc.embedJpg(buf):await doc.embedPng(buf);}
-        catch{
-          // canvas fallback for exotic formats
-          const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:'+IMG_MIME+';base64,'+PDF_B64;});
-          const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;
-          cv.getContext('2d').drawImage(im,0,0);
-          const b=cv.toDataURL('image/png').split(',')[1];
-          const r2=atob(b);const u2=new Uint8Array(r2.length);for(let i=0;i<r2.length;i++)u2[i]=r2.charCodeAt(i);
-          bgImg=await doc.embedPng(u2);
+        let bgImg=null;
+        if(BG_ENHANCE){
+          // "✨ Melhorar fundo" estava ligado no editor — gera o PDF com o
+          // mesmo contraste/nitidez melhorados, na resolução nativa da imagem.
+          try{
+            const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:'+IMG_MIME+';base64,'+PDF_B64;});
+            const enhCv=_enhanceSourceToCanvas(im,im.naturalWidth||IMG_W,im.naturalHeight||IMG_H);
+            const be=enhCv.toDataURL('image/png').split(',')[1];
+            const rbe=atob(be);const ube=new Uint8Array(rbe.length);for(let i=0;i<rbe.length;i++)ube[i]=rbe.charCodeAt(i);
+            bgImg=await doc.embedPng(ube);
+          }catch(_){bgImg=null;}
+        }
+        if(!bgImg){
+          const isJpeg=(IMG_MIME==='image/jpeg'||IMG_MIME==='image/jpg');
+          try{bgImg=isJpeg?await doc.embedJpg(buf):await doc.embedPng(buf);}
+          catch{
+            // canvas fallback for exotic formats
+            const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:'+IMG_MIME+';base64,'+PDF_B64;});
+            const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;
+            cv.getContext('2d').drawImage(im,0,0);
+            const b=cv.toDataURL('image/png').split(',')[1];
+            const r2=atob(b);const u2=new Uint8Array(r2.length);for(let i=0;i<r2.length;i++)u2[i]=r2.charCodeAt(i);
+            bgImg=await doc.embedPng(u2);
+          }
         }
         pg=doc.addPage([IMG_W,IMG_H]);pH=IMG_H;
         pg.drawImage(bgImg,{x:0,y:0,width:IMG_W,height:IMG_H});
@@ -6462,15 +8046,12 @@ async function gP(){
         if(f.uppercase)v=v.toUpperCase();if(_useAscii)v=norm(v);if(!v)continue;
         const{p:_pT,h:_hT}=pgFor(f);
         const c=h2r(f.color||'#000000');const sz=Math.max(4,+(f.fontSize||10));
-        let textY;
-        if(f.baselineY&&f.baselineY>0&&f._blY!=null&&f._blH!=null&&f._blFs!=null){
-          const moved=Math.abs((f.y||0)-f._blY)>0.3||Math.abs((f.h||0)-f._blH)>0.3||Math.abs((f.fontSize||0)-f._blFs)>0.3;
-          textY=moved?Math.max(1,_hT-f.y-f.h*0.5-sz*0.3):Math.max(1,f.baselineY);
-        } else if(f.baselineY&&f.baselineY>0){
-          textY=Math.max(1,f.baselineY);
-        } else {
-          textY=Math.max(1,_hT-f.y-f.h*0.5-sz*0.3);
-        }
+        // Usa SEMPRE o mesmo resolvedor de baseline que o canvas do editor usa
+        // pra desenhar (_resolveTextY) — antes essa conta vinha duplicada aqui
+        // com uma fórmula ligeiramente diferente da da prévia/canvas, então
+        // quanto mais um campo era redimensionado, mais o texto do PDF final
+        // divergia visualmente do que aparecia no editor.
+        const textY=_resolveTextY(f,_hT,sz);
         const tox=+(f.textOffsetX||0),toy=+(f.textOffsetY||0);
         const _uf=f.bold?fB:font;
         const _maxW=Math.max((+f.rotation?f.h:f.w)-4,4),_minSz=Math.max(+(sz*0.4).toFixed(1),4);
@@ -6680,6 +8261,15 @@ function _maskInput(el,kind){
     v=v.replace(/[^0-9.,]/g,'').replace(',','.');
   } else if(kind==='email'){
     v=v.trim().toLowerCase();
+  } else if(kind==='time'){
+    v=v.replace(/\D/g,'').slice(0,4);
+    v=v.replace(/(\d{2})(\d)/,'$1:$2');
+  } else if(kind==='cnpj'){
+    v=v.replace(/\D/g,'').slice(0,14);
+    v=v.replace(/(\d{2})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1/$2').replace(/(\d{4})(\d{1,2})$/,'$1-$2');
+  } else if(kind==='placa'){
+    v=v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7);
+    if(v.length>3)v=v.slice(0,3)+'-'+v.slice(3);
   }
   el.value=v;
   // mantém o cursor perto de onde a pessoa estava digitando, ajustado pela diferença de tamanho
@@ -6800,8 +8390,28 @@ function sgUpdateThick(fid){const sl=document.getElementById('sgth_'+fid);if(sl)
 
 function sgInitDraw(fid){
   const cv=document.getElementById('sg_'+fid);if(!cv||cv._di)return;cv._di=true;
-  const ctx=cv.getContext('2d');let dn=false;const st=_getSgSt(fid);
-  function pt(e){const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;const sx=cv.width/r.width;return{x:(t.clientX-r.left)*sx,y:(t.clientY-r.top)*sx};}
+  // A assinatura é desenhada numa resolução FIXA (460x130) desde sempre,
+  // não importa a tela. Num celular/tablet com tela retina (devicePixelRatio
+  // 2 ou 3), isso faz o traço sair visivelmente serrilhado/pixelado — e essa
+  // mesma imagem baixa resolução é a que vai pro PDF final, carimbada em
+  // cima de um documento que, fora isso, é vetorial e nítido. Aumenta a
+  // resolução interna do canvas proporcional à tela ANTES de desenhar
+  // qualquer traço, sem mudar o tamanho visual nem a área de desenho.
+  const dpr=Math.min(window.devicePixelRatio||1,3);
+  const rect=cv.getBoundingClientRect();
+  const cssW=rect.width||cv.width,cssH=rect.height||cv.height;
+  if(dpr>1&&cssW>0&&cssH>0){
+    cv.width=Math.round(cssW*dpr);
+    cv.height=Math.round(cssH*dpr);
+  }
+  const ctx=cv.getContext('2d');
+  if(dpr>1&&cssW>0&&cssH>0)ctx.scale(dpr,dpr);
+  let dn=false;const st=_getSgSt(fid);
+  // Com o canvas em alta resolução, as coordenadas do traço continuam em
+  // "pixels CSS" (o ctx.scale acima já converte pra pixel físico sozinho) —
+  // por isso agora usa a proporção do próprio retângulo exibido, não mais
+  // cv.width/r.width (que ficaria errado depois do canvas crescer acima).
+  function pt(e){const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;const sx=cssW/r.width,sy=cssH/r.height;return{x:(t.clientX-r.left)*sx,y:(t.clientY-r.top)*sy};}
   function start(e){e.preventDefault();dn=true;const p=pt(e);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineWidth=st.thickness||3;ctx.strokeStyle=st.color||'#1e293b';ctx.lineCap='round';ctx.lineJoin='round';}
   function move(e){e.preventDefault();if(!dn)return;const p=pt(e);ctx.lineWidth=st.thickness||3;ctx.strokeStyle=st.color||'#1e293b';ctx.lineTo(p.x,p.y);ctx.stroke();}
   function end(){dn=false;}
@@ -6967,6 +8577,14 @@ function _sessionSaveNamed(slotName){
   if(!A.authed)return;
   let b64='';
   try{b64=A.mode==='image'?A.imgB64:(A.pdf?ab64Adm(A.pdf):'');}catch(_){}
+  // Guarda também o histórico de desfazer/refazer (limitado aos últimos 40
+  // estados, pra não estourar a cota do localStorage num documento com
+  // muita edição) — antes só os campos iam pro save, então salvar ou sair
+  // e voltar (autosave incluso) sempre resetava o Ctrl+Z pra "zero", mesmo
+  // que você tivesse acabado de apagar um campo sem querer.
+  const HIST_CAP=40;
+  const histToSave=(A.hist||[]).slice(Math.max(0,(A.hi||0)-HIST_CAP+1),(A.hi||0)+1);
+  const hiToSave=histToSave.length-1;
   const data={
     id:slotName,
     pdfName:A.pdfName,
@@ -6975,6 +8593,8 @@ function _sessionSaveNamed(slotName){
     imgMime:A.imgMime||'',
     imgW:A.pw||0,imgH:A.ph||0,
     fields:A.fields,
+    hist:histToSave,
+    hi:hiToSave,
     categories:A.categories,
     _catId:A._catId,
     _fid:A._fid,
@@ -6983,17 +8603,26 @@ function _sessionSaveNamed(slotName){
   };
   let list=_sessionsLoad();
   const idx=list.findIndex(s=>s.id===slotName);
-  if(idx>=0)list[idx]=data;
-  else{
-    list.unshift(data);
-    if(list.length>_SESSIONS_MAX)list=list.slice(0,_SESSIONS_MAX);
-  }
-  // Try saving with PDF; on quota error, strip PDF and retry
+  // Atualizar uma sessão existente SEM tirá-la do lugar antigo na lista fazia
+  // ela continuar aparecendo fora de ordem (não subia pro topo mesmo acabando
+  // de ser salva de novo). Agora toda sessão salva — nova ou já existente —
+  // sobe pro topo, então a lista sempre reflete a ordem real de "mais recente
+  // primeiro".
+  if(idx>=0)list.splice(idx,1);
+  list.unshift(data);
+  if(list.length>_SESSIONS_MAX)list=list.slice(0,_SESSIONS_MAX);
+  // Try saving with PDF; on quota error, strip PDF and retry; se ainda
+  // estourar a cota, tenta de novo sem o histórico (campos continuam salvos).
   try{_sessionsSave(list);}
   catch(e){
     data.pdfB64='';data.noPdf=true;
-    if(idx>=0)list[idx]=data;else list[0]=data;
-    try{_sessionsSave(list);}catch(_){}
+    list[0]=data; // data está sempre na posição 0 (acabou de ser unshift'ada)
+    try{_sessionsSave(list);}
+    catch(e2){
+      data.hist=[JSON.parse(JSON.stringify(A.fields))];data.hi=0;
+      list[0]=data;
+      try{_sessionsSave(list);}catch(_){}
+    }
   }
   _updSessionBadge();
 }
@@ -7056,6 +8685,105 @@ function _checkSavedSession(){
   _updSessionBadge();
 }
 
+// ── RECONHECIMENTO DE MODELO JÁ CONFIGURADO (sem IA/API — 100% local) ──
+// A ideia pedida foi "uma espécie de IA que aprende com PDFs parecidos" —
+// sem depender de internet/chave de API, isso dá pra fazer comparando o
+// LAYOUT (posição/tamanho dos campos) do PDF recém-carregado com o das
+// sessões já salvas no navegador. Documentos do mesmo modelo (ex.: duas CNHs
+// diferentes, de pessoas diferentes) têm o texto diferente mas os campos
+// SEMPRE na mesma posição no papel — então a posição é a "impressão digital"
+// do modelo, nunca o texto (que muda a cada pessoa/documento).
+function _fieldPosSig(fields){
+  return (fields||[]).filter(f=>f.type!=='erase').map(f=>({
+    pageIndex:f.pageIndex||0,x:+f.x||0,y:+f.y||0,type:f.type
+  }));
+}
+function _templateMatchScore(sigNew,sigOld){
+  if(!sigNew.length||!sigOld.length)return 0;
+  const used=new Set();
+  let hits=0;
+  for(const a of sigNew){
+    let best=-1,bestD=6; // até 6pt de diferença ainda conta como "o mesmo campo"
+    sigOld.forEach((b,i)=>{
+      if(used.has(i)||b.pageIndex!==a.pageIndex)return;
+      const d=Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+      if(d<bestD){bestD=d;best=i;}
+    });
+    if(best>=0){hits++;used.add(best);}
+  }
+  return hits/Math.max(sigNew.length,sigOld.length);
+}
+function _findMatchingTemplate(){
+  if(A.mode==='image')return null; // comparação é por coordenada em pt — só faz sentido em PDF
+  const sigNew=_fieldPosSig(A.fields);
+  let best=null,bestScore=0;
+  for(const d of _sessionsLoad()){
+    if(!d.fields||!d.fields.length||d.mode==='image')continue;
+    // Não se compara com o autosave que acabou de ser gravado DESTE MESMO
+    // carregamento (senão "bate 100%" sempre, de forma inútil).
+    const score=_templateMatchScore(sigNew,_fieldPosSig(d.fields));
+    if(score>bestScore){bestScore=score;best=d;}
+  }
+  return bestScore>=0.55?{session:best,score:bestScore}:null;
+}
+const TEMPLATE_CONFIG_KEYS=['formHidden','categoryId','mask','placeholder','maxLen','required',
+  'fontFamily','color','bold','uppercase','textAlign','rotation','selectOptions',
+  'borderRadius','eraseColor','useTemplate','templateStr','templateLabel'];
+function _applyTemplateConfig(d){
+  // Categorias inteiras vêm da sessão salva — assim o categoryId copiado pros
+  // campos continua apontando pra categoria certa (nomes/ids batem de novo).
+  A.categories=JSON.parse(JSON.stringify(d.categories||A.categories));
+  A._catId=Math.max(A._catId||0,d._catId||0);
+  const reconfigurable=['text','state','select','static','timestamp'];
+  const oldFields=(d.fields||[]).filter(f=>reconfigurable.includes(f.type));
+  const usedOld=new Set();
+  let applied=0;
+  A.fields.filter(f=>reconfigurable.includes(f.type)).forEach(nf=>{
+    let best=-1,bestD=6;
+    oldFields.forEach((of,i)=>{
+      if(usedOld.has(i)||(of.pageIndex||0)!==(nf.pageIndex||0))return;
+      const dd=Math.abs(nf.x-of.x)+Math.abs(nf.y-of.y);
+      if(dd<bestD){bestD=dd;best=i;}
+    });
+    if(best>=0){
+      usedOld.add(best);applied++;
+      const of=oldFields[best];
+      TEMPLATE_CONFIG_KEYS.forEach(k=>{if(of[k]!==undefined)nf[k]=of[k];});
+    }
+  });
+  // Foto, assinatura, QR, marca d'água, área apagada e desenho livre nunca
+  // são recriados pela extração automática (ela só lê texto) — então vêm
+  // inteiros (posição incluída) da sessão salva, já que no mesmo modelo de
+  // documento essas áreas ficam sempre no mesmo lugar do papel.
+  const fixedTypes=['photo','sig','qr','wm','erase','draw'];
+  (d.fields||[]).filter(f=>fixedTypes.includes(f.type)).forEach(of=>{
+    A._fid=(A._fid||0)+1;
+    A.fields.push(Object.assign(JSON.parse(JSON.stringify(of)),{id:'u'+A._fid}));
+  });
+  saveH();updFL();updCatUI();redraw();
+  ptToast('✅ Configuração aplicada: '+applied+' campo(s) ajustados pelo modelo salvo'+(d.pdfName?' ("'+d.pdfName+'")':'')+'.');
+}
+function _dismissTemplateMatchBar(){const b=document.getElementById('tmpl-match-bar');if(b)b.remove();}
+function _offerTemplateMatch(){
+  const m=_findMatchingTemplate();
+  _dismissTemplateMatchBar();
+  if(!m)return;
+  const d=m.session;
+  const pct=Math.round(m.score*100);
+  const cw=document.getElementById('cw');if(!cw)return;
+  const bar=document.createElement('div');
+  bar.id='tmpl-match-bar';
+  bar.style.cssText='position:absolute;z-index:46;top:8px;left:50%;transform:translateX(-50%);'+
+    'display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:min(560px,92%);background:var(--surf2);'+
+    'border:1px solid var(--acc-bd);border-radius:9px;padding:9px 12px;box-shadow:var(--shadow);font-size:12.5px;color:var(--txt)';
+  bar.innerHTML='<span>🧠 Este PDF parece ser o mesmo modelo de <b>"'+(d.pdfName||'uma sessão salva')+'"</b> ('+pct+'% de coincidência) — aplicar a mesma configuração de campos (visibilidade, categoria, máscara, foto/assinatura)?</span>'+
+    '<button type="button" id="tmpl-match-apply" class="btn btn-acc" style="flex-shrink:0">Aplicar</button>'+
+    '<button type="button" id="tmpl-match-dismiss" class="btn btn-sec" style="flex-shrink:0">Ignorar</button>';
+  cw.appendChild(bar);
+  document.getElementById('tmpl-match-apply').onclick=()=>{_applyTemplateConfig(d);_dismissTemplateMatchBar();};
+  document.getElementById('tmpl-match-dismiss').onclick=_dismissTemplateMatchBar;
+}
+
 async function restoreSession(id){
   try{
     const list=_sessionsLoad();
@@ -7066,6 +8794,14 @@ async function restoreSession(id){
       if(confirm('Esta sessão foi salva sem o PDF (limite de armazenamento).\nRestaurar apenas campos e categorias?')){
         A.fields=d.fields;A.categories=d.categories||[];A._catId=d._catId||0;A._fid=d._fid||0;
         A.pdfName=d.pdfName||'template';
+        // Sem isto, o histórico de desfazer continuava sendo o da sessão/documento
+        // anterior — um Ctrl+Z aqui podia trazer de volta campos de outro PDF.
+        if(Array.isArray(d.hist)&&d.hist.length){
+          A.hist=d.hist.map(h=>JSON.parse(JSON.stringify(h)));
+          A.hi=Math.max(0,Math.min(d.hi!=null?d.hi:A.hist.length-1,A.hist.length-1));
+        } else {
+          A.hist=[JSON.parse(JSON.stringify(A.fields))];A.hi=0;
+        }
       }
       showScreen('s-home');
       return;
@@ -7110,8 +8846,15 @@ async function restoreSession(id){
     await renderPage();
     }
     hideLd();updFL();updCatUI();redraw();
-    // Push initial history state
-    A.hist=[JSON.parse(JSON.stringify(A.fields))];A.hi=0;
+    // Restaura o histórico de desfazer/refazer junto com os campos, quando a
+    // sessão salva tiver um (sessões antigas, salvas antes desta correção,
+    // não têm — aí cai no comportamento anterior de começar do zero).
+    if(Array.isArray(d.hist)&&d.hist.length){
+      A.hist=d.hist.map(h=>JSON.parse(JSON.stringify(h)));
+      A.hi=Math.max(0,Math.min(d.hi!=null?d.hi:A.hist.length-1,A.hist.length-1));
+    } else {
+      A.hist=[JSON.parse(JSON.stringify(A.fields))];A.hi=0;
+    }
   }catch(e){hideLd();alert('Erro ao restaurar sessão: '+e.message);}
 }
 
@@ -7247,7 +8990,10 @@ let _ptToastT=null;
 function ptToast(m){
   const el=document.getElementById('pdf-toast');
   el.textContent=m;el.classList.add('show');
-  clearTimeout(_ptToastT);_ptToastT=setTimeout(()=>el.classList.remove('show'),2600);
+  // Mensagens mais longas (avisos explicativos) ficam visíveis por mais tempo —
+  // 2.6s mal dava pra ler uma frase curta, imagina um aviso de várias linhas.
+  const dur=Math.min(9000,Math.max(2600,m.length*55));
+  clearTimeout(_ptToastT);_ptToastT=setTimeout(()=>el.classList.remove('show'),dur);
 }
 
 // ── HELPERS ──
