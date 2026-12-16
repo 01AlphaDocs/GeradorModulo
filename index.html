@@ -789,6 +789,12 @@ button{font-family:inherit}
     <p>Carregue um PDF ou imagem para criar um módulo gerador de documentos com campos personalizados</p>
     <!-- Session list -->
     <div id="session-list-wrap" style="display:none;width:100%;margin-bottom:12px"></div>
+    <!-- Importar modelos (sempre visível, pra carregar um backup num aparelho novo) -->
+    <div style="width:100%;margin-bottom:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <input type="file" id="import-sessions-input" accept=".json,application/json" style="display:none" onchange="importSessionsFile(this.files[0])">
+      <button class="btn btn-sec" style="font-size:12px" onclick="document.getElementById('import-sessions-input').click()" title="Carregar um arquivo de backup de modelos">📥 Importar modelos</button>
+      <button class="btn btn-sec" style="font-size:12px;display:none" id="btn-export-all" onclick="exportAllSessions()" title="Baixar todos os modelos salvos num arquivo">📤 Exportar todos</button>
+    </div>
     <div class="drop-zone" id="dz" ondragover="dzOver(event)" ondragleave="dzLeave()" ondrop="dzDrop(event)">
       <input type="file" accept=".pdf,image/*" onchange="loadAnyFile(this.files[0])">
       <div class="dz-icon">⬆</div>
@@ -2136,6 +2142,11 @@ async function loadPdfFile(file){
     const rawBuf=await file.arrayBuffer();
     A.pdf=rawBuf.slice(0);
     A.pdfName=file.name.replace(/\.pdf$/i,'');
+    // Cada documento NOVO ganha um slot de autosave PRÓPRIO — antes todo
+    // autosave ia pro mesmo slot fixo ('_auto'), então abrir um PDF novo
+    // sobrescrevia o salvamento do anterior e ele "sumia" da lista. Agora
+    // cada doc tem o seu, e o anterior continua salvo na lista.
+    A._curSlot='doc_'+Date.now();
     document.getElementById('ed-fname').textContent=file.name;
     const ta=new Uint8Array(rawBuf.slice(0));
     A.pdfJs=await pdfjsLib.getDocument({data:ta}).promise;
@@ -2181,6 +2192,7 @@ async function loadImgFile(file){
     A.mode='image';
     A.pdf=null;A.pdfJs=null;A.page=null;
     A.pdfName=file.name.replace(/\.[^.]+$/,'');
+    A._curSlot='doc_'+Date.now(); // slot de autosave próprio (ver loadPdfFile)
     document.getElementById('ed-fname').textContent=file.name;
     // Load image element to get dimensions
     const dataUrl='data:'+A.imgMime+';base64,'+b64;
@@ -2680,6 +2692,13 @@ function _offerOcrFallback(totalPages,reason){
     '<button type="button" id="ocr-fallback-run" class="btn btn-acc" style="flex-shrink:0">🔍 Tentar OCR</button>'+
     '<button type="button" id="ocr-fallback-dismiss" class="btn btn-sec" style="flex-shrink:0">'+(reason==='garbled'?'Manter assim':'Desenhar manualmente')+'</button>';
   cw.appendChild(bar);
+  // A caixa de sugestões (QR/assinatura) nasce no MESMO ponto (top:8px) e tapava
+  // esta barra de OCR — que é a ação principal num PDF de imagem. Empurra a de
+  // sugestões pra BAIXO desta, pras duas ficarem visíveis, OCR em cima.
+  try{
+    const bsb=document.getElementById('box-sugg-bar');
+    if(bsb)bsb.style.top=(bar.offsetTop+bar.offsetHeight+10)+'px';
+  }catch(_){}
   document.getElementById('ocr-fallback-run').onclick=()=>{_dismissOcrBar();runOcrExtraction(totalPages);};
   document.getElementById('ocr-fallback-dismiss').onclick=_dismissOcrBar;
 }
@@ -2702,27 +2721,55 @@ function _cleanGarbledText(s){
   return s.replace(/[■-◿\uFFFD-]/g,'').replace(/\s{2,}/g,' ').replace(/^[\s,.;:\-]+|[\s,.;:\-]+$/g,'').trim();
 }
 async function runOcrExtraction(totalPages){
-  if(typeof Tesseract==='undefined'){alert('Não foi possível carregar o motor de OCR (sem internet?). Tente de novo com conexão.');return;}
+  if(typeof Tesseract==='undefined'){alert('O motor de OCR não carregou (sem internet ou bloqueado pelo app).\n\nDica: baixe o arquivo e abra no Safari/Chrome normal, fora do app — lá o OCR costuma funcionar.');return;}
+  // Corre com limite de tempo: se o motor travar (bloqueio do app/worker), não
+  // fica mudo pra sempre — avisa na tela em vez de "não acontece nada".
+  const _tmo=(p,ms,label)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('TEMPO_ESGOTADO:'+label)),ms))]);
+  const _isImg=(A.mode==='image')||!A.pdfJs; // modo imagem não tem pdf.js
+  const _errs=[];
   showLd('Preparando OCR (baixando pacote de idioma na 1ª vez)...');
   try{
-    if(!_ocrWorker)_ocrWorker=await Tesseract.createWorker('por');
+    if(!_ocrWorker){
+      try{_ocrWorker=await _tmo(Tesseract.createWorker('por'),40000,'carregar');}
+      catch(e){
+        _ocrWorker=null;hideLd();
+        alert('O OCR não conseguiu iniciar'+(String(e.message).indexOf('TEMPO')>=0?' (demorou demais — provável bloqueio do app)':'')+'.\n\nDica: baixe o arquivo e abra no Safari/Chrome normal, fora do app Claude — lá o OCR costuma rodar.');
+        return;
+      }
+    }
+    try{await _ocrWorker.setParameters({preserve_interword_spaces:'1',user_defined_dpi:'300'});}catch(_){}
     let totalAdded=0;
-    for(let pageNum=1;pageNum<=totalPages;pageNum++){
-      showLd('OCR na página '+pageNum+' de '+totalPages+'... (pode demorar alguns segundos)');
+    const _nPages=_isImg?1:totalPages;
+    for(let pageNum=1;pageNum<=_nPages;pageNum++){
+      showLd('OCR na página '+pageNum+' de '+_nPages+'... (pode demorar)');
       const pageIdx=pageNum-1;
       try{
-        const pg=await A.pdfJs.getPage(pageNum);
-        const v1=pg.getViewport({scale:1});
-        const pgW=v1.width,pgH=v1.height;
-        // Resolução própria pro OCR — maior que a usada pra extração de texto
-        // normal, porque reconhecimento por imagem precisa de mais nitidez
-        // nos traços das letras pra acertar o que está escrito.
-        const ocrSc=2.5;
-        const oc=document.createElement('canvas');
-        const vp=pg.getViewport({scale:ocrSc});
-        oc.width=Math.round(vp.width);oc.height=Math.round(vp.height);
-        await pg.render({canvasContext:oc.getContext('2d'),viewport:vp}).promise;
-        const{data}=await _ocrWorker.recognize(oc);
+        let oc,ocrSc;
+        if(_isImg){
+          // Modo imagem: lê direto da imagem carregada (não há pdf.js).
+          if(!A.imgEl)throw new Error('sem imagem carregada');
+          const iw=A.pw||A.imgEl.width,ih=A.ph||A.imgEl.height;
+          const longest=Math.max(iw,ih)||2000;
+          ocrSc=Math.min(2200/longest,Math.max(1,2000/longest));
+          oc=document.createElement('canvas');
+          oc.width=Math.round(iw*ocrSc);oc.height=Math.round(ih*ocrSc);
+          const cx=oc.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,oc.width,oc.height);
+          cx.drawImage(A.imgEl,0,0,oc.width,oc.height);
+        } else {
+          const pg=await A.pdfJs.getPage(pageNum);
+          const _b0=pg.getViewport({scale:1});
+          const _longest=Math.max(_b0.width,_b0.height)||842;
+          ocrSc=Math.max(1.6,Math.min(2000/_longest,2200/_longest));
+          oc=document.createElement('canvas');
+          const vp=pg.getViewport({scale:ocrSc});
+          oc.width=Math.round(vp.width);oc.height=Math.round(vp.height);
+          const _octx=oc.getContext('2d');
+          _octx.fillStyle='#fff';_octx.fillRect(0,0,oc.width,oc.height);
+          await pg.render({canvasContext:_octx,viewport:vp}).promise;
+        }
+        // Testado: a imagem renderizada crua, em resolução alta, é o que o OCR
+        // lê melhor. Limite de tempo pra não travar numa página problemática.
+        const{data}=await _tmo(_ocrWorker.recognize(oc),70000,'ler pág '+pageNum);
         const words=(data.words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>40);
         // Agrupa palavras próximas na mesma linha (mesma lógica de "merge" já
         // usada na extração de texto normal, adaptada pras caixas do OCR).
@@ -2760,14 +2807,26 @@ async function runOcrExtraction(totalPages){
           });
           totalAdded++;
         }
-      }catch(e){console.warn('OCR falhou na página '+pageNum+':',e);}
+      }catch(e){
+        const m=(e&&e.message)||String(e);
+        _errs.push('pág '+pageNum+': '+m);
+        console.warn('OCR falhou na página '+pageNum+':',e);
+        // Se o worker travou (timeout), destrói pra recriar na próxima tentativa.
+        if(m.indexOf('TEMPO')>=0){try{_ocrWorker&&_ocrWorker.terminate&&_ocrWorker.terminate();}catch(_){}_ocrWorker=null;break;}
+      }
     }
     saveH();updFL();updCatUI();redraw();
     hideLd();
-    ptToast(totalAdded>0
-      ?('✅ OCR encontrou '+totalAdded+' campo(s) de texto nas '+totalPages+' páginas — confira e ajuste cada um (o OCR erra letra de vez em quando).')
-      :'OCR não encontrou texto legível nas páginas — desenhe os campos manualmente.');
-  }catch(e){hideLd();alert('Erro ao rodar OCR: '+e.message);}
+    if(totalAdded>0){
+      ptToast('✅ OCR reconheceu '+totalAdded+' campo(s) — confira e ajuste cada um (o OCR erra letra de vez em quando).');
+    } else if(_errs.length&&_errs.some(x=>x.indexOf('TEMPO')>=0)){
+      alert('O OCR travou neste ambiente (o motor não respondeu a tempo).\n\nIsso costuma ser bloqueio do app. Dica: baixe o arquivo e abra no Safari/Chrome normal, fora do app Claude — lá o OCR roda.');
+    } else if(_errs.length){
+      alert('O OCR rodou mas deu erro:\n'+_errs.slice(0,6).join('\n'));
+    } else {
+      alert('O OCR rodou mas não reconheceu texto legível. Tente aumentar a qualidade do PDF ou desenhe os campos manualmente.');
+    }
+  }catch(e){hideLd();alert('Erro ao rodar OCR: '+((e&&e.message)||e));}
 }
 
 // ── DETECÇÃO DE RETÂNGULOS VAZIOS (foto 3x4, assinatura, QR) ──
@@ -2898,6 +2957,12 @@ function _showBoxSuggestions(){
     };
   });
   cw.appendChild(bar);
+  // Se a barra de OCR já estiver na tela (mesmo ponto top:8px), desce esta pra
+  // baixo dela pras duas não ficarem uma sobre a outra.
+  try{
+    const ob=document.getElementById('ocr-fallback-bar');
+    if(ob)bar.style.top=(ob.offsetTop+ob.offsetHeight+10)+'px';
+  }catch(_){}
 }
 function _dismissBoxSuggestions(){const b=document.getElementById('box-sugg-bar');if(b)b.remove();}
 
@@ -3177,17 +3242,52 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     // fonte grande, 2pt quase não se nota — por isso a imprecisão só aparecia
     // em textos pequenos. Agora escala com o tamanho da fonte do próprio item.
     const pad=Math.max(0.4,Math.min(2,item.sz*0.14));
-    const yt=pgH-item.ty-item.h;
-    const boxH=Math.max(item.h,item.sz*1.2)+pad;
+    // ── Geometria pra QUALQUER ângulo (0°, 90°, 270°, inclinado…) ──
+    // abX/abY/abW/abH = caixa ALINHADA AOS EIXOS (AABB) em coords flipadas
+    //   (y pra baixo) — usada pelos filtros e pela amostragem de cor, porque
+    //   amostrar pixel sempre é num retângulo reto. Antes isso usava direto
+    //   item.tx/item.w/altura como se o texto fosse horizontal; num texto a
+    //   90° a faixa amostrada ficava curta-e-larga onde o texto é alto-e-fino,
+    //   então o filtro de tinta via quase nada e DESCARTAVA o campo — por isso
+    //   texto girado "não era reconhecido". Agora a AABB é a dos 4 cantos reais.
+    // fX/fY/fW/fH/fRot = caixa de RENDER (dims locais do texto + ângulo) que,
+    //   girada em torno do próprio centro, cobre exatamente o texto original.
+    const _rotDeg=item.rotationDeg||0;
+    const _isRot=Math.abs(_rotDeg)>1;
+    let abX,abY,abW,abH,fRot=_rotDeg,_rotBox=null;
+    if(!_isRot){
+      const yt=pgH-item.ty-item.h;
+      const boxH=Math.max(item.h,item.sz*1.2)+pad;
+      abX=item.tx;abY=yt;abW=item.w;abH=boxH;
+    }else{
+      // reconstrói as direções a partir do ângulo (rotDeg = -rawAngle*180/π)
+      const ra=-_rotDeg*Math.PI/180;
+      const ux=Math.cos(ra),uy=Math.sin(ra);      // direção da linha de base
+      const upx=-Math.sin(ra),upy=Math.cos(ra);   // direção "pra cima" (ascendente)
+      const W=Math.max(item.w,2),H=Math.max(item.h,item.sz*1.1);
+      const ox=item.tx,oy=item.ty,desc=0.25*item.sz;
+      const pts=[
+        [ox,oy],[ox+W*ux,oy+W*uy],
+        [ox+W*ux+H*upx,oy+W*uy+H*upy],[ox+H*upx,oy+H*upy],
+        [ox-desc*upx,oy-desc*upy],[ox+W*ux-desc*upx,oy+W*uy-desc*upy]
+      ];
+      let miX=1e9,maX=-1e9,miY=1e9,maY=-1e9;
+      for(const p of pts){miX=Math.min(miX,p[0]);maX=Math.max(maX,p[0]);miY=Math.min(miY,p[1]);maY=Math.max(maY,p[1]);}
+      abX=miX;abY=pgH-maY;abW=maX-miX;abH=maY-miY;
+      // centro do texto em PDF (y pra cima) → caixa de render centrada nele
+      const cPx=ox+W*0.5*ux+(H*0.5-desc*0.5)*upx;
+      const cPy=oy+W*0.5*uy+(H*0.5-desc*0.5)*upy;
+      _rotBox={x:cPx-W/2,y:(pgH-cPy)-H/2,w:W,h:H};
+    }
     // ── Filtro 1: texto fantasma (coberto no próprio PDF por algo pintado depois) ──
-    if(!skipInkFilter&&!_hasVisibleInk(item.tx,yt,item.w,boxH))continue;
+    if(!skipInkFilter&&!_hasVisibleInk(abX,abY,abW,abH))continue;
     // ── Filtro 2: duplicata por sobreposição forte com um campo já aceito nesta
     // página (mesmo quando ambos têm tinta visível — ex.: dois textos quase na
     // mesma caixa com fontes diferentes). Mantém o primeiro (ordem de leitura);
     // descarta o resto. Overlap medido como área de interseção / área da menor caixa.
     {
-      const bx1=item.tx,by1=yt,bx2=item.tx+item.w,by2=yt+boxH;
-      const areaThis=Math.max(1,item.w*boxH);
+      const bx1=abX,by1=abY,bx2=abX+abW,by2=abY+abH;
+      const areaThis=Math.max(1,abW*abH);
       let isDup=false;
       for(const p of _placed){
         const ix1=Math.max(bx1,p.x1),iy1=Math.max(by1,p.y1);
@@ -3203,22 +3303,19 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       _placed.push({x1:bx1,y1:by1,x2:bx2,y2:by2});
     }
     idx++;
-    // ── Auto-detect background color + text color from canvas ──
-    const clx=item.tx*sc, cly=yt*sc;
-    const clw=Math.max(item.w*sc,10), clh=Math.max(boxH*sc,6);
+    // ── Auto-detect background color + text color from canvas (na AABB) ──
+    const clx=abX*sc, cly=abY*sc;
+    const clw=Math.max(abW*sc,10), clh=Math.max(abH*sc,6);
     const bg=_sampleBgOff(clx,cly,clw,clh);
     // Cor do texto: detecta a cor REAL da tinta (azul, vermelho, etc.), não só
     // preto/branco. Cai pra preto/branco por contraste quando o texto é cinza
     // comum ou quando não dá pra medir com confiança.
     const autoColor=_sampleTextColorOff(clx,cly,clw,clh,bg);
     // ── Refina a extensão horizontal da caixa pela TINTA de verdade ──
-    // O PDF.js dá a largura de avanço (com folga lateral da fonte); os pixels
-    // dão a tinta real. Procura numa faixa ~2pt mais larga de cada lado e,
-    // se achar uma extensão confiável (largura entre 30% e 130% da do PDF.js
-    // e começo a ≤3pt do original), usa ela — assim a caixa cola exatamente
-    // no texto, sem sobra lateral. Fora desses limites, mantém o PDF.js.
+    // (só p/ texto horizontal — num texto girado a "largura" é vertical, então
+    // o refino por coluna de pixel não se aplica; usa a caixa de render direto.)
     let rtx=item.tx,rw=item.w;
-    {
+    if(!_isRot){
       const _spad=2*sc;
       const _ix=_inkXExtentOff(clx-_spad,cly,clw+_spad*2,clh,bg);
       if(_ix){
@@ -3240,14 +3337,35 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     // aplicados sozinhos. A detecção continua disponível sob demanda nos
     // botões ("🪄 Detectar todos os campos" / detecção por campo).
     const kindRule=null;
+    // ── Geometria final do campo ──
+    // Horizontal: caixa refinada pela tinta (rtx/rw) + AABB, com o baseline
+    // real do texto. Girado: caixa de render centrada no texto, sem baseline
+    // fixo (o texto centraliza na caixa via _resolveTextY, e rotation faz o
+    // resto) — assim o lugar fica certo em qualquer ângulo.
+    let _fx,_fy,_fw,_fh,_ffs,_fBaseY;
+    if(!_isRot){
+      _fx=Math.round((rtx-pad)*10)/10;
+      _fy=Math.round((abY-pad+2)*10)/10;
+      _fw=Math.round((rw+pad*2)*10)/10;
+      _fh=Math.round(Math.max(2,abH-2)*10)/10;
+      _ffs=Math.round(Math.max(item.sz,abH*0.65)*10)/10;
+      _fBaseY=Math.round(item.ty*10)/10;
+    }else{
+      _fx=Math.round(_rotBox.x*10)/10;
+      _fy=Math.round(_rotBox.y*10)/10;
+      _fw=Math.round(_rotBox.w*10)/10;
+      _fh=Math.round(_rotBox.h*10)/10;
+      _ffs=Math.round(item.sz*10)/10;
+      _fBaseY=0;
+    }
     A.fields.push({
       id:'s'+idx,type:'text',
       label:s||('Campo '+idx),
-      x:Math.round((rtx-pad)*10)/10,
-      y:Math.round((yt-pad+2)*10)/10,
-      w:Math.round((rw+pad*2)*10)/10,
-      h:Math.round(Math.max(2,boxH-2)*10)/10,
-      fontSize:Math.round(Math.max(item.sz, boxH*0.65)*10)/10,
+      x:_fx,
+      y:_fy,
+      w:_fw,
+      h:_fh,
+      fontSize:_ffs,
       fontFamily:autoFont,color:autoColor,eraseColor:bg,
       bold:autoBold,uppercase:kindRule?!!kindRule.uppercase:false,required:false,
       // defaultValue NUNCA recebe o texto bruto achado no PDF — esse texto é
@@ -3258,22 +3376,22 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       // Placeholder de exemplo DESLIGADO (a pedido): o campo nasce 100% vazio,
       // sem a dica cinza "Exemplo: ..." dentro dele.
       defaultValue:'',placeholder:'',
-      rotation:Math.round((item.rotationDeg||0)*10)/10,locked:false,
+      rotation:Math.round(_rotDeg*10)/10,locked:false,
       categoryId:catId,selectOptions:'',drawPts:[],
       maxLen:kindRule&&kindRule.maxLen?kindRule.maxLen:0,
       formHidden:false,useTemplate:false,templateStr:'',templateLabel:'',mask:kindRule?kindRule.mask:'',
       pageIndex:pageIdx,
       borderRadius:0,
-      baselineY:Math.round(item.ty*10)/10,
+      baselineY:_fBaseY,
       // Snapshot de y/h/fontSize NO MOMENTO da extração — baselineY só é um atalho
       // válido enquanto esses três não mudarem. Se o usuário depois redimensionar
       // o campo, mover ou trocar o tamanho da fonte, o baseline fixo original fica
       // fora de lugar (texto grudado na posição antiga, cortado ou sobreposto).
       // gP()/bldPdf() comparam esses valores e recalculam o Y na hora de desenhar
       // quando detectam que o campo foi editado manualmente.
-      _blY:Math.round((yt-pad+2)*10)/10,
-      _blH:Math.round(Math.max(2,boxH-2)*10)/10,
-      _blFs:Math.round(Math.max(item.sz, boxH*0.65)*10)/10,
+      _blY:_fy,
+      _blH:_fh,
+      _blFs:_ffs,
       _autoKind:kindRule?kindRule.kind:''
     });
     added++;
@@ -3293,6 +3411,75 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       _runExtractPass(true,true);
     }
   }
+
+  // ── Passagem de CAMPOS DE FORMULÁRIO reais (AcroForm / Widget) ──
+  // Um PDF pode ter campos de formulário interativos de verdade embutidos
+  // (caixas de texto, listas) com retângulo, nome e tipo definidos na própria
+  // estrutura do arquivo. Um campo desses VAZIO não tem nenhum texto na camada
+  // de texto, então a extração por texto acima nunca o enxerga — ele some. Aqui
+  // a gente lê esses widgets direto do PDF (a fonte mais precisa que existe:
+  // coordenada e tipo vêm da definição do arquivo, não de heurística) e cria
+  // um campo pra cada um que ainda não foi pego pela passagem de texto.
+  try{
+    const annots=await pg.getAnnotations();
+    let aidx=A.fields.length;
+    for(const an of (annots||[])){
+      if(!an||an.subtype!=='Widget'||!an.rect)continue;
+      const ft=an.fieldType; // 'Tx'=texto, 'Ch'=lista/seleção, 'Btn'=botão/checkbox
+      if(ft!=='Tx'&&ft!=='Ch')continue; // só importa texto e seleção (tipos que mapeiam limpo)
+      if(an.hidden)continue;
+      const r=an.rect;
+      const ax=Math.min(r[0],r[2]),ax2=Math.max(r[0],r[2]);
+      const ay1=Math.min(r[1],r[3]),ay2=Math.max(r[1],r[3]);
+      const aw=ax2-ax,ah=ay2-ay1;
+      if(aw<3||ah<3)continue; // retângulo degenerado
+      const ayTop=pgH-ay2; // topo no sistema flipado (origem no topo-esquerda)
+      // Dedup: se já existe um campo (da passagem de texto) cobrindo essa mesma
+      // área nesta página, não cria de novo — o widget e o texto são o mesmo dado.
+      let dup=false;
+      for(const ex of A.fields){
+        if((ex.pageIndex||0)!==pageIdx)continue;
+        const ix1=Math.max(ax,ex.x),iy1=Math.max(ayTop,ex.y);
+        const ix2=Math.min(ax+aw,ex.x+ex.w),iy2=Math.min(ayTop+ah,ex.y+ex.h);
+        const iw=ix2-ix1,ih=iy2-iy1;
+        if(iw<=0||ih<=0)continue;
+        const inter=iw*ih,minA=Math.min(aw*ah,Math.max(1,ex.w*ex.h));
+        if(inter/minA>0.5){dup=true;break;}
+      }
+      if(dup)continue;
+      aidx++;
+      const _clx=ax*sc,_cly=ayTop*sc,_clw=Math.max(aw*sc,10),_clh=Math.max(ah*sc,6);
+      const _bg=_sampleBgOff(_clx,_cly,_clw,_clh);
+      const _col=_sampleTextColorOff(_clx,_cly,_clw,_clh,_bg);
+      const _nm=(an.fieldName||'').trim();
+      const _isSel=ft==='Ch';
+      // opções de uma lista/combo do PDF (an.options = [{exportValue,displayValue}])
+      let _selOpts='';
+      if(_isSel&&Array.isArray(an.options)){
+        _selOpts=an.options.map(o=>(o&&(o.displayValue||o.exportValue)||'')).filter(Boolean).join('\n');
+      }
+      const _fs=Math.max(8,Math.min(ah*0.6,an.fontSize||Math.round(ah*0.55)));
+      A.fields.push({
+        id:'w'+aidx,type:_isSel?'select':'text',
+        label:_nm||('Campo '+aidx),
+        x:Math.round(ax*10)/10,y:Math.round(ayTop*10)/10,
+        w:Math.round(aw*10)/10,h:Math.round(ah*10)/10,
+        fontSize:Math.round(_fs*10)/10,
+        fontFamily:'Arial',color:_col,eraseColor:_bg,
+        bold:false,uppercase:false,required:!!an.required,
+        defaultValue:'',placeholder:'',
+        rotation:0,locked:false,
+        categoryId:'',selectOptions:_selOpts,drawPts:[],
+        maxLen:(ft==='Tx'&&an.maxLen>0)?an.maxLen:0,
+        formHidden:false,useTemplate:false,templateStr:'',templateLabel:'',mask:'',
+        pageIndex:pageIdx,borderRadius:0,
+        // sem baseline fixo: campo de formulário centraliza o texto na caixa
+        // (via fórmula do _resolveTextY), não tem baseline de texto original.
+        baselineY:0,_blY:Math.round(ayTop*10)/10,_blH:Math.round(ah*10)/10,_blFs:Math.round(_fs*10)/10,
+        _autoKind:'',_fromWidget:true
+      });
+    }
+  }catch(e){console.warn('Leitura de campos de formulário (AcroForm) falhou nesta página — seguindo só com texto:',e);}
 }
 
 // ── ROUNDED RECT HELPER ──
@@ -9064,20 +9251,62 @@ function mCropUse(){
 }
 
 // ── SESSION PERSISTENCE — multi-slot ──
+// A LISTA dos modelos (nome, campos, categorias, histórico, data) fica no
+// localStorage — é pequena e rápida de ler pra montar a tela. A IMAGEM do PDF,
+// que é enorme (um PDF de imagem vira base64 de vários MB e estoura os ~5MB do
+// localStorage), fica no IndexedDB, que guarda MUITO mais. Assim dá pra salvar
+// vários modelos com o PDF junto, e eles reabrem completos — era isso que
+// faltava ("arquivos do histórico não abrem dependendo do tamanho").
 const _SESSIONS_KEY='pb_sessions';
-const _SESSIONS_MAX=6;
+const _SESSIONS_MAX=12;
+const _IDB_NAME='pb_pdfdb',_IDB_STORE='pdfs';
+function _idbOpen(){
+  return new Promise((res,rej)=>{
+    let done=false;
+    // Nunca trava: se o IndexedDB estiver bloqueado/indisponível no app, rejeita
+    // em 8s em vez de deixar a tela presa em "Abrindo modelo...".
+    const to=setTimeout(()=>{if(!done){done=true;rej(new Error('idb timeout'));}},8000);
+    const fin=(fn,v)=>{if(done)return;done=true;clearTimeout(to);fn(v);};
+    try{
+      if(!window.indexedDB)return fin(rej,new Error('sem indexedDB'));
+      const r=indexedDB.open(_IDB_NAME,1);
+      r.onupgradeneeded=()=>{try{const db=r.result;if(!db.objectStoreNames.contains(_IDB_STORE))db.createObjectStore(_IDB_STORE,{keyPath:'id'});}catch(_){}};
+      r.onsuccess=()=>fin(res,r.result);
+      r.onerror=()=>fin(rej,r.error||new Error('idb open'));
+      r.onblocked=()=>fin(rej,new Error('idb blocked'));
+    }catch(e){fin(rej,e);}
+  });
+}
+async function _idbPutPdf(id,b64){
+  const db=await _idbOpen();
+  return new Promise((res,rej)=>{const tx=db.transaction(_IDB_STORE,'readwrite');tx.objectStore(_IDB_STORE).put({id,b64});tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});
+}
+async function _idbGetPdf(id){
+  const db=await _idbOpen();
+  return new Promise((res,rej)=>{const tx=db.transaction(_IDB_STORE,'readonly');const rq=tx.objectStore(_IDB_STORE).get(id);rq.onsuccess=()=>res(rq.result?rq.result.b64:'');rq.onerror=()=>rej(rq.error);});
+}
+async function _idbDelPdf(id){
+  try{const db=await _idbOpen();await new Promise((res)=>{const tx=db.transaction(_IDB_STORE,'readwrite');tx.objectStore(_IDB_STORE).delete(id);tx.oncomplete=()=>res();tx.onerror=()=>res();});}catch(_){}
+}
 
 function _sessionsLoad(){
   try{const r=localStorage.getItem(_SESSIONS_KEY);return r?JSON.parse(r):[];}catch(_){return[];}
 }
 function _sessionsSave(list){
-  try{localStorage.setItem(_SESSIONS_KEY,JSON.stringify(list));}catch(_){}
+  // IMPORTANTE: deixa o erro de cota ESTOURAR pra quem chama. Antes isto
+  // engolia o erro (catch vazio), então a recuperação de cota de quem chama
+  // (tirar o PDF do item atual e tentar de novo, sem mexer nos outros modelos)
+  // NUNCA rodava — e um modelo novo grande podia atrapalhar/apagar os antigos.
+  localStorage.setItem(_SESSIONS_KEY,JSON.stringify(list));
 }
 
-// Auto-save: updates the slot named _auto (the most recent autosave)
+// Auto-save: grava no slot PRÓPRIO do documento atual (A._curSlot), definido
+// quando o doc foi carregado/restaurado. Assim abrir um doc novo NÃO apaga o
+// salvamento do anterior — cada um tem o seu. (Fallback '_auto' só pra caso
+// raro de autosave disparar antes de um doc ser carregado.)
 function _sessionSave(){
   if(!A.authed)return;
-  _sessionSaveNamed('_auto');
+  _sessionSaveNamed(A._curSlot||'_auto');
 }
 
 function _sessionSaveNamed(slotName){
@@ -9105,6 +9334,7 @@ function _sessionSaveNamed(slotName){
     categories:A.categories,
     _catId:A._catId,
     _fid:A._fid,
+    _pages:A.totalPages||(A.pdfJs?A.pdfJs.numPages:1),
     savedAt:Date.now(),
     noPdf:!b64
   };
@@ -9116,21 +9346,28 @@ function _sessionSaveNamed(slotName){
   // sobe pro topo, então a lista sempre reflete a ordem real de "mais recente
   // primeiro".
   if(idx>=0)list.splice(idx,1);
+  // A imagem do PDF (b64) NÃO vai pro localStorage — vai pro IndexedDB. No
+  // localStorage fica só o metadado + campos (pequeno). hasImg marca que existe
+  // imagem guardada no IndexedDB pra este modelo (pra reabrir completo).
+  const theB64=b64;
+  data.pdfB64=''; // nunca guarda a imagem gigante no localStorage
+  data.hasImg=!!theB64;
+  data.noPdf=!theB64;
   list.unshift(data);
-  if(list.length>_SESSIONS_MAX)list=list.slice(0,_SESSIONS_MAX);
-  // Try saving with PDF; on quota error, strip PDF and retry; se ainda
-  // estourar a cota, tenta de novo sem o histórico (campos continuam salvos).
-  try{_sessionsSave(list);}
-  catch(e){
-    data.pdfB64='';data.noPdf=true;
-    list[0]=data; // data está sempre na posição 0 (acabou de ser unshift'ada)
-    try{_sessionsSave(list);}
-    catch(e2){
-      data.hist=[JSON.parse(JSON.stringify(A.fields))];data.hi=0;
-      list[0]=data;
-      try{_sessionsSave(list);}catch(_){}
-    }
+  if(list.length>_SESSIONS_MAX){
+    const dropped=list.slice(_SESSIONS_MAX);
+    list=list.slice(0,_SESSIONS_MAX);
+    dropped.forEach(d=>{try{_idbDelPdf(d.id);}catch(_){}}); // limpa imagem órfã
   }
+  // Grava a lista (pequena) no localStorage — praticamente nunca estoura agora.
+  try{_sessionsSave(list);}
+  catch(_){
+    // Fallback raríssimo: se até a lista sem imagem estourar, corta histórico.
+    try{data.hist=[JSON.parse(JSON.stringify(A.fields))];data.hi=0;list[0]=data;_sessionsSave(list);}catch(__){}
+  }
+  // Grava/atualiza a imagem do PDF no IndexedDB (armazenamento grande, assíncrono).
+  if(theB64){ _idbPutPdf(slotName,theB64).catch(e=>console.warn('IndexedDB: não guardou o PDF do modelo',slotName,e)); }
+  else { _idbDelPdf(slotName); }
   _updSessionBadge();
 }
 
@@ -9139,10 +9376,9 @@ function promptSaveSession(){
   if(!name)return;
   const slotId='slot_'+Date.now();
   // Build and save directly with the user-chosen name as pdfName
-  const prevName=A.pdfName;
   A.pdfName=name;
+  A._curSlot=slotId; // autosaves seguintes atualizam ESTE modelo nomeado
   _sessionSaveNamed(slotId);
-  A.pdfName=prevName;
   _updSessionBadge();
   ptToast('💾 Salvo: '+name);
 }
@@ -9157,39 +9393,149 @@ function _sessionClear(id){
   if(id){
     let list=_sessionsLoad();
     list=list.filter(s=>s.id!==id);
-    _sessionsSave(list);
+    try{_sessionsSave(list);}catch(_){}
+    _idbDelPdf(id); // apaga também a imagem do PDF no IndexedDB
   } else {
     // clear all
+    const all=_sessionsLoad();
     try{localStorage.removeItem(_SESSIONS_KEY);}catch(_){}
+    all.forEach(s=>_idbDelPdf(s.id));
   }
   _updSessionBadge();
 }
 
+function _fmtWhen(ts){
+  // data/hora curta e profissional: "agora", "14min", "3h", ou dd/mm hh:mm
+  const ago=Math.round((Date.now()-ts)/60000);
+  if(ago<1)return'agora';
+  if(ago<60)return ago+'min';
+  if(ago<60*24)return Math.round(ago/60)+'h';
+  try{const dt=new Date(ts);const p=n=>String(n).padStart(2,'0');
+    return p(dt.getDate())+'/'+p(dt.getMonth()+1)+' '+p(dt.getHours())+':'+p(dt.getMinutes());}
+  catch(_){return'';}
+}
 function _updSessionBadge(){
   const wrap=document.getElementById('session-list-wrap');if(!wrap)return;
   const list=_sessionsLoad();
+  const exBtn=document.getElementById('btn-export-all');
+  if(exBtn)exBtn.style.display=list.length?'inline-flex':'none';
   if(!list.length){wrap.style.display='none';return;}
   wrap.style.display='block';
-  wrap.innerHTML=list.map(d=>{
-    const ago=Math.round((Date.now()-d.savedAt)/60000);
-    const agoStr=ago<1?'agora':ago<60?ago+'min':Math.round(ago/60)+'h';
+  // Cabeçalho + cada modelo numa LINHA própria (nome, quando foi salvo, nº de
+  // campos) com ações: abrir ▶, exportar ⬇ (baixa só esse modelo) e apagar ✕.
+  const rows=list.map(d=>{
     const isAuto=d.id==='_auto';
-    const label=isAuto?'Autosave':(d.pdfName||'Sessão');
-    return `<div class="sess-card" onclick="restoreSession('${d.id}')">
-      <span style="font-size:18px">${isAuto?'🔄':'📂'}</span>
+    const label=isAuto?'Autosave':(d.pdfName||'Modelo');
+    const nFields=(d.fields||[]).filter(f=>f&&f.type!=='erase').length;
+    const pages=d.mode==='image'?'imagem':((d._pages||0)>1?(d._pages+' págs'):'');
+    const meta=[_fmtWhen(d.savedAt)+' atrás',nFields+' campo'+(nFields===1?'':'s'),pages,d.noPdf?'sem PDF':'']
+      .filter(Boolean).join(' · ');
+    return `<div class="sess-card" onclick="restoreSession('${d.id}')" style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:17px;flex-shrink:0">${isAuto?'🔄':'📄'}</span>
       <div style="flex:1;min-width:0">
-        <div style="font-size:12px;font-weight:600;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${label}</div>
-        <div style="font-size:10px;color:var(--txt2)">${agoStr} atrás${d.noPdf?' · sem PDF':''}</div>
+        <div style="font-size:12.5px;font-weight:600;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_esc(label)}</div>
+        <div style="font-size:10px;color:var(--txt2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${meta}</div>
       </div>
-      <button class="btn btn-acc" style="flex-shrink:0;font-size:10px;padding:4px 8px">▶</button>
-      <button class="btn btn-sec" style="flex-shrink:0;font-size:10px;padding:4px 7px" onclick="event.stopPropagation();_sessionClear('${d.id}')">✕</button>
+      <button class="btn btn-acc" style="flex-shrink:0;font-size:10px;padding:4px 8px" title="Abrir">▶</button>
+      <button class="btn btn-sec" style="flex-shrink:0;font-size:10px;padding:4px 7px" title="Exportar este modelo" onclick="event.stopPropagation();exportOneSession('${d.id}')">⬇</button>
+      <button class="btn btn-sec" style="flex-shrink:0;font-size:10px;padding:4px 7px" title="Apagar" onclick="event.stopPropagation();_sessionClear('${d.id}')">✕</button>
     </div>`;
   }).join('');
+  wrap.innerHTML=`<div style="font-size:11px;font-weight:600;color:var(--txt2);letter-spacing:.04em;text-transform:uppercase;margin:0 2px 7px">Meus modelos (${list.length})</div>${rows}`;
 }
+// escape simples pra nome de modelo (evita quebrar o HTML da lista)
+function _esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 function _checkSavedSession(){
   showScreen('s-home');
   _updSessionBadge();
+}
+
+// ── EXPORTAR / IMPORTAR MODELOS (backup em arquivo, pra levar entre aparelhos) ──
+// Os modelos ficam no navegador deste aparelho (localStorage). Pra levar pra
+// outro aparelho — ou só pra ter um backup — dá pra baixar tudo (ou um modelo
+// só) num arquivo .json e importar de volta em qualquer lugar. O arquivo
+// carrega o PDF-modelo inteiro (em base64) + todos os campos/categorias, então
+// reabrir num aparelho novo recria o modelo exatamente como estava.
+const _BACKUP_TAG='pdf-module-builder';
+function _downloadJson(obj,fname){
+  try{
+    const blob=new Blob([JSON.stringify(obj)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=fname;a.style.display='none';
+    document.body.appendChild(a);a.click();
+    setTimeout(()=>{try{URL.revokeObjectURL(url);}catch(_){}try{a.remove();}catch(_){}},1500);
+  }catch(e){alert('Não consegui gerar o arquivo de backup: '+(e&&e.message||e));}
+}
+function _dateStamp(){
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes());
+}
+// Pra exportar, junta de novo a imagem do PDF (que está no IndexedDB) com o
+// metadado — assim o arquivo de backup leva o PDF inteiro pra outro aparelho.
+async function _sessionWithPdf(d){
+  const copy=JSON.parse(JSON.stringify(d));
+  if(copy.hasImg&&!copy.pdfB64){try{copy.pdfB64=await _idbGetPdf(d.id)||'';}catch(_){}}
+  return copy;
+}
+async function exportAllSessions(){
+  const list=_sessionsLoad();
+  if(!list.length){alert('Não há modelos salvos pra exportar.');return;}
+  showLd('Preparando backup...');
+  const sessions=[];for(const d of list)sessions.push(await _sessionWithPdf(d));
+  hideLd();
+  _downloadJson({app:_BACKUP_TAG,kind:'templates-backup',version:1,exportedAt:Date.now(),count:sessions.length,sessions},
+    'modelos_backup_'+_dateStamp()+'.json');
+  ptToast('📤 '+sessions.length+' modelo(s) exportado(s)');
+}
+async function exportOneSession(id){
+  const d=_sessionsLoad().find(s=>s.id===id);
+  if(!d){alert('Modelo não encontrado.');return;}
+  const nm=(d.pdfName||'modelo').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'modelo';
+  showLd('Preparando modelo...');
+  const full=await _sessionWithPdf(d);
+  hideLd();
+  _downloadJson({app:_BACKUP_TAG,kind:'templates-backup',version:1,exportedAt:Date.now(),count:1,sessions:[full]},
+    'modelo_'+nm+'_'+_dateStamp()+'.json');
+  ptToast('⬇ Modelo exportado: '+nm);
+}
+async function importSessionsFile(file){
+  if(!file)return;
+  let obj;
+  try{obj=JSON.parse(await file.text());}
+  catch(_){alert('Esse arquivo não é um backup de modelos válido (não consegui ler o JSON).');return;}
+  // Aceita tanto o backup novo (com .sessions) quanto um único modelo solto.
+  let incoming=[];
+  if(obj&&Array.isArray(obj.sessions))incoming=obj.sessions;
+  else if(obj&&Array.isArray(obj))incoming=obj;
+  else if(obj&&obj.fields)incoming=[obj]; // um modelo solto
+  incoming=incoming.filter(s=>s&&(Array.isArray(s.fields)));
+  if(!incoming.length){alert('Não encontrei nenhum modelo dentro desse arquivo.');return;}
+  let list=_sessionsLoad();
+  let added=0;
+  // Importa do mais recente pro mais antigo, cada um com id novo (nunca
+  // sobrescreve um modelo que já está salvo neste aparelho). A imagem do PDF
+  // de cada um vai pro IndexedDB; no localStorage fica só o metadado + campos.
+  for(const s of incoming){
+    const copy=JSON.parse(JSON.stringify(s));
+    const newId='imp_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+    copy.id=newId;
+    copy.savedAt=copy.savedAt||Date.now();
+    const img=copy.pdfB64||'';
+    copy.pdfB64='';
+    copy.hasImg=!!img;copy.noPdf=!img;
+    if(img){try{await _idbPutPdf(newId,img);}catch(e){copy.hasImg=false;copy.noPdf=true;}}
+    list.unshift(copy);added++;
+  }
+  if(list.length>_SESSIONS_MAX){
+    const dropped=list.slice(_SESSIONS_MAX);list=list.slice(0,_SESSIONS_MAX);
+    dropped.forEach(d=>_idbDelPdf(d.id));
+  }
+  try{_sessionsSave(list);}catch(_){try{_sessionsSave(list.slice(0,6));}catch(__){}}
+  _updSessionBadge();
+  const inp=document.getElementById('import-sessions-input');if(inp)inp.value='';
+  ptToast('📥 '+added+' modelo(s) importado(s)');
 }
 
 // ── RECONHECIMENTO DE MODELO JÁ CONFIGURADO (sem IA/API — 100% local) ──
@@ -9303,72 +9649,62 @@ async function restoreSession(id){
     const d=id?list.find(s=>s.id===id):list[0];
     if(!d){alert('Sessão não encontrada.');return;}
     if(!d.fields||!d.fields.length){alert('Sessão vazia ou corrompida.');return;}
-    if(d.noPdf||!d.pdfB64){
-      if(confirm('Esta sessão foi salva sem o PDF (limite de armazenamento).\nRestaurar apenas campos e categorias?')){
-        A.fields=d.fields;A.categories=d.categories||[];A._catId=d._catId||0;A._fid=d._fid||0;
-        A.pdfName=d.pdfName||'template';
-        // Sem isto, o histórico de desfazer continuava sendo o da sessão/documento
-        // anterior — um Ctrl+Z aqui podia trazer de volta campos de outro PDF.
-        if(Array.isArray(d.hist)&&d.hist.length){
-          A.hist=d.hist.map(h=>JSON.parse(JSON.stringify(h)));
-          A.hi=Math.max(0,Math.min(d.hi!=null?d.hi:A.hist.length-1,A.hist.length-1));
-        } else {
-          A.hist=[JSON.parse(JSON.stringify(A.fields))];A.hi=0;
-        }
-      }
-      showScreen('s-home');
-      return;
-    }
-    showLd('Restaurando sessão...');
+    // Continua editando NESTE slot — os autosaves seguintes atualizam este
+    // mesmo modelo, em vez de criar outro ou sobrescrever o de outro doc.
+    A._curSlot=d.id;
+    showLd('Abrindo modelo...');
     A.pdfName=d.pdfName||'template';
     A.fields=d.fields;A.categories=d.categories||[];A._catId=d._catId||0;A._fid=d._fid||0;
-    if((d.mode||'pdf')==='image'){
-      // Restore image mode
-      A.mode='image';
-      A.imgB64=d.pdfB64||'';
-      A.imgMime=d.imgMime||'image/jpeg';
-      A.pw=d.imgW||0;A.ph=d.imgH||0;
-      document.getElementById('ed-fname').textContent=A.pdfName;
-      if(A.imgB64&&A.pw&&A.ph){
-        const dataUrl='data:'+A.imgMime+';base64,'+A.imgB64;
-        A.imgEl=await new Promise((res,rej)=>{const img=new Image();img.onload=()=>res(img);img.onerror=rej;img.src=dataUrl;});
-      }
+    // A imagem do PDF vem do IndexedDB (modelos novos). Compatibilidade: se for
+    // um modelo bem antigo que ainda tinha a imagem embutida no localStorage,
+    // usa aquela. Se não houver imagem em lugar nenhum, abre numa página branca
+    // com os campos por cima (em vez de não abrir) — dá pra recarregar o PDF.
+    let b64='';
+    try{b64=await _idbGetPdf(d.id);}catch(_){}
+    if(!b64&&d.pdfB64)b64=d.pdfB64;
+    const _mode=(d.mode||'pdf');
+    if(!b64){
+      const pw=d.imgW||595,ph=d.imgH||842;
+      const cv=document.createElement('canvas');cv.width=pw;cv.height=ph;
+      const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,pw,ph);
+      A.mode='image';A.imgB64=cv.toDataURL('image/png').split(',')[1];A.imgMime='image/png';
+      A.pw=pw;A.ph=ph;
+      document.getElementById('ed-fname').textContent=A.pdfName+' (sem imagem)';
+      const du='data:image/png;base64,'+A.imgB64;
+      A.imgEl=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=du;});
       const _rb=document.getElementById('btn-img2pdf');if(_rb)_rb.style.display='';
-      showScreen('s-editor');
-      autoFitScale();
+      showScreen('s-editor');autoFitScale();
+      A.vp={width:Math.round(A.pw*A.sc),height:Math.round(A.ph*A.sc)};
+      await renderPage();
+      try{ptToast('Modelo aberto sem a imagem do PDF (não estava guardada). Recarregue o PDF base pra ver o documento por trás dos campos.');}catch(_){}
+    } else if(_mode==='image'){
+      A.mode='image';A.imgB64=b64;A.imgMime=d.imgMime||'image/jpeg';A.pw=d.imgW||0;A.ph=d.imgH||0;
+      document.getElementById('ed-fname').textContent=A.pdfName;
+      if(A.imgB64&&A.pw&&A.ph){const du='data:'+A.imgMime+';base64,'+A.imgB64;A.imgEl=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=du;});}
+      const _rb=document.getElementById('btn-img2pdf');if(_rb)_rb.style.display='';
+      showScreen('s-editor');autoFitScale();
       A.vp={width:Math.round(A.pw*A.sc),height:Math.round(A.ph*A.sc)};
       await renderPage();
     } else {
-    // PDF mode restore
-    const raw64=d.pdfB64;
-    const binary=atob(raw64);const buf=new Uint8Array(binary.length);
-    for(let i=0;i<binary.length;i++)buf[i]=binary.charCodeAt(i);
-    const arrBuf=buf.buffer;
-    A.pdf=arrBuf.slice(0);
-    document.getElementById('ed-fname').textContent=A.pdfName+'.pdf';
-    const ta=new Uint8Array(arrBuf.slice(0));
-    A.pdfJs=await pdfjsLib.getDocument({data:ta}).promise;
-    A.curPage=0;A.totalPages=A.pdfJs.numPages;
-    A.page=await A.pdfJs.getPage(1);
-    const v1=A.page.getViewport({scale:1});
-    A.pw=v1.width;A.ph=v1.height;
-    _updPageNav();
-    showScreen('s-editor');
-    autoFitScale();
-    A.vp=A.page.getViewport({scale:A.sc});
-    await renderPage();
+      const binary=atob(b64);const buf=new Uint8Array(binary.length);
+      for(let i=0;i<binary.length;i++)buf[i]=binary.charCodeAt(i);
+      A.pdf=buf.buffer.slice(0);
+      document.getElementById('ed-fname').textContent=A.pdfName+'.pdf';
+      A.pdfJs=await pdfjsLib.getDocument({data:new Uint8Array(buf.buffer.slice(0))}).promise;
+      A.curPage=0;A.totalPages=A.pdfJs.numPages;
+      A.page=await A.pdfJs.getPage(1);
+      const v1=A.page.getViewport({scale:1});A.pw=v1.width;A.ph=v1.height;
+      _updPageNav();showScreen('s-editor');autoFitScale();
+      A.vp=A.page.getViewport({scale:A.sc});await renderPage();
     }
     hideLd();updFL();updCatUI();redraw();
-    // Restaura o histórico de desfazer/refazer junto com os campos, quando a
-    // sessão salva tiver um (sessões antigas, salvas antes desta correção,
-    // não têm — aí cai no comportamento anterior de começar do zero).
     if(Array.isArray(d.hist)&&d.hist.length){
       A.hist=d.hist.map(h=>JSON.parse(JSON.stringify(h)));
       A.hi=Math.max(0,Math.min(d.hi!=null?d.hi:A.hist.length-1,A.hist.length-1));
     } else {
       A.hist=[JSON.parse(JSON.stringify(A.fields))];A.hi=0;
     }
-  }catch(e){hideLd();alert('Erro ao restaurar sessão: '+e.message);}
+  }catch(e){hideLd();alert('Erro ao abrir o modelo: '+e.message);}
 }
 
 // ── COORDINATES-ONLY EXPORT ──
