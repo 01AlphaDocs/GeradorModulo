@@ -2986,11 +2986,34 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     }
   }
   // ── Label detector ──
-  // Sem restrições — reconhece absolutamente tudo como campo.
+  // Legenda/rótulo puro (ex.: "Idade", "Nome do Paciente", "Cpf", "Data de
+  // Nascimento") não é um DADO — é só a palavra que descreve o espaço em
+  // branco ao lado, que normalmente nem tem texto pra extrair (por isso cai
+  // batendo o próprio rótulo). Sem filtrar isso, o mesmo rótulo genérico que
+  // se repete várias vezes no documento (cabeçalho, corpo, rodapé, bloco de
+  // validação) virava um campo editável DUPLICADO a cada ocorrência — ex.:
+  // "Idade" 4x, "Nome" 7x, "Cpf" 4x — poluindo o formulário com campos
+  // idênticos e confusos. Critério propositalmente estreito: só pula quando
+  // a string INTEIRA é composta apenas por palavras-rótulo conhecidas (+
+  // conectores "do/da/de/dos/das/e") e não tem nenhum dígito — um dado real
+  // (nome de pessoa, número, data preenchida) nunca bate nesse padrão.
+  const _LABEL_CORE=/^(nome|idade|cpf|rg|cns|crm|cid|data|hor[aá]rio|c[oó]digo|unidade|telefone|leito|quarto|registro|sexo|cep|endere[cç]o|email|validade|emiss[aã]o|nascimento|assinatura|doen[cç]as?|afastamento|dias|ans|n[ºo°]?)$/i;
+  const _LABEL_CONN=/^(do|da|de|dos|das|e|no|na|profissional|conselho|num[eé]rico|paciente|m[eé]dico|m[aã]e|cliente)$/i;
   function _isLabel(s){
     s=s.trim();
     if(!s)return true; // só pula strings completamente vazias
-    return false;
+    if(/\d/.test(s))return false; // tem número → é dado, não rótulo
+    const words=s.split(/[\s/]+/).filter(Boolean);
+    if(words.length===0||words.length>5)return false;
+    let hasCore=false;
+    for(const wRaw of words){
+      const w=wRaw.replace(/[:.,]/g,'');
+      if(!w)continue;
+      if(_LABEL_CORE.test(w)){hasCore=true;continue;}
+      if(_LABEL_CONN.test(w))continue;
+      return false; // palavra não reconhecida como rótulo → trata como dado
+    }
+    return hasCore;
   }
   // Frases de instrução/termo fixo (ex.: "autorizo a inclusão da", "aponte a
   // câmera do celular", "leitor de QR code ou visite:") não são um dado que
