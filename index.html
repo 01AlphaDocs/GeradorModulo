@@ -3311,10 +3311,37 @@ function redraw(){
       ctx.globalAlpha=0.95;
       ctx.fillStyle=f.color||'#000000';
       const rawSz=+(f.fontSize||10);
-      const lfs=Math.min(Math.max(rawSz*A.sc,7),ch*0.9);
+      // Sem teto por altura da caixa (ch*0.9) — o PDF final (bldPdf/gP) NUNCA
+      // encolhe a fonte por causa da altura, só corta visualmente o que
+      // sobrar (mesmo clip-rect de segurança que o canvas já usa abaixo).
+      // Um teto só aqui no editor fazia o campo parecer MENOR no editor do
+      // que realmente sai no PDF, pra qualquer caixa mais baixa que a fonte.
+      let lfs=Math.max(rawSz*A.sc,7);
       const ff=(f.fontFamily||'Arial').split(',')[0].trim().replace(/['"]/g,'');
       const fbold=f.bold?'bold ':'' ;
+      // Campo tipo "Data/Hora" (timestamp): no PDF final o valor é sempre
+      // calculado na hora (_tsFormat com a data/hora real da geração), nunca
+      // vem de defaultValue. Se o admin nunca abriu o seletor de formato, o
+      // canvas mostrava só a legenda ("Data de Emissão") em vez de uma data
+      // de exemplo — parecia que o campo "não mostrava data/hora". Agora a
+      // prévia sempre calcula com a mesma função usada na geração do PDF.
+      const dispTxt=f.previewText||(f.type==='timestamp'?_tsFormat(f.genValue||'datahora',new Date()):(f.defaultValue||f.label));
       ctx.font=fbold+lfs+'px "'+ff+'", system-ui, sans-serif';
+      // Encolhe por LARGURA pra caber na caixa — espelha exatamente o loop de
+      // shrink-to-fit do PDF final (_maxW=largura-4pt, mínimo 40% do tamanho
+      // original ou 4pt, passo de 0.5pt). Sem isso, um texto mais largo que a
+      // caixa aparecia GRANDE (ou cortado) no editor e saía bem menor no PDF
+      // — exatamente o "no editor está grande, no PDF sai pequeno" reportado.
+      if(dispTxt){
+        const _maxWc=Math.max(cw-4*A.sc,4*A.sc);
+        const _minLfs=Math.max(lfs*0.4,4*A.sc);
+        let guard=0;
+        while(lfs>_minLfs&&ctx.measureText(dispTxt).width>_maxWc&&guard<200){
+          lfs=Math.max(_minLfs,+(lfs-0.5*A.sc).toFixed(2));
+          ctx.font=fbold+lfs+'px "'+ff+'", system-ui, sans-serif';
+          guard++;
+        }
+      }
       ctx.save();
       ctx.beginPath();_rrect(ctx,-cw/2,-ch/2,cw,ch,_br2);
       ctx.clip();
@@ -3334,10 +3361,11 @@ function redraw(){
       // o texto do módulo/prévia final saía deslocado em relação ao que se via
       // aqui. Convertendo o mesmo valor em pt pra coordenada local do canvas,
       // o editor passa a mostrar EXATAMENTE onde o texto vai cair no PDF.
+      // (Importante: o Y usa sempre o fontSize ORIGINAL do campo, igual ao
+      // PDF — só o desenho em si usa a fonte encolhida acima.)
       const _pgHc=A.ph||1000;
       const pdfY=_resolveTextY(f,_pgHc,rawSz);
       const ty=((_pgHc-pdfY-f.y)*A.sc-ch/2)+toy;
-      const dispTxt=f.previewText||(f.defaultValue||f.label);
       if(f.previewText){ctx.globalAlpha=0.55;}
       ctx.fillText(dispTxt,tx,ty);
       ctx.textAlign='left'; // reset
