@@ -1080,6 +1080,9 @@ button{font-family:inherit}
               <option value="text">Texto editável</option>
               <option value="state">Estado (UF)</option>
               <option value="select">Seleção (lista)</option>
+              <option value="radio">Cartão de opção (ex: Definitiva/Provisória)</option>
+              <option value="toggle">Alternar (ex: Masculino/Feminino)</option>
+              <option value="info">Aviso / nota (não vai pro PDF)</option>
               <option value="photo">Foto 3x4</option>
               <option value="sig">Assinatura</option>
               <option value="erase">Apagar área</option>
@@ -2043,7 +2046,7 @@ button{font-family:inherit}
 
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-const FC={text:'#4a9eff',photo:'#4ade80',sig:'#a070ff',erase:'#e05050',draw:'#ff9020',state:'#4ecdc4',select:'#ff6b9d',static:'#555555',inpaint:'#1db954',qr:'#f5c542',wm:'#ff5c5c',timestamp:'#6d8cff'};
+const FC={text:'#4a9eff',photo:'#4ade80',sig:'#a070ff',erase:'#e05050',draw:'#ff9020',state:'#4ecdc4',select:'#ff6b9d',static:'#555555',inpaint:'#1db954',qr:'#f5c542',wm:'#ff5c5c',timestamp:'#6d8cff',radio:'#8b5cf6',toggle:'#06b6d4',info:'#94a3b8'};
 const CAT_COLORS=['#4a9eff','#4ade80','#a070ff','#ff9020','#1db954','#e05050','#4ecdc4','#ff6b9d'];
 const A={
   authed:false,pdf:null,pdfJs:null,pdfName:'template',page:null,vp:null,sc:1.5,pw:0,ph:0,
@@ -2685,7 +2688,7 @@ function _offerOcrFallback(totalPages,reason){
 // mostra quando a extração normal lê os bytes errados.
 function _looksGarbled(s){
   if(!s)return false;
-  const junk=(s.match(/[■-◿�-]/g)||[]).length;
+  const junk=(s.match(/[■-◿\uFFFD-]/g)||[]).length;
   if(junk>0)return true;
   const bad=(s.match(/[^\p{L}\p{N}\s.,\-\/:()]/gu)||[]).length;
   return s.length>=3&&bad/s.length>0.25;
@@ -2695,7 +2698,7 @@ function _looksGarbled(s){
 // sobraram. So mexe quando _looksGarbled ja confirmou que ha lixo.
 function _cleanGarbledText(s){
   if(!s)return s;
-  return s.replace(/[■-◿�-]/g,'').replace(/\s{2,}/g,' ').replace(/^[\s,.;:\-]+|[\s,.;:\-]+$/g,'').trim();
+  return s.replace(/[■-◿\uFFFD-]/g,'').replace(/\s{2,}/g,' ').replace(/^[\s,.;:\-]+|[\s,.;:\-]+$/g,'').trim();
 }
 async function runOcrExtraction(totalPages){
   if(typeof Tesseract==='undefined'){alert('Não foi possível carregar o motor de OCR (sem internet?). Tente de novo com conexão.');return;}
@@ -3789,14 +3792,18 @@ function addFieldPack(kind){
 }
 
 function nF(type,x,y,w,h){
-  const lbl={text:'Texto',state:'Estado',select:'Seleção',photo:'Foto 3x4',sig:'Assinatura',erase:'Apagar',draw:'Desenho',timestamp:'Data/Hora de geração'};
+  const lbl={text:'Texto',state:'Estado',select:'Seleção',photo:'Foto 3x4',sig:'Assinatura',erase:'Apagar',draw:'Desenho',timestamp:'Data/Hora de geração',radio:'Cartão de opção',toggle:'Alternar',info:'Aviso'};
   A._fid++;
   const catId=A.categories.length>0?A.categories[0].id:'';
+  const defOpts=type==='radio'?'Opção 1 | Descrição da opção 1\nOpção 2 | Descrição da opção 2'
+    :type==='toggle'?'Opção A\nOpção B':'';
+  const defVal=type==='info'?'Texto do aviso ou explicação.':'';
+  const defPh=type==='info'?'':'';
   return{id:'u'+A._fid,type,x,y,w,h,label:(lbl[type]||type)+' '+A._fid,
     fontSize:10,fontFamily:'Arial',color:'#000000',eraseColor:'#ffffff',
-    bold:false,uppercase:false,required:false,defaultValue:'',placeholder:'',
+    bold:false,uppercase:false,required:false,defaultValue:defVal,placeholder:defPh,
     rotation:0,locked:false,textAlign:'left',textOffsetX:0,textOffsetY:0,
-    categoryId:catId,selectOptions:'',drawPts:[],
+    categoryId:catId,selectOptions:defOpts,drawPts:[],
     genBtn:true,genMode:'fixed',genValue:(type==='timestamp'?'datahora':''),genMaxLen:11,genAlpha:true,genPrefix:'',
     maxLen:0,formHidden:type==='timestamp',readOnly:false,previewText:'',useTemplate:false,templateStr:'',templateLabel:'',mask:'',
     tsLinkId:'',
@@ -3881,7 +3888,7 @@ function selF(id){
     const pcat=document.getElementById('p-cat');if(pcat)pcat.value=f.categoryId||'';
     const popts=document.getElementById('p-opts');if(popts)popts.value=f.selectOptions||'';
     // new props
-    if(f.type==='select')rebuildOptList(f.selectOptions||'');
+    if(f.type==='select'||f.type==='radio'||f.type==='toggle')rebuildOptList(f.selectOptions||'');
     if(f.type==='text')syncGenCfg(f);
     if(f.type==='timestamp'){
       const fmtSel=document.getElementById('p-ts-fmt');
@@ -3928,8 +3935,10 @@ function updCoords(f){
 }
 function updPV(){
   const t=document.getElementById('p-type').value;
-  document.getElementById('pv-text').style.display=(t==='text'||t==='static'||t==='state'||t==='select')?'':'none';
-  document.getElementById('pv-select').style.display=(t==='select')?'':'none';
+  document.getElementById('pv-text').style.display=(t==='text'||t==='static'||t==='state'||t==='select'||t==='info')?'':'none';
+  document.getElementById('pv-select').style.display=(t==='select'||t==='radio'||t==='toggle')?'':'none';
+  const pvselH=document.querySelector('#pv-select h4');
+  if(pvselH)pvselH.textContent=t==='radio'?'Opções (uma por linha: Título | Descrição)':t==='toggle'?'Opções (uma por linha)':'Opções da lista';
   document.getElementById('pv-erase').style.display='';
   const pvtmpl=document.getElementById('pv-tmpl');
   if(pvtmpl)pvtmpl.style.display=(t==='text'||t==='static')?'':'none';
@@ -3939,7 +3948,7 @@ function updPV(){
   const gc=document.getElementById('pv-gen-cfg');
   if(gc)gc.style.display=(t==='text')?'block':'none';
   // sync select options editor
-  if(t==='select'&&A.sel){const f=A.fields.find(x=>x.id===A.sel);if(f)rebuildOptList(f.selectOptions||'');}
+  if((t==='select'||t==='radio'||t==='toggle')&&A.sel){const f=A.fields.find(x=>x.id===A.sel);if(f)rebuildOptList(f.selectOptions||'');}
   // sync gen cfg
   if(t==='text'&&A.sel){const f=A.fields.find(x=>x.id===A.sel);if(f)syncGenCfg(f);}
   const pvx=document.getElementById('pv-extra');
@@ -4220,7 +4229,7 @@ function updFL(){
     if(A.totalPages>1)fcEl.textContent=onThisPage+' / '+A.fields.length;
     else fcEl.textContent=A.fields.length;
   }
-  const TL={text:'T',state:'UF',select:'▾',photo:'📷',sig:'✍',erase:'◻',draw:'✏',static:'S',qr:'QR',wm:'WM'};
+  const TL={text:'T',state:'UF',select:'▾',photo:'📷',sig:'✍',erase:'◻',draw:'✏',static:'S',qr:'QR',wm:'WM',radio:'◉',toggle:'⇄',info:'ℹ'};
   // ── Split into current page vs other pages ──
   const curFields=A.fields.filter(f=>(f.pageIndex||0)===A.curPage);
   const otherFields=A.totalPages>1?A.fields.filter(f=>(f.pageIndex||0)!==A.curPage):[];
@@ -6142,7 +6151,7 @@ if(!A._sigDataUrls)A._sigDataUrls={}; // fid → dataURL string
 function showTestModal(){
   const wrap=document.getElementById('test-fields-wrap');
   wrap.innerHTML='<p style="color:var(--txt2);font-size:12px;margin-bottom:4px">Preencha para simular o PDF gerado. Campos em branco usam o valor padrão.</p>';
-  const tf=A.fields.filter(f=>['text','state','select','photo','sig'].includes(f.type)&&!f.formHidden);
+  const tf=A.fields.filter(f=>['text','state','select','radio','toggle','photo','sig'].includes(f.type)&&!f.formHidden);
   if(!tf.length){
     wrap.innerHTML+='<p style="color:var(--red);font-size:12px;margin-top:8px">Nenhum campo editável encontrado.</p>';
   } else {
@@ -6593,7 +6602,7 @@ async function bldPdf(vals){
   const{pushGraphicsState,popGraphicsState,concatTransformationMatrix,
         moveTo:_mt,lineTo:_lt,closePath:_cp,clip:_cl,endPath:_ep}=PDFLib;
   for(const f of A.fields){
-    if(!['text','state','select','static','timestamp'].includes(f.type))continue;
+    if(!['text','state','select','radio','toggle','static','timestamp'].includes(f.type))continue;
     let v=(f.type==='static'?f.defaultValue
       :f.type==='timestamp'?_tsFormat(f.genValue||'datahora',_genMoment)
       :(vals[f.id]||f.defaultValue))||'';
@@ -7009,6 +7018,7 @@ function _smartVal(f){
   const lbl=(f.label||'').toLowerCase();
   if(f.type==='state')return _rnd(['SP','RJ','MG','PR','RS','BA','CE','PE','GO','SC']);
   if(f.type==='select'){const opts=(f.selectOptions||'').split('\n').filter(Boolean);return opts.length?_rnd(opts):'';}
+  if(f.type==='radio'||f.type==='toggle'){const opts=(f.selectOptions||'').split('\n').filter(Boolean).map(o=>o.split('|')[0].trim());return opts.length?_rnd(opts):'';}
   if(/cpf/.test(lbl))return _rndCPF();
   if(/rg|registro geral/.test(lbl))return _rndRG();
   if(/cnh|habilitação|habilitacao|renach/.test(lbl))return _rndCNH();
@@ -7043,7 +7053,7 @@ function adminAutoFill(){
 
 // ── CODE GEN ──
 async function showExport(){
-  const tf=A.fields.filter(f=>['text','state','select','photo','sig'].includes(f.type));
+  const tf=A.fields.filter(f=>['text','state','select','radio','toggle','photo','sig'].includes(f.type));
   if(!tf.length){
     alert('Nenhum campo editável encontrado.\n\nCrie campos com as ferramentas (T, 📷, ✍) ou mude o tipo no painel direito.');return;
   }
@@ -7363,6 +7373,41 @@ async function genHtml(){
         '<canvas id="sg_'+f.id+'" class="sgp" width="460" height="130"></canvas>'+
       '</div>';
     }
+    if(f.type==='info'){
+      const warnLine=(f.placeholder||'').trim();
+      return '<div class="info-box">'+
+        '<div class="info-box-title">ℹ️ '+(f.label||'')+'</div>'+
+        (f.defaultValue?'<div class="info-box-text">'+f.defaultValue+'</div>':'')+
+        (warnLine?'<div class="info-box-warn">⚠ '+warnLine+'</div>':'')+
+      '</div>';
+    }
+    if(f.type==='radio'){
+      const opts=(f.selectOptions||'').split('\n').filter(Boolean).map(o=>{
+        const parts=o.split('|');return{v:(parts[0]||'').trim(),d:(parts[1]||'').trim()};
+      });
+      const dv=f.defaultValue||(opts[0]?opts[0].v:'');
+      const cards=opts.map(o=>
+        '<div class="radio-card'+(o.v===dv?' rc-sel':'')+'" data-value="'+o.v.replace(/"/g,'&quot;')+'" onclick="_chooseCard(\''+f.id+'\',this)">'+
+          '<div class="radio-card-title">'+o.v+'</div>'+
+          (o.d?'<div class="radio-card-desc">'+o.d+'</div>':'')+
+        '</div>'
+      ).join('');
+      return '<div class="fg"><label>'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
+        '<div class="radio-group" id="rg_'+f.id+'">'+cards+'</div>'+
+        '<input type="hidden" id="'+f.id+'" value="'+dv.replace(/"/g,'&quot;')+'"'+syncAttr+'>'+
+      '</div>';
+    }
+    if(f.type==='toggle'){
+      const opts=(f.selectOptions||'').split('\n').filter(Boolean).map(o=>(o.split('|')[0]||'').trim());
+      const dv=f.defaultValue||(opts[0]||'');
+      const btns=opts.map(o=>
+        '<button type="button" class="toggle-btn'+(o===dv?' tg-sel':'')+'" data-value="'+o.replace(/"/g,'&quot;')+'" onclick="_chooseCard(\''+f.id+'\',this)">'+o+'</button>'
+      ).join('');
+      return '<div class="fg"><label>'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
+        '<div class="toggle-group" id="tg_'+f.id+'">'+btns+'</div>'+
+        '<input type="hidden" id="'+f.id+'" value="'+dv.replace(/"/g,'&quot;')+'"'+syncAttr+'>'+
+      '</div>';
+    }
     const fsPt=Math.max(8,+(f.fontSize||10));
     const fsDisplay=16; // tamanho FIXO e consistente pro formulário web — o tamanho da fonte do PDF (fsPt) é só pra desenhar o PDF final, nunca deve mudar o visual do campo no formulário
     // Template field: only quoted parts are editable inputs; fixed parts invisible in form
@@ -7443,6 +7488,7 @@ function _sv(f){
   const l=(f.label||'').toLowerCase();
   if(f.type==='state')return _r(['SP','RJ','MG','PR','RS','BA','CE','PE','GO','SC']);
   if(f.type==='select'){const o=(f.selectOptions||'').split('\\n').filter(Boolean);return o.length?_r(o):'';}
+  if(f.type==='radio'||f.type==='toggle'){const o=(f.selectOptions||'').split('\\n').filter(Boolean).map(x=>x.split('|')[0].trim());return o.length?_r(o):'';}
   if(/cpf/.test(l))return _cpf();
   if(/rg|registro geral/.test(l))return String(Math.floor(Math.random()*90000000+10000000));
   if(/cnh|habilitação|habilitacao|renach/.test(l))return String(Math.floor(Math.random()*900000000+100000000));
@@ -7462,11 +7508,12 @@ function _sv(f){
   return _r(_N);
 }
 window.autoFill=function(){
-  FIELDS.filter(f=>['text','state','select'].includes(f.type)).forEach(f=>{
+  FIELDS.filter(f=>['text','state','select','radio','toggle'].includes(f.type)).forEach(f=>{
     const el=document.getElementById(f.id);if(!el)return;
     const v=_sv(f);
     if(el.tagName==='SELECT'){for(const o of el.options){if(o.value===v||o.text===v){el.value=o.value;break;}}}
     else el.value=v;
+    if(f.type==='radio'||f.type==='toggle')_refreshChoiceUI(f.id);
   });
 };`;
 
@@ -7598,13 +7645,42 @@ body{background:var(--bg);color:var(--txt);font-family:'Inter',system-ui,sans-se
 .mcrop-box{background:#0d1a12;border-radius:16px;width:100%;max-width:380px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.5);border:1px solid rgba(74,222,128,.15)}
 .mcrop-area{position:relative;width:220px;height:275px;border-radius:10px;border:2px solid var(--grn);overflow:hidden;background:#111;cursor:grab;touch-action:none;margin:0 auto}
 .mcrop-area.dragging{cursor:grabbing}
+/* ── Radio cards (ex: Definitiva / Provisória) ── */
+.radio-group{display:flex;flex-direction:column;gap:10px}
+.radio-card{border:1.5px solid var(--bd);border-radius:var(--rs);padding:14px 16px;cursor:pointer;transition:all .15s;background:var(--p1)}
+.radio-card:hover{border-color:var(--acc2)}
+.radio-card.rc-sel{border-color:var(--acc);background:var(--gl);box-shadow:0 0 0 1px var(--acc)}
+.radio-card-title{font-weight:700;font-size:14px;color:var(--txt)}
+.radio-card.rc-sel .radio-card-title{color:var(--acc2)}
+.radio-card-desc{font-size:12px;color:var(--txt2);margin-top:4px;line-height:1.4}
+/* ── Toggle (ex: Masculino / Feminino) ── */
+.toggle-group{display:flex;gap:8px;flex-wrap:wrap}
+.toggle-btn{flex:1;min-width:120px;padding:13px 16px;border-radius:var(--rs);border:1.5px solid var(--bd);background:var(--p1);color:var(--txt);font-family:'Inter',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s}
+.toggle-btn:hover{border-color:var(--acc2)}
+.toggle-btn.tg-sel{background:var(--gbtn);border-color:var(--gbtn);color:#fff}
+/* ── Info / warning box ── */
+.info-box{background:var(--gl);border:1px solid var(--gc);border-left:3px solid var(--acc);border-radius:var(--rs);padding:12px 14px;margin-bottom:20px}
+.info-box-title{font-weight:700;font-size:13px;color:var(--acc2);margin-bottom:3px}
+.info-box-text{font-size:12.5px;color:var(--txt2);line-height:1.5}
+.info-box-warn{font-size:12px;color:#b45309;margin-top:6px;font-weight:600}
+/* ── Step pills (ex: "1 Categoria e datas") ── */
+.pb-step{flex-direction:row!important;gap:7px!important;min-width:auto!important;align-items:center;border:1.5px solid var(--bd);border-radius:999px;padding:7px 16px 7px 7px;background:var(--p1);transition:all .2s}
+.pb-step.active{border-color:var(--acc);background:var(--acc)}
+.pb-step.active .pb-name{color:#fff}
+.pb-step.done{border-color:var(--acc)}
+.pb-name{max-width:140px!important}
+.pb-step.active .pb-dot,.pb-step.done .pb-dot{border-color:transparent}
+/* ── Header back arrow ── */
+.hdr-back{background:rgba(255,255,255,.15);border:none;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font-size:16px;transition:background .15s}
+.hdr-back:hover{background:rgba(255,255,255,.28)}
 </style>
 </head>
 <body>
 <div class="hdr">
+  <button class="hdr-back" onclick="history.back()" title="Voltar">←</button>
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
   <h1>${A.pdfName}</h1>
-  <button class="btn-auto" onclick="autoFill()">🎲 Auto-preencher</button>
+  <button class="btn-auto" onclick="autoFill()">✦ Exemplo</button>
 </div>
 <div class="main">
   <div class="pb" id="pb"></div>
@@ -7769,6 +7845,21 @@ function getVal(f){
   if(el.tagName==='SELECT')return el.value||(f.defaultValue||'');
   return(el.value||'').trim()||(f.defaultValue||'');
 }
+function _chooseCard(fid,el){
+  const hidden=document.getElementById(fid);if(hidden)hidden.value=el.getAttribute('data-value')||'';
+  const group=el.parentElement;if(!group)return;
+  Array.from(group.children).forEach(c=>{c.classList.remove('rc-sel','tg-sel');});
+  el.classList.add(el.classList.contains('toggle-btn')?'tg-sel':'rc-sel');
+}
+function _refreshChoiceUI(fid){
+  const hidden=document.getElementById(fid);if(!hidden)return;
+  const group=document.getElementById('rg_'+fid)||document.getElementById('tg_'+fid);if(!group)return;
+  Array.from(group.children).forEach(c=>{
+    const match=(c.getAttribute('data-value')||'')===hidden.value;
+    c.classList.remove('rc-sel','tg-sel');
+    if(match)c.classList.add(c.classList.contains('toggle-btn')?'tg-sel':'rc-sel');
+  });
+}
 
 // Progress bar
 (function(){
@@ -7776,7 +7867,7 @@ function getVal(f){
   const names=${JSON.stringify(catSteps.map(s=>s.name))};
   for(let i=0;i<_ts;i++){
     if(i>0){const l=document.createElement('div');l.className='pb-line';l.id='pl'+(i+1);pb.appendChild(l);}
-    const wrap=document.createElement('div');wrap.className='pb-step';
+    const wrap=document.createElement('div');wrap.className='pb-step'+(i===0?' active':'');wrap.id='pw'+(i+1);
     const dot=document.createElement('div');dot.className='pb-dot'+(i===0?' active':'');dot.id='pd'+(i+1);dot.textContent=i+1;
     const nm=document.createElement('div');nm.className='pb-name';nm.textContent=names[i]||('Passo '+(i+1));
     wrap.appendChild(dot);wrap.appendChild(nm);pb.appendChild(wrap);
@@ -7788,6 +7879,7 @@ function upd(){
     const d=document.getElementById('pd'+i);if(!d)continue;
     d.className='pb-dot'+(i<_cs?' done':i===_cs?' active':'');
     d.textContent=i<_cs?'✓':i;
+    const w=document.getElementById('pw'+i);if(w)w.className='pb-step'+(i<_cs?' done':i===_cs?' active':'');
     const l=document.getElementById('pl'+i);if(l)l.className='pb-line'+(i<_cs?' done':'');
   }
 }
@@ -7921,7 +8013,7 @@ function qrBuildViewerHtml(dataObj,photoUrl){
 async function qrBuildTransferUrl(f){
   const photoUrl=f.qrPhotoFid?await qrBuildPhotoUrl(f.qrPhotoFid):'';
   const D={};
-  FIELDS.filter(x=>['text','state','select'].includes(x.type)&&!x.formHidden).forEach(x=>{D[x.label]=getVal(x)||'';});
+  FIELDS.filter(x=>['text','state','select','radio','toggle'].includes(x.type)&&!x.formHidden).forEach(x=>{D[x.label]=getVal(x)||'';});
   const html=qrBuildViewerHtml(D,photoUrl);
   try{return 'data:text/html;base64,'+btoa(unescape(encodeURIComponent(html)));}
   catch(_){return 'data:text/html,'+encodeURIComponent(html);}
@@ -8039,7 +8131,7 @@ async function gP(){
         if(f.eraseColor!=='transparent'){const{p:_pE,h:_hE}=pgFor(f);const c=h2r(f.eraseColor||'#ffffff');_pE.drawRectangle({x:f.x,y:_hE-f.y-f.h,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}
       }
       for(const f of FIELDS){
-        if(!['text','state','select','static','timestamp'].includes(f.type))continue;
+        if(!['text','state','select','radio','toggle','static','timestamp'].includes(f.type))continue;
         let v=(f.type==='static'?f.defaultValue
           :f.type==='timestamp'?_tsFormat(f.genValue||'datahora',_genMoment)
           :getVal(f))||'';
@@ -8734,7 +8826,7 @@ function _applyTemplateConfig(d){
   // campos continua apontando pra categoria certa (nomes/ids batem de novo).
   A.categories=JSON.parse(JSON.stringify(d.categories||A.categories));
   A._catId=Math.max(A._catId||0,d._catId||0);
-  const reconfigurable=['text','state','select','static','timestamp'];
+  const reconfigurable=['text','state','select','radio','toggle','static','timestamp'];
   const oldFields=(d.fields||[]).filter(f=>reconfigurable.includes(f.type));
   const usedOld=new Set();
   let applied=0;
