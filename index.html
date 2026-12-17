@@ -842,17 +842,17 @@ button{font-family:inherit}
     <details class="ed-more" id="ed-more-det" ontoggle="_posEdMoreMenu(this)">
       <summary class="btn btn-sec btn-icon" title="Mais opções">⋯</summary>
       <div class="ed-more-menu" id="ed-more-menu">
-        <button onclick="this.closest('details').open=false;detectAllFields()" title="Configura TODOS os campos de texto de uma vez pelo rótulo/valor: título no formulário, categoria, placeholder, máscara, limite e visibilidade">🪄 Detectar todos os campos</button>
-        <button onclick="this.closest('details').open=false;showCoordsExport()">📐 Coordenadas JSON</button>
-        <button onclick="this.closest('details').open=false;reloadPdfBase()">🔄 Recarregar PDF base</button>
-        <button onclick="this.closest('details').open=false;showHelp()">? Ajuda</button>
+        <button onclick="_edMoreClose();detectAllFields()" title="Configura TODOS os campos de texto de uma vez pelo rótulo/valor: título no formulário, categoria, placeholder, máscara, limite e visibilidade">🪄 Detectar todos os campos</button>
+        <button onclick="_edMoreClose();showCoordsExport()">📐 Coordenadas JSON</button>
+        <button onclick="_edMoreClose();reloadPdfBase()">🔄 Recarregar PDF base</button>
+        <button onclick="_edMoreClose();showHelp()">? Ajuda</button>
         <div class="ed-more-sep"></div>
-        <button class="danger" onclick="this.closest('details').open=false;doLogout()">⏻ Sair</button>
+        <button class="danger" onclick="_edMoreClose();doLogout()">⏻ Sair</button>
       </div>
     </details>
     <button class="btn btn-sec btn-icon" onclick="toggleProps()" title="Mostrar/ocultar propriedades" id="btn-pr">▶</button>
   </div>
-  <div id="ed-status" style="background:#061008;border-bottom:1px solid #062010;padding:4px 12px;font-size:11px;color:var(--acc);display:none;flex-shrink:0;gap:14px;flex-wrap:wrap"></div>
+  <div id="ed-status" style="background:var(--surf2);border-bottom:1px solid var(--line);padding:5px 14px;font-size:11.5px;color:var(--acc2);display:none;flex-shrink:0;gap:14px;flex-wrap:wrap"></div>
   <div class="ed-layout">
   <div class="ed-toolbar" id="toolbar" role="toolbar" aria-label="Ferramentas">
     <div class="dock-grp">
@@ -949,6 +949,18 @@ button{font-family:inherit}
           <button class="tool-btn" onclick="unjoinField()" title="Remover campo do grupo de layout">
             <span class="ti">⛓</span><span class="tl">Separar</span>
           </button>
+          <button class="tool-btn" onclick="addRulerGuide('v')" title="Adicionar régua vertical (arraste pra posicionar; arraste pra fora do canvas pra remover)">
+            <span class="ti">📏</span><span class="tl">Régua V</span>
+          </button>
+          <button class="tool-btn" onclick="addRulerGuide('h')" title="Adicionar régua horizontal">
+            <span class="ti">📏</span><span class="tl">Régua H</span>
+          </button>
+          <button class="tool-btn" onclick="toggleRulerPanel()" title="Painel de réguas: posição exata pelo número, ajuste fino e alças">
+            <span class="ti">📐</span><span class="tl">Painel</span>
+          </button>
+          <button class="tool-btn" onclick="clearRulerGuides()" title="Remover todas as réguas desta página">
+            <span class="ti">🗑</span><span class="tl">Réguas</span>
+          </button>
       </div>
     </div>
   </div>
@@ -969,9 +981,11 @@ button{font-family:inherit}
           <button onclick="clearGroup()" style="background:none;border:none;color:#4ade80;cursor:pointer;font-size:11px;padding:0 2px" title="Limpar grupo">✕</button>
         </div>
         <div style="display:flex;align-items:center;gap:5px;margin-bottom:5px">
-          <div style="font-size:9px;color:var(--txt3);flex:1">Shift+clique para selecionar vários e editar em lote</div>
+          <div style="font-size:10px;color:var(--txt3);flex:1 1 100%;line-height:1.4;margin-bottom:4px">Shift+clique para selecionar vários e editar em lote</div>
           <button onclick="selectAllOnPage()" title="Selecionar todos os campos desta página" style="background:var(--acc-bg);border:1px solid var(--acc-bd);border-radius:4px;color:var(--acc);cursor:pointer;font-size:9px;padding:2px 6px;white-space:nowrap;flex-shrink:0">✓ Todos</button>
+          <button id="btn-lockall" onclick="toggleLockAll()" title="Bloquear/desbloquear todos os campos desta página" style="background:var(--p3);border:1px solid var(--bd);border-radius:4px;color:var(--txt2);cursor:pointer;font-size:9px;padding:2px 6px;white-space:nowrap;flex-shrink:0">🔒 Todos</button>
         </div>
+        <input id="fl-search" type="text" placeholder="🔎 Buscar campo por nome..." oninput="_flFilterChange(this.value)" style="width:100%;box-sizing:border-box;margin-bottom:6px;padding:5px 7px;border-radius:5px;border:1px solid var(--bd);background:var(--p2);color:var(--txt);font-size:11px">
         <div id="fl" style="max-height:260px;overflow-y:auto"></div>
       </div>
     </aside>
@@ -1291,27 +1305,52 @@ button{font-family:inherit}
           <h4>Botão Gerar</h4>
           <div class="tog-row" style="margin-bottom:8px"><span>Mostrar botão no formulário</span><div class="tog" id="t-genBtn" onclick="togGenBtn()"></div></div>
           <div id="gen-cfg-body" style="display:none">
-            <div class="prop-row" style="margin-bottom:6px">
-              <label>Modo</label>
-              <div style="display:flex;gap:4px">
+            <div style="border:1px solid #d6dbe3;border-radius:6px;padding:8px;margin-bottom:8px">
+              <div style="font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">1 · Modo</div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap">
                 <button class="gen-mode-btn on" id="gm-fixed" onclick="setGenMode('fixed')">Texto fixo</button>
                 <button class="gen-mode-btn" id="gm-random" onclick="setGenMode('random')">Aleatório</button>
                 <button class="gen-mode-btn" id="gm-renach" onclick="setGenMode('renach')">RENACH</button>
+                <button class="gen-mode-btn" id="gm-seq" onclick="setGenMode('seq')">Sequencial</button>
               </div>
             </div>
-            <div id="gen-fixed-cfg" class="prop-row">
-              <label>Valor fixo</label>
-              <input type="text" id="p-genValue" placeholder="ex: SP" oninput="apGen('genValue',this.value)">
+            <div style="border:1px solid #d6dbe3;border-radius:6px;padding:8px;margin-bottom:8px">
+              <div style="font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">2 · Valor gerado</div>
+              <div id="gen-fixed-cfg" class="prop-row">
+                <label>Valor fixo</label>
+                <input type="text" id="p-genValue" placeholder="ex: SP" oninput="apGen('genValue',this.value)">
+              </div>
+              <div id="gen-random-cfg" class="prop-row" style="display:none">
+                <label>Prefixo</label>
+                <input type="text" id="p-genPrefix" placeholder="ex: PR-" oninput="apGen('genPrefix',this.value)">
+                <label>Caracteres gerados (sem o prefixo)</label>
+                <input type="number" id="p-genMaxLen" value="11" min="1" max="30" oninput="apGen('genMaxLen',+this.value)">
+                <label>Tipo de caracteres</label>
+                <select id="p-genCharset" onchange="apGen('genCharset',this.value)"><option value="">Conforme "Incluir letras"</option><option value="digits">Só números</option><option value="alnum">Letras e números</option><option value="letters">Só letras</option></select>
+                <div class="tog-row" style="margin-top:4px"><span>Incluir letras</span><div class="tog" id="t-genAlpha" onclick="togGenAlpha()"></div></div>
+              </div>
+              <div id="gen-seq-cfg" class="prop-row" style="display:none">
+                <label style="font-size:10px;color:var(--txt2)">Cada documento gerado recebe o próximo número (ex.: prontuário 000001, 000002…).</label>
+                <label>Prefixo</label>
+                <input type="text" id="p-genPrefixSeq" placeholder="ex: 2026-" oninput="apGen('genPrefix',this.value)">
+                <label>Caracteres gerados (sem o prefixo)</label>
+                <input type="number" id="p-genSeqLen" value="6" min="1" max="30" oninput="apGen('genMaxLen',+this.value)">
+                <label>Começar em</label>
+                <input type="number" id="p-genSeqStart" value="1" min="1" oninput="apGen('genSeqStart',+this.value)">
+              </div>
+              <div id="gen-renach-cfg" class="prop-row" style="display:none">
+                <label style="font-size:10px;color:var(--txt2)">Prefixo = iniciais do estado (campo UF detectado automaticamente). Resto: dígitos aleatórios.</label>
+                <label>Total de caracteres</label>
+                <input type="number" id="p-genRenachLen" value="11" min="3" max="20" oninput="apGen('genMaxLen',+this.value)">
+              </div>
             </div>
-            <div id="gen-random-cfg" class="prop-row" style="display:none">
-              <label>Máx. caracteres</label>
-              <input type="number" id="p-genMaxLen" value="11" min="1" max="30" oninput="apGen('genMaxLen',+this.value)">
-              <div class="tog-row" style="margin-top:4px"><span>Incluir letras</span><div class="tog" id="t-genAlpha" onclick="togGenAlpha()"></div></div>
-            </div>
-            <div id="gen-renach-cfg" class="prop-row" style="display:none">
-              <label style="font-size:10px;color:var(--txt2)">Prefixo = iniciais do estado (campo UF detectado automaticamente). Resto: dígitos aleatórios.</label>
-              <label>Total de caracteres</label>
-              <input type="number" id="p-genRenachLen" value="11" min="3" max="20" oninput="apGen('genMaxLen',+this.value)">
+            <div style="border:1px solid #d6dbe3;border-radius:6px;padding:8px;margin-bottom:8px">
+              <div style="font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">3 · Comportamento</div>
+              <div class="tog-row" style="margin-bottom:6px"><span>Gerar sozinho ao abrir o formulário</span><div class="tog" id="t-genAuto" onclick="togGenAuto()"></div></div>
+              <div class="prop-row">
+                <label>Mensagem ao gerar</label>
+                <input type="text" id="p-genMsg" placeholder="ex: Prévia gerada!" oninput="apGen('genMsg',this.value)">
+              </div>
             </div>
           </div>
         </div>
@@ -2046,8 +2085,7 @@ button{font-family:inherit}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/fontkit.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<!-- OCR (só usado como fallback, sob demanda, pra PDF sem camada de texto real) -->
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<!-- OCR removido do app a pedido (era tesseract.js, só carregado sob demanda) -->
 <script>
 
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -2164,6 +2202,7 @@ async function loadPdfFile(file){
     ['Dados Pessoais','Documento e Emissor','Foto e Assinatura','Datas'].forEach(n=>newCat(n));
     showLd('Detectando campos em todas as páginas...');
     await extractFields();
+    _normalizeFontSizes();
     hideLd();updFL();updCatUI();redraw();
     // Auto-save new session after load
     setTimeout(_sessionSave,500);
@@ -2619,22 +2658,82 @@ async function extractFields(){
       // que a checagem de "tem tinta" reprovava tudo, até texto 100% real e
       // visível, fazendo o PDF inteiro parecer "sem nenhum campo reconhecido".
       const sc=A.sc||1;
-      const extractSc=Math.max(sc,1.5);
+      let extractSc=Math.max(sc,1.5);
+      let dpr0=A._dpr||1;
+      // Teto de memória do canvas — em PDF com várias páginas (ex. 9 páginas num
+      // único arquivo), alocar um canvas em resolução alta PRA CADA página, sem
+      // nunca liberar o anterior até o fim do loop inteiro, pode estourar o
+      // limite de memória do navegador (principalmente em WebView mobile, onde
+      // o limite é bem mais baixo que no desktop). Quando isso acontece não dá
+      // um erro capturável pelo try/catch — o app trava, recarrega sozinho ou
+      // simplesmente "some" no meio da extração, dando a impressão de que o
+      // PDF grande "não reconhece os campos" quando na verdade nunca terminou
+      // de processar. Por isso: calcula o tamanho final ANTES de criar o canvas
+      // e, se passar do teto seguro (~9 milhões de px, ~36MB de buffer RGBA),
+      // reduz escala/DPR proporcionalmente até caber — perde nitidez na
+      // amostragem de cor em páginas enormes, mas não trava nem pula a página.
+      const SAFE_PX=9000000;
+      let estW=Math.round(pgW*extractSc*dpr0),estH=Math.round(pgH*extractSc*dpr0);
+      if(estW*estH>SAFE_PX){
+        const shrink=Math.sqrt(SAFE_PX/(estW*estH));
+        if(dpr0>1){dpr0=Math.max(1,dpr0*shrink);}
+        else{extractSc=Math.max(1,extractSc*shrink);}
+        estW=Math.round(pgW*extractSc*dpr0);estH=Math.round(pgH*extractSc*dpr0);
+        // ainda grande mesmo após reduzir DPR a 1: reduz a própria escala de extração
+        if(estW*estH>SAFE_PX){
+          const shrink2=Math.sqrt(SAFE_PX/(estW*estH));
+          extractSc=Math.max(1,extractSc*shrink2);
+        }
+      }
       const oc=document.createElement('canvas');
       const vp=pg.getViewport({scale:extractSc});
-      oc.width=Math.round(vp.width*(A._dpr||1));
-      oc.height=Math.round(vp.height*(A._dpr||1));
+      oc.width=Math.round(vp.width*dpr0);
+      oc.height=Math.round(vp.height*dpr0);
       const octx=oc.getContext('2d');
-      octx.scale(A._dpr||1,A._dpr||1);
-      await pg.render({canvasContext:octx,viewport:vp}).promise;
-      const beforeCount=A.fields.length;
-      await _extractFieldsFromPage(pg,pgW,pgH,extractSc,oc,pageIdx);
-      if(A.fields.length>beforeCount)hadTextLayer=true;
-      _detectBoxCandidates(oc,pgW,pgH,extractSc,pageIdx);
+      octx.scale(dpr0,dpr0);
+      // _extractFieldsFromPage e _detectBoxCandidates leem A._dpr diretamente
+      // (não recebem o DPR por parâmetro) pra converter coordenadas do PDF em
+      // pixel do canvas. Se o teto de memória acima reduziu o DPR só aqui
+      // (dpr0 < A._dpr) e eu deixasse A._dpr com o valor original, as duas
+      // funções amostrariam na posição ERRADA do canvas (como se ele fosse
+      // maior do que realmente é) — todo pixel lido caía fora do texto, o
+      // filtro de "tem tinta" reprovava tudo, e a página inteira saía como
+      // "sem texto nenhum" mesmo tendo camada de texto real. Sincroniza
+      // A._dpr com o DPR REAL deste canvas antes de chamá-las, e restaura o
+      // valor original logo depois (senão o resto do app, fora desta função,
+      // passaria a usar o DPR errado também).
+      const _origDpr=A._dpr;
+      A._dpr=dpr0;
+      // Timeout de segurança por página: se o render ou a extração travarem
+      // (fonte corrompida entrando em loop, stream gigante, etc.), antes a
+      // página inteira congelava o await pra sempre e as páginas seguintes
+      // nunca eram processadas — sem erro, sem aviso, só "parou". Agora, se
+      // uma página não terminar em 25s, ela é tratada como falha (vai pra
+      // failedPages) e a extração segue pras próximas páginas.
+      const _pageTmo=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('tempo esgotado nesta página')),ms))]);
+      try{
+        await _pageTmo(pg.render({canvasContext:octx,viewport:vp}).promise,25000);
+        const beforeCount=A.fields.length;
+        await _pageTmo(_extractFieldsFromPage(pg,pgW,pgH,extractSc,oc,pageIdx),25000);
+        if(A.fields.length>beforeCount)hadTextLayer=true;
+        _detectBoxCandidates(oc,pgW,pgH,extractSc,pageIdx);
+      } finally {
+        A._dpr=_origDpr;
+      }
+      // Libera o buffer de pixels do canvas assim que essa página termina, em
+      // vez de deixar todos os canvases das 9 páginas vivos até o fim do loop
+      // (o motor do navegador só costuma coletar lixo depois, não durante, um
+      // loop síncrono/assíncrono apertado) — reduz o pico de memória do processo.
+      oc.width=0;oc.height=0;
     }catch(e){
       console.warn('Falha ao processar a página '+pageNum+' — pulando pra próxima:',e);
       failedPages.push(pageNum);
     }
+    // Dá um respiro ao event loop entre páginas: deixa a UI repintar (loading
+    // não parece travado) e dá chance ao navegador de liberar memória do
+    // canvas anterior antes de alocar o próximo — sem isso, em PDFs grandes
+    // as alocações se empilhavam todas antes de qualquer coleta de lixo.
+    await new Promise(r=>setTimeout(r,0));
   }
   // Limpa de vez o lixo visual (quadradinho, caractere de substituição, Área de
   // Uso Privado) do texto de CADA campo extraído — antes eu só ignorava esse
@@ -2671,11 +2770,11 @@ async function extractFields(){
   }
 }
 
-// ── OCR FALLBACK — pra PDF sem camada de texto extraível ──
-// Só roda sob demanda (o usuário decide, clicando no botão) porque: baixa um
-// pacote de idioma na primeira vez (precisa de internet) e é bem mais lento
-// que ler a camada de texto do PDF (segundos por página, não instantâneo).
-let _ocrWorker=null;
+// ── OCR REMOVIDO (a pedido) ──
+// Antes, quando o PDF não tinha camada de texto (ou vinha corrompida), o app
+// oferecia rodar OCR (Tesseract) como alternativa. Essa função e o motor de
+// OCR foram tirados do app inteiramente — agora só avisa o que aconteceu e
+// aponta pro desenho manual, sem nenhum botão de OCR.
 function _dismissOcrBar(){const b=document.getElementById('ocr-fallback-bar');if(b)b.remove();}
 function _offerOcrFallback(totalPages,reason){
   _dismissOcrBar();
@@ -2686,20 +2785,17 @@ function _offerOcrFallback(totalPages,reason){
     'display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:min(560px,92%);background:var(--surf2);'+
     'border:1px solid var(--acc-bd);border-radius:9px;padding:9px 12px;box-shadow:var(--shadow);font-size:12.5px;color:var(--txt)';
   const msg=reason==='garbled'
-    ? 'ℹ️ Este PDF tem texto, mas ele está <b>corrompido/embaralhado</b> (fonte com codificação quebrada — letras viram quadradinhos ou saem trocadas, tipo "Novoham Urgo,r"). A extração normal não dá pra confiar aqui. Quer tentar <b>OCR</b> (lê o texto pela imagem da página, não pela camada de texto quebrada)? É mais lento e baixa um pacote de idioma na 1ª vez.'
-    : 'ℹ️ Este PDF não tem texto selecionável (nem outro programa consegue copiar esse texto) — por isso nenhum campo foi detectado nas '+totalPages+' páginas pela extração normal. Quer tentar <b>OCR</b> (ler o texto pela imagem da página)? É mais lento e baixa um pacote de idioma na 1ª vez.';
+    ? 'ℹ️ Este PDF tem texto, mas ele está <b>corrompido/embaralhado</b> (fonte com codificação quebrada — letras viram quadradinhos ou saem trocadas, tipo "Novoham Urgo,r"). A extração normal não dá pra confiar aqui — desenhe os campos manualmente nesta página.'
+    : 'ℹ️ Este PDF não tem texto selecionável (nem outro programa consegue copiar esse texto) — por isso nenhum campo foi detectado nas '+totalPages+' páginas pela extração normal. Desenhe os campos manualmente.';
   bar.innerHTML='<span>'+msg+'</span>'+
-    '<button type="button" id="ocr-fallback-run" class="btn btn-acc" style="flex-shrink:0">🔍 Tentar OCR</button>'+
-    '<button type="button" id="ocr-fallback-dismiss" class="btn btn-sec" style="flex-shrink:0">'+(reason==='garbled'?'Manter assim':'Desenhar manualmente')+'</button>';
+    '<button type="button" id="ocr-fallback-dismiss" class="btn btn-sec" style="flex-shrink:0">Entendi</button>';
   cw.appendChild(bar);
   // A caixa de sugestões (QR/assinatura) nasce no MESMO ponto (top:8px) e tapava
-  // esta barra de OCR — que é a ação principal num PDF de imagem. Empurra a de
-  // sugestões pra BAIXO desta, pras duas ficarem visíveis, OCR em cima.
+  // este aviso. Empurra a de sugestões pra BAIXO desta, pras duas ficarem visíveis.
   try{
     const bsb=document.getElementById('box-sugg-bar');
     if(bsb)bsb.style.top=(bar.offsetTop+bar.offsetHeight+10)+'px';
   }catch(_){}
-  document.getElementById('ocr-fallback-run').onclick=()=>{_dismissOcrBar();runOcrExtraction(totalPages);};
   document.getElementById('ocr-fallback-dismiss').onclick=_dismissOcrBar;
 }
 // Detecta texto corrompido por fonte com codificação quebrada: quadradinho,
@@ -2720,135 +2816,7 @@ function _cleanGarbledText(s){
   if(!s)return s;
   return s.replace(/[■-◿\uFFFD-]/g,'').replace(/\s{2,}/g,' ').replace(/^[\s,.;:\-]+|[\s,.;:\-]+$/g,'').trim();
 }
-// Decide se uma linha do OCR é LIXO (não vira campo): fragmento de 1 letra,
-// quase só símbolo/pontuação, ou texto corrompido. Isso corta o grosso da
-// sujeira que o OCR cospe ao tentar "ler" QR code, bordas e texto girado.
-function _ocrLineIsJunk(s){
-  s=(s||'').trim();
-  if(s.length<2)return true;                         // caractere solto
-  const alnum=(s.match(/[\p{L}\p{N}]/gu)||[]).length;
-  if(alnum<2)return true;                             // quase sem letra/número
-  if(alnum/s.length<0.5)return true;                  // maioria é símbolo
-  if(_looksGarbled(s))return true;                    // quadradinho/lixo
-  return false;
-}
-async function runOcrExtraction(totalPages){
-  if(typeof Tesseract==='undefined'){alert('O motor de OCR não carregou (sem internet ou bloqueado pelo app).\n\nDica: baixe o arquivo e abra no Safari/Chrome normal, fora do app — lá o OCR costuma funcionar.');return;}
-  // Corre com limite de tempo: se o motor travar (bloqueio do app/worker), não
-  // fica mudo pra sempre — avisa na tela em vez de "não acontece nada".
-  const _tmo=(p,ms,label)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('TEMPO_ESGOTADO:'+label)),ms))]);
-  const _isImg=(A.mode==='image')||!A.pdfJs; // modo imagem não tem pdf.js
-  const _errs=[];
-  showLd('Preparando OCR (baixando pacote de idioma na 1ª vez)...');
-  try{
-    if(!_ocrWorker){
-      try{_ocrWorker=await _tmo(Tesseract.createWorker('por'),40000,'carregar');}
-      catch(e){
-        _ocrWorker=null;hideLd();
-        alert('O OCR não conseguiu iniciar'+(String(e.message).indexOf('TEMPO')>=0?' (demorou demais — provável bloqueio do app)':'')+'.\n\nDica: baixe o arquivo e abra no Safari/Chrome normal, fora do app Claude — lá o OCR costuma rodar.');
-        return;
-      }
-    }
-    try{await _ocrWorker.setParameters({preserve_interword_spaces:'1',user_defined_dpi:'300'});}catch(_){}
-    let totalAdded=0;
-    const _nPages=_isImg?1:totalPages;
-    for(let pageNum=1;pageNum<=_nPages;pageNum++){
-      showLd('OCR na página '+pageNum+' de '+_nPages+'... (pode demorar)');
-      const pageIdx=pageNum-1;
-      try{
-        let oc,ocrSc;
-        if(_isImg){
-          // Modo imagem: lê direto da imagem carregada (não há pdf.js).
-          if(!A.imgEl)throw new Error('sem imagem carregada');
-          const iw=A.pw||A.imgEl.width,ih=A.ph||A.imgEl.height;
-          const longest=Math.max(iw,ih)||2000;
-          ocrSc=Math.min(2200/longest,Math.max(1,2000/longest));
-          oc=document.createElement('canvas');
-          oc.width=Math.round(iw*ocrSc);oc.height=Math.round(ih*ocrSc);
-          const cx=oc.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,oc.width,oc.height);
-          cx.drawImage(A.imgEl,0,0,oc.width,oc.height);
-        } else {
-          const pg=await A.pdfJs.getPage(pageNum);
-          const _b0=pg.getViewport({scale:1});
-          const _longest=Math.max(_b0.width,_b0.height)||842;
-          ocrSc=Math.max(1.6,Math.min(2000/_longest,2200/_longest));
-          oc=document.createElement('canvas');
-          const vp=pg.getViewport({scale:ocrSc});
-          oc.width=Math.round(vp.width);oc.height=Math.round(vp.height);
-          const _octx=oc.getContext('2d');
-          _octx.fillStyle='#fff';_octx.fillRect(0,0,oc.width,oc.height);
-          await pg.render({canvasContext:_octx,viewport:vp}).promise;
-        }
-        // Testado: a imagem renderizada crua, em resolução alta, é o que o OCR
-        // lê melhor. Limite de tempo pra não travar numa página problemática.
-        const{data}=await _tmo(_ocrWorker.recognize(oc),70000,'ler pág '+pageNum);
-        // Confiança mais alta (50): o lixo do QR/bordas/texto girado sai com
-        // confiança baixa, então subir o corte já tira boa parte da sujeira.
-        const words=(data.words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>50);
-        // Agrupa palavras próximas na mesma linha (mesma lógica de "merge" já
-        // usada na extração de texto normal, adaptada pras caixas do OCR).
-        words.sort((a,b)=>(Math.round(a.bbox.y0/8)-Math.round(b.bbox.y0/8))||a.bbox.x0-b.bbox.x0);
-        const lines=[];
-        for(const w of words){
-          const last=lines[lines.length-1];
-          const sameLine=last&&Math.abs(((w.bbox.y0+w.bbox.y1)/2)-((last.y0+last.y1)/2))<(w.bbox.y1-w.bbox.y0)*0.6;
-          const gap=last?w.bbox.x0-last.x1:Infinity;
-          if(sameLine&&gap>=0&&gap<(w.bbox.y1-w.bbox.y0)*2.2){
-            last.text+=' '+w.text;last.x1=Math.max(last.x1,w.bbox.x1);
-            last.y0=Math.min(last.y0,w.bbox.y0);last.y1=Math.max(last.y1,w.bbox.y1);
-          } else {
-            lines.push({text:w.text,x0:w.bbox.x0,y0:w.bbox.y0,x1:w.bbox.x1,y1:w.bbox.y1});
-          }
-        }
-        // Regiões a IGNORAR nesta página: QR code (o OCR só tira lixo dele) e a
-        // foto 3x4 (não tem texto). Vêm da detecção de retângulos que já roda na
-        // extração. Qualquer palavra do OCR com centro dentro delas é descartada.
-        const skipRegions=(A._boxSuggestions||[]).filter(r=>(r.pageIndex||0)===pageIdx&&(r.type==='qr'||r.type==='photo'));
-        let idx=A.fields.length;
-        for(const ln of lines){
-          const s=ln.text.trim();
-          if(_ocrLineIsJunk(s))continue; // corta fragmento/símbolo/lixo
-          const pad=1;
-          const x=ln.x0/ocrSc-pad,y=ln.y0/ocrSc-pad;
-          const w=(ln.x1-ln.x0)/ocrSc+pad*2,h=(ln.y1-ln.y0)/ocrSc+pad*2;
-          const cx=x+w/2,cy=y+h/2;
-          if(skipRegions.some(r=>cx>=r.x&&cx<=r.x+r.w&&cy>=r.y&&cy<=r.y+r.h))continue; // dentro do QR/foto
-          const szEst=Math.max(4,(ln.y1-ln.y0)/ocrSc*0.9);
-          idx++;
-          A.fields.push({
-            id:'ocr'+idx,type:'text',label:s,
-            x:Math.round(x*10)/10,y:Math.round(y*10)/10,
-            w:Math.round(Math.max(6,w)*10)/10,h:Math.round(Math.max(4,h)*10)/10,
-            fontSize:Math.round(szEst*10)/10,fontFamily:'Arial',color:'#000000',eraseColor:'#ffffff',
-            bold:false,uppercase:false,required:false,defaultValue:s,placeholder:s,
-            rotation:0,locked:false,categoryId:A.categories.length?A.categories[0].id:'',
-            selectOptions:'',drawPts:[],maxLen:0,formHidden:false,useTemplate:false,
-            templateStr:'',templateLabel:'',mask:'',pageIndex:pageIdx,borderRadius:0,
-            _autoKind:'',_ocr:true // marca de origem — útil se quiser filtrar/revisar depois
-          });
-          totalAdded++;
-        }
-      }catch(e){
-        const m=(e&&e.message)||String(e);
-        _errs.push('pág '+pageNum+': '+m);
-        console.warn('OCR falhou na página '+pageNum+':',e);
-        // Se o worker travou (timeout), destrói pra recriar na próxima tentativa.
-        if(m.indexOf('TEMPO')>=0){try{_ocrWorker&&_ocrWorker.terminate&&_ocrWorker.terminate();}catch(_){}_ocrWorker=null;break;}
-      }
-    }
-    saveH();updFL();updCatUI();redraw();
-    hideLd();
-    if(totalAdded>0){
-      ptToast('✅ OCR reconheceu '+totalAdded+' campo(s) — confira e ajuste cada um (o OCR erra letra de vez em quando).');
-    } else if(_errs.length&&_errs.some(x=>x.indexOf('TEMPO')>=0)){
-      alert('O OCR travou neste ambiente (o motor não respondeu a tempo).\n\nIsso costuma ser bloqueio do app. Dica: baixe o arquivo e abra no Safari/Chrome normal, fora do app Claude — lá o OCR roda.');
-    } else if(_errs.length){
-      alert('O OCR rodou mas deu erro:\n'+_errs.slice(0,6).join('\n'));
-    } else {
-      alert('O OCR rodou mas não reconheceu texto legível. Tente aumentar a qualidade do PDF ou desenhe os campos manualmente.');
-    }
-  }catch(e){hideLd();alert('Erro ao rodar OCR: '+((e&&e.message)||e));}
-}
+// ── runOcrExtraction / _ocrLineIsJunk REMOVIDOS (OCR tirado do app a pedido) ──
 
 // ── DETECÇÃO DE RETÂNGULOS VAZIOS (foto 3x4, assinatura, QR) ──
 // Varre a imagem renderizada atrás dos textos já extraídos procurando contornos
@@ -3046,9 +3014,16 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       for(let i=0;i<d.length;i+=4*stride){
         const r=d[i],g=d[i+1],b=d[i+2],a=d[i+3];
         if(a<40)continue;
-        // distância ao fundo — só pixel bem diferente do fundo é "tinta"
-        const dist=Math.abs(r-_br)+Math.abs(g-_bg)+Math.abs(b-_bb);
-        if(dist<90)continue;
+        // distância ao fundo — só pixel bem diferente do fundo é "tinta".
+        // Baixado de 90 pra 65: um corte alto demais rejeitava a tinta de
+        // texto em imagem de QUALIDADE BAIXA (JPEG comprimido, scan, zoom
+        // baixo) — a compressão "lava" o contraste da letra, e o pixel real
+        // da tinta não chegava a 90 de distância do fundo mesmo sendo visível
+        // a olho nu. 65 alinha com o mesmo corte já usado em _hasVisibleInk/
+        // _inkXExtentOff (que usam ~70), então as três checagens concordam
+        // sobre o que conta como "tinta" em vez de uma ser mais rígida que
+        // as outras.
+        if(dist<65)continue;
         const qr=(r>>3)<<3,qg=(g>>3)<<3,qb=(b>>3)<<3;
         const key=(qr<<16)|(qg<<8)|qb;
         bins.set(key,(bins.get(key)||0)+1);
@@ -3056,7 +3031,12 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       if(bins.size===0)return _fallback;
       let bestKey=-1,bestCnt=0;
       for(const[k,cnt]of bins){if(cnt>bestCnt){bestCnt=cnt;bestKey=k;}}
-      if(bestKey<0||bestCnt<3)return _fallback; // tinta de menos pra confiar
+      // Mínimo de pixels de tinta pra confiar na cor baixado de 3 pra 2 —
+      // texto pequeno, rotacionado ou amostrado numa caixa estreita (comum em
+      // carimbo/CRM/número de registro) às vezes só tem 2 pixels de núcleo
+      // sólido após o stride de amostragem; exigir 3 jogava esses campos pro
+      // preto/branco padrão mesmo quando a cor real dava pra ler.
+      if(bestKey<0||bestCnt<2)return _fallback; // tinta de menos pra confiar
       const tr=(bestKey>>16)&0xff,tg=(bestKey>>8)&0xff,tb=bestKey&0xff;
       // Saturação: se a cor dominante é quase cinza, trata como texto comum
       // (preto/branco puro) — evita devolver um "#1a1a1c" sujo pra texto preto.
@@ -3066,7 +3046,11 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       // CONTRASTE com o fundo, não pela luminância da própria tinta. Texto
       // cinza em fundo claro = preto (legível); em fundo escuro = branco.
       // (Antes um cinza médio em fundo branco virava branco — invisível.)
-      if(sat<0.22)return _fallback;
+      // Corte de saturação baixado de 0.22 pra 0.16: cores de carimbo/selo
+      // oficial (azul-marinho escuro, vermelho escuro de tinta de carimbo)
+      // têm saturação mais baixa que uma cor viva, mas ainda são visivelmente
+      // coloridas — 0.22 tratava essas como preto puro, perdendo a cor real.
+      if(sat<0.16)return _fallback;
       return'#'+tr.toString(16).padStart(2,'0')+tg.toString(16).padStart(2,'0')+tb.toString(16).padStart(2,'0');
     }catch(_){return _fallback;}
   }
@@ -3255,7 +3239,16 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
     if(!s)continue;
     // Skip labels — keep only editable data values
     if(_isLabel(s,skipLabelFilter))continue;
-    if(!skipLabelFilter&&_looksInstructional(s))continue;
+    // Filtro de "frase instrucional" DESLIGADO — mesma razão que já valeu pro
+    // filtro de legenda genérica acima (_isLabel): em teste real com vários
+    // PDFs diferentes, esse filtro acertava a intenção ("Aponte a câmera do
+    // celular, leitor de QR code ou visite:" é texto fixo mesmo) mas também
+    // comia frases reais do documento que só por acaso bateram com a mesma
+    // palavra-gatilho. Resultado: texto visível no PDF, sem caixa nenhuma no
+    // editor — relatado como "faltando campo"/"não reconhece". Melhor sobrar
+    // 1 campo de texto fixo a mais (o usuário ignora ou apaga manualmente) do
+    // que faltar um campo de dado de verdade sem nenhum aviso.
+    // if(!skipLabelFilter&&_looksInstructional(s))continue;
     // Margem proporcional ao tamanho da fonte (era fixa em 2pt sempre) — num
     // documento com texto pequeno (comum em CNH/documentos oficiais, ~4-6pt),
     // 2pt de folga de cada lado é mais largo que a própria letra, então o
@@ -3301,7 +3294,18 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       _rotBox={x:cPx-W/2,y:(pgH-cPy)-H/2,w:W,h:H};
     }
     // ── Filtro 1: texto fantasma (coberto no próprio PDF por algo pintado depois) ──
-    if(!skipInkFilter&&!_hasVisibleInk(abX,abY,abW,abH))continue;
+    // Pulado pra texto GIRADO (_isRot): esse filtro foi pensado pro caso de
+    // texto horizontal normal escondido atrás de algo pintado por cima (dois
+    // campos sobrepostos, um "fantasma"). Texto rotacionado é quase sempre
+    // carimbo/assinatura/selo — raro ter um "fantasma" girado por trás — e a
+    // caixa AABB de um texto girado é menos precisa (é a caixa que ENVOLVE a
+    // diagonal, não o texto em si), então boa parte dela é fundo vazio. Isso
+    // fazia a amostragem de tinta reprovar carimbos girados que estavam bem
+    // visíveis (ex.: "MARIA CAROLINA ... MÉDICA CRM-XXXX" na diagonal, sobre
+    // o rabisco da assinatura) — o texto sumia do editor sem nenhum aviso.
+    // Relatado como "não reconhece": melhor aceitar o carimbo girado sempre
+    // do que arriscar perder um campo real que não tem como redesenhar fácil.
+    if(!_isRot&&!skipInkFilter&&!_hasVisibleInk(abX,abY,abW,abH))continue;
     // ── Filtro 2: duplicata por sobreposição forte com um campo já aceito nesta
     // página (mesmo quando ambos têm tinta visível — ex.: dois textos quase na
     // mesma caixa com fontes diferentes). Mantém o primeiro (ordem de leitura);
@@ -3369,13 +3373,24 @@ async function _extractFieldsFromPage(pg,pgW,pgH,sc,offCanvas,pageIdx){
       _fy=Math.round((abY-pad+2)*10)/10;
       _fw=Math.round((rw+pad*2)*10)/10;
       _fh=Math.round(Math.max(2,abH-2)*10)/10;
-      _ffs=Math.round(Math.max(item.sz,abH*0.65)*10)/10;
+      // Tamanho REAL da fonte (PDF.js), não a altura da tinta do trecho: a tinta
+      // muda conforme as letras (caixa-alta/baixa, acentos), e isso fazia o
+      // mesmo texto sair com tamanhos diferentes. A altura da tinta só serve de
+      // reserva quando o PDF não informa o tamanho.
+      _ffs=Math.round((item.sz>2?item.sz:abH/0.72)*10)/10;
       _fBaseY=Math.round(item.ty*10)/10;
     }else{
-      _fx=Math.round(_rotBox.x*10)/10;
-      _fy=Math.round(_rotBox.y*10)/10;
-      _fw=Math.round(_rotBox.w*10)/10;
-      _fh=Math.round(_rotBox.h*10)/10;
+      // _rotBox nasce SEM nenhuma folga (pad) — diferente do caso horizontal
+      // acima, que sempre soma `pad` dos dois lados. Isso deixava a caixa do
+      // campo rotacionado exatamente do tamanho do texto, sem margem nenhuma:
+      // ao reescrever o valor de volta no PDF gerado, uma letra um pouco mais
+      // larga (negrito, acento, fonte de substituição) cortava na borda. Soma
+      // a mesma folga aqui, mantendo a caixa centrada no mesmo lugar (infla
+      // pros dois lados, não só um).
+      _fx=Math.round((_rotBox.x-pad)*10)/10;
+      _fy=Math.round((_rotBox.y-pad)*10)/10;
+      _fw=Math.round((_rotBox.w+pad*2)*10)/10;
+      _fh=Math.round((_rotBox.h+pad*2)*10)/10;
       _ffs=Math.round(item.sz*10)/10;
       _fBaseY=0;
     }
@@ -3748,6 +3763,53 @@ function redraw(){
     ctx.strokeRect(rx,ry,rw,rh);
     ctx.setLineDash([]);
   }
+  // ── Régua: guias fixas do usuário (desenhadas ANTES das automáticas, pra
+  // estas ficarem por cima quando as duas aparecerem juntas) ──
+  if(A._rulerGuides&&A._rulerGuides[A.curPage]&&A._rulerGuides[A.curPage].length){
+    ctx.save();
+    ctx.strokeStyle='#22c3e6';ctx.lineWidth=1.25;
+    for(const g of A._rulerGuides[A.curPage]){
+      const pos=g.pos*A.sc;
+      ctx.beginPath();
+      if(g.axis==='v'){ctx.moveTo(pos,0);ctx.lineTo(pos,ov.height/(A._dpr||1));}
+      else{ctx.moveTo(0,pos);ctx.lineTo(ov.width/(A._dpr||1),pos);}
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Rótulo com a posição exata (em pt do PDF) enquanto a régua está sendo
+  // arrastada — sem isso não tinha como saber o valor exato pra alinhar com
+  // algo fora da tela, só o olho.
+  if(A._guideLabel){
+    const gl=A._guideLabel;
+    ctx.save();
+    ctx.font='11px system-ui,sans-serif';
+    const txt=(gl.axis==='v'?'x: ':'y: ')+gl.pos.toFixed(1);
+    const tw=ctx.measureText(txt).width+10;
+    const lx=gl.axis==='v'?gl.screenPos+4:8;
+    const ly=gl.axis==='v'?8:gl.screenPos-18;
+    ctx.fillStyle='#22c3e6';ctx.fillRect(lx,ly,tw,16);
+    ctx.fillStyle='#04202a';ctx.fillText(txt,lx+5,ly+12);
+    ctx.restore();
+  }
+  // ── Guias de alinhamento (smart guides) ──
+  // Desenhadas por último, por cima de tudo. Só existem enquanto A._snapGuides
+  // tiver conteúdo, que só acontece durante um arraste de campo (omMove monta
+  // a lista a cada movimento; omUp limpa). Como redraw() já roda a cada pixel
+  // de movimento do mouse, a guia "atualiza sozinha" sem precisar de nenhum
+  // desenho fora daqui — e também some sozinha, porque a próxima chamada de
+  // redraw() depois do arraste (sem A._snapGuides) simplesmente não as desenha.
+  if(A._snapGuides&&A._snapGuides.length){
+    ctx.save();
+    ctx.strokeStyle='#ff5ec4';ctx.lineWidth=1;ctx.setLineDash([5,4]);
+    for(const g of A._snapGuides){
+      ctx.beginPath();
+      if(g.type==='v'){ctx.moveTo(g.pos,0);ctx.lineTo(g.pos,ov.height/(A._dpr||1));}
+      else{ctx.moveTo(0,g.pos);ctx.lineTo(ov.width/(A._dpr||1),g.pos);}
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);ctx.restore();
+  }
 }
 
 // ── PILL DE CONFIRMAÇÃO: apagar campos por área ──
@@ -3799,22 +3861,30 @@ function drawHandles(ctx,x,y,w,h){drawHandlesRotated(ctx,x+w/2,y+h/2,w,h,0);}
 
 // Rotated handles — drawn around the field center after rotation
 function drawHandlesRotated(ctx,mcx,mcy,cw,ch,rot){
+  // Alças em modo "vazado" e pequeno: não tapam a borda nem o texto do campo.
+  // Somem durante o arraste do campo (pra enxergar onde ele vai parar) e podem
+  // ser desligadas no painel de réguas (A.hdlStyle === 'off').
+  if(A.hdlStyle==='off')return;
+  if(A.drag&&A.drag.mv)return;
   // 8 handle positions in local coords (relative to center)
   const pts=[[-cw/2,-ch/2],[0,-ch/2],[cw/2,-ch/2],[cw/2,0],[cw/2,ch/2],[0,ch/2],[-cw/2,ch/2],[-cw/2,0]];
   const cos=Math.cos(rot),sin=Math.sin(rot);
-  ctx.fillStyle='#fff';ctx.strokeStyle='#16a34a';ctx.lineWidth=2;
+  ctx.fillStyle='rgba(255,255,255,0.9)';ctx.strokeStyle='#16a34a';ctx.lineWidth=1.25;
   for(const[lx,ly]of pts){
     // rotate local point by field rotation, translate to canvas coords
     const wx=mcx+lx*cos-ly*sin;
     const wy=mcy+lx*sin+ly*cos;
-    // alça maior (era 10) — mais fácil de mirar pro dedo/mouse e combina com a
-    // tolerância de clique maior em hdlHit()
-    ctx.beginPath();ctx.arc(wx,wy,12,0,Math.PI*2);ctx.fill();ctx.stroke();
+    // Alça reduzida de 12 pra 7 (a pedido): no tamanho grande, a bolinha cobria
+    // uma área grande perto da borda do campo e atrapalhava ajuste fino perto
+    // de outro campo vizinho (clicava na alça quando a intenção era mover/
+    // clicar no campo do lado). 7 ainda é bem maior que o padrão de editor
+    // (costuma ser ~5-6) mas sobra bem menos "zona morta" ao redor.
+    ctx.beginPath();ctx.rect(wx-2.5,wy-2.5,5,5);ctx.fill();ctx.stroke();
   }
   // rotation arc indicator at top-center
   const tx=mcx+(0)*cos-(-ch/2-18)*sin;
   const ty=mcy+(0)*sin+(-ch/2-18)*cos;
-  ctx.fillStyle='#16a34a';ctx.beginPath();ctx.arc(tx,ty,7,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#16a34a';ctx.beginPath();ctx.arc(tx,ty,3.5,0,Math.PI*2);ctx.fill();
 }
 
 // ── POINTER / MOUSE — fix scroll conflict ──
@@ -3849,9 +3919,12 @@ function hdlHit(cp,f){
   if(A.lockSize||f.locked)return null; // size locked or field locked — no resize
   const pts=[['nw',f.x,f.y],['n',f.x+f.w/2,f.y],['ne',f.x+f.w,f.y],['e',f.x+f.w,f.y+f.h/2],
     ['se',f.x+f.w,f.y+f.h],['s',f.x+f.w/2,f.y+f.h],['sw',f.x,f.y+f.h],['w',f.x,f.y+f.h/2]];
-  // Tolerância maior (era 16) — a alça fica mais fácil de pegar e não some
-  // "atrás" do preenchimento azul do campo selecionado em zooms baixos.
-  const tol=Math.max(16,20/Math.max(A.sc,0.01));
+  // Tolerância de clique reduzida (era 16..20/sc) — acompanha a alça menor
+  // (7px) de cima. A tolerância grande antiga fazia o clique "roubar" pra
+  // alça mesmo mirando perto da borda do campo, atrapalhando ajuste fino
+  // perto de outro campo. 10/sc com piso de 9 ainda garante que dá pra
+  // mirar com o dedo no celular, só não é tão generosa a ponto de atrapalhar.
+  const tol=Math.max(9,10/Math.max(A.sc,0.01));
   for(const[n,hx,hy]of pts){if(Math.abs(cp.x/A.sc-hx)<tol&&Math.abs(cp.y/A.sc-hy)<tol)return n;}
   return null;
 }
@@ -3898,31 +3971,49 @@ function toggleProps(){
 // sobrepor botão nenhum, e isso corta qualquer menu "absolute" que tentasse
 // escapar dela. Calculando aqui, o menu sempre aparece colado no botão "⋯",
 // visível por cima de tudo, mesmo com a barra rolada ou em tela pequena.
+// Menu "⋯": quando aberto, sai da barra superior (que rola) e vai pro <body>,
+// assim nenhum empilhamento do iOS/Safari o deixa atrás das Propriedades.
+function _edMoreClose(){const d=document.getElementById('ed-more-det');if(d)d.open=false;}
 function _posEdMoreMenu(det){
   const menu=document.getElementById('ed-more-menu');
   if(!menu)return;
-  if(!det.open){menu.style.top='';menu.style.right='';menu.style.left='';return;}
-  requestAnimationFrame(()=>{
-    const sum=det.querySelector('summary');
-    if(!sum)return;
-    const r=sum.getBoundingClientRect();
-    const menuW=menu.offsetWidth||200;
-    let left=r.right-menuW;
-    left=Math.max(8,Math.min(left,window.innerWidth-menuW-8));
-    menu.style.left=left+'px';
-    menu.style.right='auto';
-    menu.style.top=Math.round(r.bottom+6)+'px';
-  });
+  if(!det.open){
+    menu.style.display='none';
+    if(menu.parentNode!==det)det.appendChild(menu);
+    return;
+  }
+  if(menu.parentNode!==document.body)document.body.appendChild(menu);
+  menu.style.display='flex';
+  menu.style.zIndex='10050';
+  const sum=det.querySelector('summary');
+  if(!sum)return;
+  const r=sum.getBoundingClientRect();
+  const menuW=menu.offsetWidth||220;
+  let left=r.right-menuW;
+  left=Math.max(8,Math.min(left,window.innerWidth-menuW-8));
+  menu.style.left=left+'px';
+  menu.style.right='auto';
+  menu.style.top=Math.round(r.bottom+6)+'px';
 }
-// Fecha o menu se clicar fora dele (o <details> nativo já fecha ao clicar
-// fora, mas sem isso a posição calculada ficava "presa" até abrir de novo).
-document.addEventListener('click',e=>{
-  const det=document.getElementById('ed-more-det');
-  if(det&&det.open&&!det.contains(e.target))det.open=false;
-});
+// Fecha ao tocar/clicar fora (toque no iOS antigo não dispara click em tudo, então usa touchstart/mousedown)
+function _edMoreOutside(e){
+  const det=document.getElementById('ed-more-det');if(!det||!det.open)return;
+  const menu=document.getElementById('ed-more-menu');
+  if(det.contains(e.target)||(menu&&menu.contains(e.target)))return;
+  det.open=false;
+}
+document.addEventListener('touchstart',_edMoreOutside,{capture:true,passive:true});
+document.addEventListener('mousedown',_edMoreOutside,true);
 
 function omDown(e){
   const cp=gcp(e);
+  // ── Régua: pegar e arrastar uma guia fixa já existente ──
+  // Checado ANTES de qualquer ferramenta — a guia precisa ser arrastável
+  // mesmo com outra ferramenta ativa (ela é um auxílio visual, não um campo).
+  {
+    const gi=_hitGuide(cp);
+    if(gi!=null){A.drag={guide:true,idx:gi,sx:cp.x,sy:cp.y,moved:false};lockScroll(true);return;}
+  }
   if(A.tool==='eye'){eyedrop(cp);return;}
   if(A.tool==='draw'){A.dpts=[cp];A.drag={dr:true};lockScroll(true);return;}
   if(A.tool==='inpaint'){
@@ -3984,9 +4075,115 @@ function omDown(e){
   lockScroll(true);
 }
 
+// ── RÉGUA — guias fixas que o usuário posiciona manualmente ──
+// Diferente da guia de alinhamento automática (_applySnapGuides, mais abaixo,
+// que só aparece durante o arraste e gruda sozinha): esta é uma linha que o
+// usuário cria onde quiser, fica lá sempre (até ser removida) e serve de
+// referência visual — não "puxa" nenhum campo pra ela sozinha.
+// Guardada por página: A._rulerGuides = {pageIndex: [{axis:'v'|'h', pos}]},
+// pos em coordenada PDF (igual x/y de campo), assim fica no lugar certo em
+// qualquer zoom.
+function _curGuides(){
+  if(!A._rulerGuides)A._rulerGuides={};
+  if(!A._rulerGuides[A.curPage])A._rulerGuides[A.curPage]=[];
+  return A._rulerGuides[A.curPage];
+}
+function addRulerGuide(axis){
+  const guides=_curGuides();
+  // Nasce no centro da área visível do canvas, em coordenada PDF.
+  const cw=document.getElementById('cw');
+  const pos=axis==='v'
+    ? ((cw?cw.scrollLeft+cw.clientWidth/2:100))/A.sc
+    : ((cw?cw.scrollTop+cw.clientHeight/2:100))/A.sc;
+  guides.push({axis,pos:Math.round(pos*10)/10});
+  redraw();
+}
+// Gruda a régua na borda/centro de um campo próximo (mesma ideia da guia de
+// alinhamento automática, só que aqui é a RÉGUA que gruda no campo, não o
+// contrário) — útil pra alinhar a régua exatamente no limite de uma coluna
+// de campos já existente, em vez de digitar/estimar a coordenada no olho.
+function _snapGuideToFields(axis,pdfPos){
+  const TOL=6/A.sc; // mesma tolerância visual das outras guias, em coord PDF
+  let best=pdfPos,bestD=TOL;
+  for(const f of A.fields){
+    if((f.pageIndex||0)!==A.curPage||f.type==='erase')continue;
+    const cands=axis==='v'?[f.x,f.x+f.w,f.x+f.w/2]:[f.y,f.y+f.h,f.y+f.h/2];
+    for(const c of cands){
+      const d=Math.abs(c-pdfPos);
+      if(d<bestD){bestD=d;best=c;}
+    }
+  }
+  return Math.round(best*10)/10;
+}
+function clearRulerGuides(){
+  _curGuides().length=0;
+  redraw();
+}
+// Acha a guia (desta página) perto do ponto cp (coords de TELA). Tolerância
+// em px de tela, igual às outras tolerâncias de clique do editor.
+function _hitGuide(cp){
+  const guides=_curGuides();
+  const TOL=6;
+  for(let i=0;i<guides.length;i++){
+    const g=guides[i];
+    const screenPos=g.pos*A.sc;
+    if(g.axis==='v'&&Math.abs(cp.x-screenPos)<TOL)return i;
+    if(g.axis==='h'&&Math.abs(cp.y-screenPos)<TOL)return i;
+  }
+  return null;
+}
+
+// ── Guias de alinhamento (smart guides) ──
+// Durante o arraste de um ÚNICO campo (A.drag.mv — não grupo, não redimensionar,
+// pra manter baixo risco), compara as bordas/centro do campo sendo movido
+// contra as bordas/centro de todo campo destravado na mesma página. Se alguma
+// bordas ficar bem perto (tolerância em px de TELA, não de PDF — assim o
+// "perto" sente igual em qualquer zoom), gruda nela (snap) e guarda a
+// posição da linha-guia pra redraw() desenhar. Roda de novo a cada pixel de
+// movimento do mouse, então a guia aparece/some em tempo real.
+function _applySnapGuides(f){
+  A._snapGuides=[];
+  const TOL=6; // px de tela — testado 6: gruda com facilidade mas não "puxa" sozinho sem querer
+  const others=A.fields.filter(o=>o.id!==f.id&&(o.pageIndex||0)===A.curPage&&o.type!=='erase');
+  if(!others.length)return;
+  const myLeft=f.x,myRight=f.x+f.w,myCx=f.x+f.w/2;
+  const myTop=f.y,myBot=f.y+f.h,myCy=f.y+f.h/2;
+  let bestDx=null,bestDxPos=null,bestDy=null,bestDyPos=null;
+  for(const o of others){
+    const oLeft=o.x,oRight=o.x+o.w,oCx=o.x+o.w/2;
+    const oTop=o.y,oBot=o.y+o.h,oCy=o.y+o.h/2;
+    // candidatos de alinhamento horizontal (eixo X): esquerda-com-esquerda,
+    // direita-com-direita, centro-com-centro, esquerda-com-direita (encostado)
+    const xCands=[[myLeft,oLeft],[myRight,oRight],[myCx,oCx],[myLeft,oRight],[myRight,oLeft]];
+    for(const[my,other]of xCands){
+      const d=(my-other)*A.sc; // diferença em PIXEL DE TELA
+      if(Math.abs(d)<=TOL&&(bestDx===null||Math.abs(d)<Math.abs(bestDx))){bestDx=my-other;bestDxPos=other;}
+    }
+    const yCands=[[myTop,oTop],[myBot,oBot],[myCy,oCy],[myTop,oBot],[myBot,oTop]];
+    for(const[my,other]of yCands){
+      const d=(my-other)*A.sc;
+      if(Math.abs(d)<=TOL&&(bestDy===null||Math.abs(d)<Math.abs(bestDy))){bestDy=my-other;bestDyPos=other;}
+    }
+  }
+  if(bestDx!==null){f.x=Math.round((f.x-bestDx)*10)/10;A._snapGuides.push({type:'v',pos:bestDxPos*A.sc});}
+  if(bestDy!==null){f.y=Math.round((f.y-bestDy)*10)/10;A._snapGuides.push({type:'h',pos:bestDyPos*A.sc});}
+}
+
 function omMove(e){
   const cp=gcp(e);
   if(!A.drag)return;
+  if(A.drag.guide){
+    const guides=_curGuides();
+    const g=guides[A.drag.idx];if(!g)return;
+    // Só marca como "arrastou de verdade" depois de uns pixels de folga —
+    // abaixo disso ainda conta como clique parado (tratado no omUp como
+    // "remover", não como arraste), senão todo clique vira micro-movimento.
+    if(Math.abs(cp.x-A.drag.sx)>3||Math.abs(cp.y-A.drag.sy)>3)A.drag.moved=true;
+    const raw=(g.axis==='v'?cp.x:cp.y)/A.sc;
+    g.pos=_snapGuideToFields(g.axis,raw);
+    A._guideLabel={axis:g.axis,pos:g.pos,screenPos:g.pos*A.sc};
+    redraw();return;
+  }
   if(A.drag.pan){
     const cw=document.getElementById('cw');
     cw.scrollLeft=A.drag.sl-(e.clientX-A.drag.sx);
@@ -4018,6 +4215,7 @@ function omMove(e){
     const f=A.fields.find(x=>x.id===A.drag.fid);if(!f)return;
     f.x=A.drag.ox+(cp.x-A.drag.sx)/A.sc;
     f.y=A.drag.oy+(cp.y-A.drag.sy)/A.sc;
+    _applySnapGuides(f);
     updCoords(f);redraw();return;
   }
   if(A.drag.rsz){
@@ -4035,7 +4233,23 @@ function omMove(e){
 function omUp(e){
   if(!A.drag)return;
   lockScroll(false);
+  // Some com as guias de alinhamento assim que o arraste termina — senão
+  // ficariam na tela (congeladas na última posição) depois de soltar o mouse.
+  if(A._snapGuides&&A._snapGuides.length){A._snapGuides=[];redraw();}
   const cp=gcp(e);
+  if(A.drag.guide){
+    A._guideLabel=null;
+    const guides=_curGuides();
+    // Soltou fora da área visível do canvas (arrastou a régua "pra fora"), OU
+    // clicou sem arrastar (moved continua false) → remove a guia. O clique
+    // parado é a forma rápida de apagar uma guia sem precisar mirar e
+    // arrastar até a borda do canvas toda vez.
+    const cw=document.getElementById('cw');
+    const r=cw?cw.getBoundingClientRect():null;
+    const outside=r&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);
+    if(outside||!A.drag.moved){guides.splice(A.drag.idx,1);}
+    A.drag=null;redraw();return;
+  }
   if(A.drag.dr){
     if(A.dpts.length>3){
       const xs=A.dpts.map(p=>p.x),ys=A.dpts.map(p=>p.y);
@@ -4666,9 +4880,14 @@ function updFL(){
     else fcEl.textContent=A.fields.length;
   }
   const TL={text:'T',state:'UF',select:'▾',photo:'📷',sig:'✍',erase:'◻',draw:'✏',static:'S',qr:'QR',wm:'WM',radio:'◉',toggle:'⇄',info:'ℹ'};
+  // ── Busca por nome do campo — filtra a lista (não mexe nos campos/canvas,
+  // só no que aparece nesta lista lateral). Com várias páginas/dezenas de
+  // campos, rolar procurando um nome é lento; digitar e filtrar é instantâneo.
+  const _flQ=(A._flFilter||'').trim().toLowerCase();
+  const _flMatch=f=>!_flQ||(f.label||'').toLowerCase().includes(_flQ);
   // ── Split into current page vs other pages ──
-  const curFields=A.fields.filter(f=>(f.pageIndex||0)===A.curPage);
-  const otherFields=A.totalPages>1?A.fields.filter(f=>(f.pageIndex||0)!==A.curPage):[];
+  const curFields=A.fields.filter(f=>(f.pageIndex||0)===A.curPage&&_flMatch(f));
+  const otherFields=A.totalPages>1?A.fields.filter(f=>(f.pageIndex||0)!==A.curPage&&_flMatch(f)):[];
 
   function fieldRow(f,dimmed){
     const otherPg=dimmed?' <span style="font-size:8px;color:var(--txt3);flex-shrink:0">p'+(( f.pageIndex||0)+1)+'</span>':'';
@@ -5091,6 +5310,24 @@ function selectAllOnPage(){
     A.sel=first;
   }
   updGroupBtn();redraw();updFL();updBatchPanel();
+}
+
+// ── Busca na lista de campos ──
+function _flFilterChange(v){A._flFilter=v;updFL();}
+
+// ── Bloquear/desbloquear TODOS os campos da página atual de uma vez ──
+// Antes só dava pra travar campo por campo (um clique cada). Olha o PRIMEIRO
+// campo da página pra decidir a ação: se ele já tá travado, o botão destrava
+// todos; se não tá, trava todos — assim um clique alterna o grupo inteiro,
+// em vez de precisar saber o estado de cada um antes de clicar.
+function toggleLockAll(){
+  const pageFields=A.fields.filter(f=>(f.pageIndex||0)===A.curPage);
+  if(!pageFields.length)return;
+  const shouldLock=!pageFields[0].locked;
+  pageFields.forEach(f=>f.locked=shouldLock);
+  saveH();redraw();updFL();
+  const btn=document.getElementById('btn-lockall');
+  if(btn)btn.textContent=shouldLock?'🔓 Todos':'🔒 Todos';
 }
 
 function updGroupBtn(){
@@ -6581,8 +6818,13 @@ function syncGenCfg(f){
   const gb=document.getElementById('gen-cfg-body');if(gb)gb.style.display=f.genBtn?'':'none';
   setGenMode(f.genMode||'fixed',true);
   const pgv=document.getElementById('p-genValue');if(pgv)pgv.value=f.genValue||'';
+  const pgm=document.getElementById('p-genMsg');if(pgm)pgm.value=f.genMsg||'';
   const pgml=document.getElementById('p-genMaxLen');if(pgml)pgml.value=f.genMaxLen||11;
   const pgrl=document.getElementById('p-genRenachLen');if(pgrl)pgrl.value=f.genMaxLen||11;
+  const tgau=document.getElementById('t-genAuto');if(tgau)tgau.classList.toggle('on',!!f.genAuto);
+  const _set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v;};
+  _set('p-genPrefix',f.genPrefix||'');_set('p-genPrefixSeq',f.genPrefix||'');_set('p-genCharset',f.genCharset||'');
+  _set('p-genSeqStart',f.genSeqStart||1);_set('p-genSeqLen',f.genMaxLen||6);_set('p-genMaxLen',f.genMaxLen||11);
   const tga=document.getElementById('t-genAlpha');if(tga)tga.classList.toggle('on',f.genAlpha!==false);
 }
 function togReadOnly(){
@@ -6597,11 +6839,12 @@ function togGenBtn(){
   saveH();
 }
 function setGenMode(mode,noSave){
-  const modes=['fixed','random','renach'];
+  const modes=['fixed','random','renach','seq'];
   modes.forEach(m=>{const btn=document.getElementById('gm-'+m);if(btn)btn.classList.toggle('on',m===mode);});
   document.getElementById('gen-fixed-cfg').style.display=mode==='fixed'?'':'none';
   document.getElementById('gen-random-cfg').style.display=mode==='random'?'':'none';
   document.getElementById('gen-renach-cfg').style.display=mode==='renach'?'':'none';
+  const _gs=document.getElementById('gen-seq-cfg');if(_gs)_gs.style.display=mode==='seq'?'':'none';
   if(!noSave&&A.sel){const f=A.fields.find(x=>x.id===A.sel);if(f){f.genMode=mode;saveH();}}
 }
 function apGen(k,v){
@@ -7761,6 +8004,36 @@ async function genHtml(){
   const isImgMode=A.mode==='image';
   const imgMime=A.imgMime||'image/jpeg';
   const imgW=A.pw,imgH=A.ph;
+  // Configurações do formulário definidas no painel "🔴 Ao vivo"
+  const _fc=A.formCfg||{};_fcClean(_fc);
+  const _lay=_fc.layout||'atual';
+  const _ge0=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const _layCss=_fcLayCss();
+  const _hbObj=_fc.hideBtns||{};
+  const _hbCls=Object.keys(_hbObj).filter(k=>_hbObj[k]).map(k=>' hb-'+k).join('');
+  const _flowT=_ge0(_fc.title||A.pdfName||'Formulário');
+  const _flowH=_ge0(_fc.flowTitle||'Preencha os dados');
+  const _flowAcc=(_fc.colorSet&&_fc.color&&/^#[0-9a-fA-F]{6}$/.test(_fc.color))?_fc.color:'#2fbf71';
+  const _fB=(_fc.blocks||flowBlocksDef()).slice();
+  if(!_fB.some(b=>b.t==='pbtn'))_fB.push({t:'pbtn',on:1,title:'Ver prévia grátis'});
+  let _flowBlk='';
+  _fB.forEach(b=>{
+    if(!b.on)return;
+    const t=_ge0(b.title),x=_ge0(b.text).replace(/\{n\}/g,_ge0(b.n)),bt=_ge0(b.btn);
+    if(b.t==='credit')_flowBlk+='<div class="fb fb-credit"><div class="fb-l">'+t+'</div><div class="fb-pill">'+_ge0(b.val)+'</div><div class="fb-lk">'+_ge0(b.link)+'</div></div>';
+    else if(b.t==='pbtn')_flowBlk+='<button type="button" class="fb-fprev" onclick="gP()">'+t+'</button>';
+    else if(b.t==='prev')_flowBlk+='<div class="fb fb-prev"><div class="fb-t">'+x+'</div>'+(bt?'<div class="fb-btn">'+bt+'</div>':'')+'</div>';
+    else _flowBlk+='<div class="fb fb-'+b.t+'"><div class="fb-t">'+t+'</div><div>'+x+'</div></div>';
+  });
+  const _flowS=_ge0(_fc.flowSub||'Os campos com * são obrigatórios.');
+  const _flowHd='<div class="flow-hd"><div class="flow-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div class="flow-tx"><div class="flow-t">'+_flowT+'</div><div class="flow-s">'+_flowS+'</div></div></div>'+_flowBlk+'<div class="flow-pg"><div class="flow-pg-t"><span><span id="lay-flow-lbl">Progresso</span> · <span id="lay-flow-st"></span></span><b id="lay-flow-pct">0%</b></div><div class="flow-bar"><div id="lay-flow-bar"></div></div></div><div class="flow-h2">'+_flowH+'</div>';
+  const _ge=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const _fcTitle=_ge(_fc.title||A.pdfName||'Formulário');
+  const _fcBtn=_ge(_fc.btnText||'Gerar Documento ⚡');
+  const _fcNotice=_fc.notice?'<div style="margin:0 0 14px;padding:10px 14px;border-radius:8px;background:var(--gl);border:1px solid var(--gc);color:var(--acc2);font-size:13px">'+_ge(_fc.notice)+'</div>':'';
+  const _fcCss=(_fc.colorSet&&_fc.color&&/^#[0-9a-fA-F]{6}$/.test(_fc.color)
+    ?':root,:root[data-theme]{--acc:'+_fc.color+' !important;--acc2:'+_fc.color+' !important;--gbtn:'+_fc.color+' !important;}h1{color:'+_fc.color+' !important}'
+    :'')+(_fc.font?'body,input,select,textarea,button{font-family:'+String(_fc.font).replace(/[<>;{}]/g,'')+' !important}':'')+_fcCssRules(_fc,'module')+_fieldCssRules(A.fields);
 
   // Pre-fetch fonts here (admin has internet); embed as base64 so the generated
   // module works correctly even when opened from file:// (where fetch() to external
@@ -7786,7 +8059,7 @@ async function genHtml(){
     id:f.id,type:f.type,label:f.label,x:f.x,y:f.y,w:f.w,h:f.h,
     fontSize:+(f.fontSize||10),fontFamily:f.fontFamily||'Arial',
     color:f.color||'#000000',eraseColor:f.eraseColor||'#ffffff',
-    bold:f.bold||false,uppercase:f.uppercase||false,required:f.required||false,
+    bold:f.bold||false,uppercase:f.uppercase||false,required:(f.required||!!_fc.allRequired),
     defaultValue:f.defaultValue||'',placeholder:f.placeholder||'',
     selectOptions:f.selectOptions||'',categoryId:f.categoryId||'',
     baselineY:+(f.baselineY||0),
@@ -7803,6 +8076,12 @@ async function genHtml(){
     textOffsetX:+(f.textOffsetX||0),
     textOffsetY:+(f.textOffsetY||0),
     maxLen:+(f.maxLen||0),
+    helpMsg:f.helpMsg||'',genMsg:f.genMsg||'',genAuto:!!f.genAuto,
+    fmt:f.fmt||'',symbols:f.symbols||'',grpN:+(f.grpN||0),grpSym:f.grpSym||'',grpType:f.grpType||'digit',genPrefix:f.genPrefix||'',genCharset:f.genCharset||'',genSeqStart:+(f.genSeqStart||1),
+    msgBg:f.msgBg||'',msgColor:f.msgColor||'',msgFs:+(f.msgFs||0),msgPos:f.msgPos||'',msgDur:(f.msgDur!=null&&f.msgDur!=='')?+f.msgDur:-1,
+    mask:f.mask||'',readOnly:f.readOnly||false,
+    genBtn:f.genBtn||false,genMode:f.genMode||'',genValue:f.genValue||'',
+    genMaxLen:+(f.genMaxLen||0),genAlpha:f.genAlpha!==false,
     formHidden:f.formHidden||false,
     useTemplate:f.useTemplate||false,
     templateStr:f.templateStr||'',
@@ -7854,8 +8133,8 @@ async function genHtml(){
     if(f.type==='state'){
       const fsPt=Math.max(8,+(f.fontSize||10));
       const fsDisplay=16; // tamanho FIXO e consistente pro formulário web — o tamanho da fonte do PDF (fsPt) é só pra desenhar o PDF final, nunca deve mudar o visual do campo no formulário
-      return '<div class="fg"><label for="'+f.id+'">'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
-        '<select id="'+f.id+'"'+(f.required?' required':'')+syncAttr+' style="font-size:'+fsDisplay+'px">'+
+      return '<div class="fg"><label for="'+f.id+'">'+f.label+((f.required||_fc.allRequired)?'<span class="req">*</span>':'')+'</label>'+
+        '<select id="'+f.id+'"'+((f.required||_fc.allRequired)?' required':'')+syncAttr+' style="font-size:'+fsDisplay+'px">'+
         '<option value="">Selecione o estado</option>'+
         sts.map(s=>'<option value="'+s+'"'+(f.defaultValue===s?' selected':'')+'>'+s+'</option>').join('')+
         '</select></div>';
@@ -7864,8 +8143,8 @@ async function genHtml(){
       const opts=(f.selectOptions||'').split('\n').filter(Boolean);
       const fsPt=Math.max(8,+(f.fontSize||10));
       const fsDisplay=16; // tamanho FIXO e consistente pro formulário web — o tamanho da fonte do PDF (fsPt) é só pra desenhar o PDF final, nunca deve mudar o visual do campo no formulário
-      return '<div class="fg"><label for="'+f.id+'">'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
-        '<select id="'+f.id+'"'+(f.required?' required':'')+syncAttr+' style="font-size:'+fsDisplay+'px">'+
+      return '<div class="fg"><label for="'+f.id+'">'+f.label+((f.required||_fc.allRequired)?'<span class="req">*</span>':'')+'</label>'+
+        '<select id="'+f.id+'"'+((f.required||_fc.allRequired)?' required':'')+syncAttr+' style="font-size:'+fsDisplay+'px">'+
         '<option value="">Selecione...</option>'+
         opts.map(o=>'<option value="'+o+'"'+(f.defaultValue===o?' selected':'')+'>'+o+'</option>').join('')+
         '</select></div>';
@@ -7898,7 +8177,7 @@ async function genHtml(){
       const swD=sc.map((c,i)=>{const on=i===0?' sg-sw-on':'';return'<div class="sg-sw'+on+'" style="background:'+c+'" onclick="sgSetColorD(\''+f.id+'\',\''+c+'\',this)"></div>';}).join('');
       const fOpts=sf.map(x=>'<option value="'+x.v+'">'+x.n+'</option>').join('');
       return '<div class="fg sig-fg" id="sgw_'+f.id+'">'+
-        '<label>'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
+        '<label>'+f.label+((f.required||_fc.allRequired)?'<span class="req">*</span>':'')+'</label>'+
         '<div class="sig-tabs">'+
           '<button type="button" class="sg-tab-btn sg-tab-on" id="sgt_btn_'+f.id+'" onclick="sgSwitch(\''+f.id+'\',\'type\')">T Digitar</button>'+
           '<button type="button" class="sg-tab-btn" id="sgd_btn_'+f.id+'" onclick="sgSwitch(\''+f.id+'\',\'draw\')">&#9999; Desenhar</button>'+
@@ -7945,7 +8224,7 @@ async function genHtml(){
           (o.d?'<div class="radio-card-desc">'+o.d+'</div>':'')+
         '</div>'
       ).join('');
-      return '<div class="fg"><label>'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
+      return '<div class="fg"><label>'+f.label+((f.required||_fc.allRequired)?'<span class="req">*</span>':'')+'</label>'+
         '<div class="radio-group" id="rg_'+f.id+'">'+cards+'</div>'+
         '<input type="hidden" id="'+f.id+'" value="'+dv.replace(/"/g,'&quot;')+'"'+syncAttr+'>'+
       '</div>';
@@ -7956,7 +8235,7 @@ async function genHtml(){
       const btns=opts.map(o=>
         '<button type="button" class="toggle-btn'+(o===dv?' tg-sel':'')+'" data-value="'+o.replace(/"/g,'&quot;')+'" onclick="_chooseCard(\''+f.id+'\',this)">'+o+'</button>'
       ).join('');
-      return '<div class="fg"><label>'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
+      return '<div class="fg"><label>'+f.label+((f.required||_fc.allRequired)?'<span class="req">*</span>':'')+'</label>'+
         '<div class="toggle-group" id="tg_'+f.id+'">'+btns+'</div>'+
         '<input type="hidden" id="'+f.id+'" value="'+dv.replace(/"/g,'&quot;')+'"'+syncAttr+'>'+
       '</div>';
@@ -7982,27 +8261,27 @@ async function genHtml(){
         // Hidden assembled field — initial value = all segments joined with their defaults
         const initVal=segs.map(s=>s.text).join('').replace(/"/g,'&quot;');
         inputsHtml+='<input type="hidden" id="'+f.id+'" value="'+initVal+'">';
-        return '<div class="fg"><label>'+(f.templateLabel||f.label)+(f.required?'<span class="req">*</span>':'')+'</label>'
+        return '<div class="fg"><label>'+(f.templateLabel||f.label)+((f.required||_fc.allRequired)?'<span class="req">*</span>':'')+'</label>'
           +'<div style="font-size:11px;color:#64748b;margin-bottom:5px">Preencha as partes destacadas:</div>'
           +inputsHtml+'</div>';
       }
     }
     const maskAttr=(f.mask&&!f.readOnly)?' inputmode="'+(({cpf:'numeric',rg:'numeric',cep:'numeric',phone:'tel',date:'numeric',int:'numeric',dec:'decimal',email:'email',time:'numeric',cnpj:'numeric',placa:'text'}[f.mask])||'text')+'" oninput="_maskInput(this,\''+f.mask+'\')"':'';
     if(f.genBtn){
-      const gcfg={mode:f.genMode||'fixed',value:f.genValue||'',maxLen:+(f.genMaxLen||11),alpha:f.genAlpha!==false};
+      const gcfg={mode:f.genMode||'fixed',value:f.genValue||'',maxLen:+(f.genMaxLen||11),alpha:f.genAlpha!==false,charset:f.genCharset||'',prefix:encodeURIComponent(f.genPrefix||'').replace(/'/g,'%27'),seqStart:+(f.genSeqStart||1)};
       const gcjs=JSON.stringify(gcfg).replace(/"/g,"'");
       const roAttrGen=f.readOnly?' readonly style="font-size:'+fsDisplay+'px;cursor:default;background:#f1f5f9;color:#64748b"':' style="font-size:'+fsDisplay+'px"';
-      return '<div class="fg"><label for="'+f.id+'">'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
+      return '<div class="fg"><label for="'+f.id+'">'+f.label+((f.required||_fc.allRequired)?'<span class="req">*</span>':'')+'</label>'+
         '<div class="inp-gen-row">'+
-        '<input type="text" id="'+f.id+'" placeholder="'+(f.placeholder||f.label)+'"'+(f.required?' required':'')+
+        '<input type="text" id="'+f.id+'" placeholder="'+(f.placeholder||f.label)+'"'+((f.required||_fc.allRequired)?' required':'')+
         (f.maxLen>0?' maxlength="'+f.maxLen+'"':'')+
         ' value="'+(f.defaultValue||'')+'"'+(f.readOnly?'':' onfocus="this.select()"')+syncAttr+maskAttr+roAttrGen+'>'+
         (f.readOnly?'':'<button type="button" class="btn-gen" onclick="genField(\''+f.id+'\','+gcjs+')">&#10024; Gerar</button>')+
         '</div></div>';
     }
     const roAttr=f.readOnly?' readonly style="font-size:'+fsDisplay+'px;cursor:default;background:#f1f5f9;color:#64748b"':' style="font-size:'+fsDisplay+'px"';
-    return '<div class="fg"><label for="'+f.id+'">'+f.label+(f.required?'<span class="req">*</span>':'')+'</label>'+
-      '<input type="text" id="'+f.id+'" placeholder="'+(f.placeholder||f.label)+'"'+(f.required?' required':'')+
+    return '<div class="fg"><label for="'+f.id+'">'+f.label+((f.required||_fc.allRequired)?'<span class="req">*</span>':'')+'</label>'+
+      '<input type="text" id="'+f.id+'" placeholder="'+(f.placeholder||f.label)+'"'+((f.required||_fc.allRequired)?' required':'')+
       (f.maxLen>0?' maxlength="'+f.maxLen+'"':'')+
       ' value="'+(f.defaultValue||'')+'"'+(f.readOnly?'':' onfocus="this.select()"')+syncAttr+maskAttr+roAttr+'></div>';
   }
@@ -8020,10 +8299,10 @@ async function genHtml(){
     const isFirst=i===0,isLast=i===catSteps.length-1;
     return '<div class="fs'+(isFirst?' act':'')+'" id="st'+(i+1)+'">'+
       '<h2 class="st-h">'+step.name+'</h2>'+
-      '<div class="fw">'+step.fields.filter(f=>!f.syncId||_syncMasters[f.syncId]===f.id).map(fieldHtml).join('')+'</div>'+
+      '<div class="fw" style="border-left:4px solid '+(/^#[0-9a-fA-F]{6}$/.test(step.color||'')?step.color:'#94a3b8')+';padding-left:12px">'+step.fields.filter(f=>!f.syncId||_syncMasters[f.syncId]===f.id).map(fieldHtml).join('')+'</div>'+
       '<div class="sn">'+
       (!isFirst?'<button type="button" class="bs" onclick="pS()">← Voltar</button>':'<span></span>')+
-      (isLast?'<button type="button" class="ba" onclick="gP()">Gerar Documento ⚡</button>':'<button type="button" class="ba" onclick="nS()">Próximo →</button>')+
+      (isLast?'<button type="button" class="ba" onclick="gP()">'+_fcBtn+'</button>':'<button type="button" class="ba" onclick="nS()">Próximo →</button>')+
       '</div></div>';
   }).join('\n');
 
@@ -8037,7 +8316,23 @@ const _dt=fut=>{const y=fut?new Date().getFullYear()+Math.floor(Math.random()*8+
 const _cpf=()=>{const n=()=>Math.floor(Math.random()*9);const d=[n(),n(),n(),n(),n(),n(),n(),n(),n()];return d.slice(0,3).join('')+'.'+d.slice(3,6).join('')+'.'+d.slice(6,9).join('')+'-'+n()+n();};
 const _num=len=>String(Math.floor(Math.random()*Math.pow(10,len))).padStart(len,'0');
 const _alpha=len=>{const c='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';return Array.from({length:len},()=>c[Math.floor(Math.random()*c.length)]).join('');};
+var _used=new Set();
+function _svTok(t){
+  var d=new Date();
+  var dt=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+  var hr=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  return String(t).replace(/%n(\\d+)%/g,function(_,n){return _num(+n);}).replace(/%a(\\d+)%/g,function(_,n){return _alpha(+n);}).replace(/%data%/g,dt).replace(/%hora%/g,hr);
+}
 function _sv(f){
+  var _ph=String(f.placeholder||'');
+  var _m=_ph.match(/exemplo\\s*[:\\-]\\s*(.+)$/i);
+  if(_m&&_m[1].trim())return _svTok(_m[1].trim());
+  var _lh=(f.label||'').toLowerCase();
+  var _d=new Date();
+  if(/hora/.test(_lh)&&!/data/.test(_lh))return String(_d.getHours()).padStart(2,'0')+':'+String(_d.getMinutes()).padStart(2,'0');
+  if(/data (atual|de hoje)|^hoje$/.test(_lh))return String(_d.getDate()).padStart(2,'0')+'/'+String(_d.getMonth()+1).padStart(2,'0')+'/'+_d.getFullYear();
+  if(f.type==='text'&&/%(data|hora|n\\d+|a\\d+)%/.test(_ph))return _svTok(_ph);
+
   const l=(f.label||'').toLowerCase();
   if(f.type==='state')return _r(['SP','RJ','MG','PR','RS','BA','CE','PE','GO','SC']);
   if(f.type==='select'){const o=(f.selectOptions||'').split('\\n').filter(Boolean);return o.length?_r(o):'';}
@@ -8060,7 +8355,7 @@ function _sv(f){
   if(/nome/.test(l))return _r(_N);
   return _r(_N);
 }
-window.autoFill=function(){
+window.autoFill=function(auto){
   FIELDS.filter(f=>['text','state','select','radio','toggle'].includes(f.type)).forEach(f=>{
     // Campo oculto SEM sincronização é texto fixo (o admin escolheu o valor
     // de propósito) — o botão de exemplo não deve sobrescrever isso com um
@@ -8071,7 +8366,8 @@ window.autoFill=function(){
     // _syncSlaves, junto com o mestre.
     if(f.syncId&&SYNC_MAP[f.syncId]&&SYNC_MAP[f.syncId].includes(f.id))return;
     const el=document.getElementById(f.id);if(!el)return;
-    const v=_sv(f);
+    if(auto&&el.value)return;
+    var v=_sv(f);for(var _t=0;_t<25&&_used.has(v);_t++)v=_sv(f);_used.add(v);
     if(el.tagName==='SELECT'){for(const o of el.options){if(o.value===v||o.text===v){el.value=o.value;break;}}}
     else el.value=v;
     if(f.type==='radio'||f.type==='toggle')_refreshChoiceUI(f.id);
@@ -8088,7 +8384,9 @@ window.autoFill=function(){
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${A.pdfName}</title>
+<title>${_fcTitle}</title>
+<style>${_fcCss}
+${_layCss}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@400;700&family=Sacramento&family=Pacifico&family=Caveat:wght@400;700&family=Satisfy&display=swap" rel="stylesheet">
 <style>
@@ -8241,15 +8539,18 @@ body{background:var(--bg);color:var(--txt);font-family:'Inter',system-ui,sans-se
 .hdr-back:hover{background:rgba(255,255,255,.28)}
 </style>
 </head>
-<body>
+<body class="lay-${_lay}${_hbCls}" style="--fa:${_flowAcc}">
 <div class="hdr">
   <button class="hdr-back" onclick="history.back()" title="Voltar">←</button>
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-  <h1>${A.pdfName}</h1>
+  <h1>${_fcTitle}</h1>
   <button class="btn-auto" onclick="autoFill()">✦ Exemplo</button>
+  <button class="btn-clr" onclick="flowClear()">Limpar</button>
 </div>
 <div class="main">
+${_flowHd}
   <div class="pb" id="pb"></div>
+${_fcNotice}
 ${slaveHtml}
   <div id="fc">
 ${stepsHtml}
@@ -8312,6 +8613,118 @@ const IMG_W=${imgW};
 const IMG_H=${imgH};
 const BG_ENHANCE=${A.bgEnhance?true:false};
 const FIELDS=${fj};
+// Formato e símbolos por campo + validação (usado pelo módulo gerado)
+function _grpOk(t,ch){
+  if(t==='letter')return /[A-Za-zÀ-ÿ]/.test(ch);
+  if(t==='alnum')return /[A-Za-z0-9À-ÿ]/.test(ch);
+  if(t==='any')return true;
+  return /[0-9]/.test(ch);
+}
+function _grpFormat(raw,cfg){
+  var n=+(cfg&&cfg.grpN);
+  if(!(n>0)||cfg.fmt)return null;
+  var gs=cfg.grpSym||'',sy=cfg.symbols||'',out='',c=0;
+  for(var i=0;i<raw.length;i++){
+    var ch=raw.charAt(i);
+    if(gs&&ch===gs)continue;
+    if(_grpOk(cfg.grpType||'digit',ch)){
+      if(c>=n){out+=gs;c=0;}
+      out+=ch;c++;
+    }else if(sy.indexOf(ch)>=0){out+=ch;}
+  }
+  return out;
+}
+var _fmtCfg={};FIELDS.forEach(function(x){if(x.fmt||x.symbols||x.grpN>0)_fmtCfg[x.id]=x;});
+function _fmtApply(el,cfg){
+  var raw=el.value||'';
+  var _go=_grpFormat(raw,cfg);
+  if(_go!==null){if(_go!==raw)el.value=_go;return;}
+  var tmpl=cfg.fmt||'';
+  if(!tmpl){
+    var sym=cfg.symbols||'',out='';
+    for(var i=0;i<raw.length;i++){var ch=raw.charAt(i);if(/[A-Za-z0-9ÀÁÂÃÇÉÊÍÓÔÕÚÜàáâãçéêíóôõúü ]/.test(ch)||sym.indexOf(ch)>=0)out+=ch;}
+    if(out!==raw)el.value=out;
+    return;
+  }
+  var res='',j=0;
+  for(var k=0;k<tmpl.length&&j<raw.length;k++){
+    var t=tmpl.charAt(k);
+    if(t==='0'||t==='A'||t==='X'){
+      while(j<raw.length){
+        var c=raw.charAt(j++);
+        if(t==='0'&&/[0-9]/.test(c)){res+=c;break;}
+        if(t==='A'&&/[A-Za-zÀ-ÿ]/.test(c)){res+=c;break;}
+        if(t==='X'&&/[A-Za-z0-9À-ÿ]/.test(c)){res+=c;break;}
+      }
+    }else{res+=t;}
+  }
+  if(res!==raw)el.value=res;
+}
+function _fmtMsg(f){
+  if(f.fmt)return 'Preencha no formato '+f.fmt+(f.symbols?' (símbolos aceitos: '+f.symbols+')':'');
+  return 'Use apenas letras, números'+(f.symbols?' e os símbolos '+f.symbols:'');
+}
+function _fieldOk(f,el){
+  var v=el.value||'';
+  if(!v.trim())return !f.required;
+  if(f.fmt&&v.length!==f.fmt.length)return false;
+  return true;
+}
+function _badMsg(f,el){
+  if(!(el.value||'').trim())return 'Campo obrigatório: '+(f.label||'');
+  return _fmtMsg(f);
+}
+function _stepFmtOk(c){
+  if(!c)return true;
+  var ok=true;
+  c.querySelectorAll('input[id],select[id]').forEach(function(el){
+    if(!ok)return;
+    var f=_fmtCfg[el.id];if(!f)return;
+    if(!_fieldOk(f,el)){ok=false;el.focus();_fhShow(_badMsg(f,el),{msgBg:'#b91c1c',msgColor:'#ffffff'},4);}
+  });
+  return ok;
+}
+function _allFieldsOk(){
+  var ok=true;
+  FIELDS.forEach(function(f){
+    if(!ok||f.formHidden||(!f.required&&!f.fmt))return;
+    var el=document.getElementById(f.id);if(!el)return;
+    if(!_fieldOk(f,el)){ok=false;el.focus();el.classList.add('err');setTimeout(function(){el.classList.remove('err');},1800);_fhShow(_badMsg(f,el),{msgBg:'#b91c1c',msgColor:'#ffffff'},4);}
+  });
+  return ok;
+}
+document.addEventListener('input',function(e){var el=e.target;var f=el&&_fmtCfg[el.id];if(f)_fmtApply(el,f);});
+document.addEventListener('focusout',function(e){var el=e.target;var f=el&&_fmtCfg[el.id];if(!f||!el.value)return;if(!_fieldOk(f,el))_fhShow(_badMsg(f,el),{msgBg:'#b91c1c',msgColor:'#ffffff'},4);});
+
+var _fhT=0;
+function _fhShow(msg,cfg,dur){
+  var bar=document.getElementById('fhelp-bar');
+  if(!bar){bar=document.createElement('div');bar.id='fhelp-bar';document.body.appendChild(bar);}
+  cfg=cfg||{};
+  bar.textContent=msg;
+  bar.style.background=cfg.msgBg||'';
+  bar.style.color=cfg.msgColor||'';
+  bar.style.fontSize=cfg.msgFs>0?cfg.msgFs+'px':'';
+  bar.style.top=cfg.msgPos==='top'?'18px':'auto';
+  bar.style.bottom=cfg.msgPos==='top'?'auto':'18px';
+  bar.classList.add('on');
+  clearTimeout(_fhT);
+  if(dur>0)_fhT=setTimeout(function(){bar.classList.remove('on');},dur*1000);
+}
+const _fhMsgs={};const _fhCfg={};FIELDS.forEach(function(x){if(x.helpMsg)_fhMsgs[x.id]=x.helpMsg;_fhCfg[x.id]=x;});
+(function(){
+  var bar=document.getElementById('fhelp-bar');
+  if(!bar){bar=document.createElement('div');bar.id='fhelp-bar';bar.setAttribute('role','status');document.body.appendChild(bar);}
+  document.addEventListener('focusin',function(e){
+    var id=e.target&&e.target.id;
+    var msg=id&&_fhMsgs[id];
+    if(!msg){bar.classList.remove('on');return;}
+    _fhShow(msg,_fhCfg[id],0);
+  });
+  document.addEventListener('focusout',function(){bar.classList.remove('on');});
+})();
+setTimeout(function(){FIELDS.forEach(function(x){if(!x.genAuto)return;var el=document.getElementById(x.id);if(!el||el.value)return;genField(x.id,{mode:x.genMode||'fixed',value:x.genValue||'',maxLen:+(x.genMaxLen||11),alpha:x.genAlpha!==false,charset:x.genCharset||'',prefix:encodeURIComponent(x.genPrefix||''),seqStart:+(x.genSeqStart||1)},true);});},0);
+
 const FONT_R="${fontRegB64}";
 const FONT_B="${fontBoldB64}";
 let _pb=null,_cs=1,_ts=${totSteps},_useAscii=false;
@@ -8440,6 +8853,8 @@ function _refreshChoiceUI(fid){
   }
 })();
 
+${_layInit.toString()}
+_layInit();
 function upd(){
   for(let i=1;i<=_ts;i++){
     const d=document.getElementById('pd'+i);if(!d)continue;
@@ -8456,6 +8871,7 @@ function nS(){
     const v=n.tagName==='SELECT'?n.value:(n.value||'').trim();
     if(!v){n.focus();n.classList.add('err');setTimeout(()=>n.classList.remove('err'),1800);return;}
   }
+  if(!_stepFmtOk(c))return;
   if(_cs>=_ts)return;
   document.getElementById('st'+_cs).classList.remove('act');
   _cs++;document.getElementById('st'+_cs).classList.add('act');
@@ -8619,6 +9035,7 @@ ${autoFillScript}
 let _pbClean=null;
 
 async function gP(){
+  if(!_allFieldsOk())return;
   // Mesmo instante para todos os campos de data/hora deste PDF — evita data
   // e hora saindo dessincronizadas quando vêm em campos separados no PDF.
   const _genMoment=new Date();
@@ -8852,7 +9269,7 @@ async function gP(){
       if(!wb){wb=document.createElement('div');wb.id='_draw_warn';
         wb.style.cssText='background:#fffbeb;border:1.5px solid #fcd34d;border-radius:8px;padding:14px 18px;margin:12px 0;color:#92400e;font-size:12px;white-space:pre-wrap;';
         document.getElementById('pvs').insertAdjacentElement('afterbegin',wb);}
-      wb.innerHTML='<strong>⚠ '+_drawErrs.length+' campo(s) não desenharam o texto no PDF:</strong>\n'+_drawErrs.slice(0,15).join('\n');
+      wb.innerHTML='<strong>⚠ '+_drawErrs.length+' campo(s) não desenharam o texto no PDF:</strong>\\n'+_drawErrs.slice(0,15).join('\\n');
     } else {
       const wb=document.getElementById('_draw_warn');if(wb)wb.remove();
     }
@@ -8930,22 +9347,56 @@ function pvImg(inp,fid){
   mCropOpen(f,fid);
 }
 
-function genField(fid,cfg){
+// Códigos gerados nunca se repetem na mesma abertura do formulário
+// Códigos já usados neste navegador: guardados entre aberturas, então cada documento novo recebe um número inédito
+var _GMEM=${_fc.genMemory?'true':'false'};
+var _gSeqMem={};
+var _gUsed=new Set();
+if(_GMEM){try{JSON.parse(localStorage.getItem('pb_gen_used')||'[]').forEach(function(v){_gUsed.add(v);});}catch(e){}}
+function _gSave(v){_gUsed.add(v);if(!_GMEM)return;try{var a=Array.from(_gUsed);if(a.length>20000)a.splice(0,a.length-20000);localStorage.setItem('pb_gen_used',JSON.stringify(a));}catch(e){}}
+function _gRand(n){var b=new Uint32Array(1);try{crypto.getRandomValues(b);return b[0]%n;}catch(e){return Math.floor(Math.random()*n);}}
+function _gStr(len,chars){var out='';for(var i=0;i<len;i++)out+=chars[_gRand(chars.length)];return out;}
+// Gerador por campo: fixo, aleatório, sequencial ou RENACH. "Total de caracteres" inclui o prefixo.
+function _gDec(x){try{return decodeURIComponent(String(x||''));}catch(e){return String(x||'');}}
+function genField(fid,cfg,quiet){
   const el=document.getElementById(fid);if(!el)return;
-  const mode=cfg.mode||'fixed';let val='';
-  if(mode==='fixed'){val=cfg.value||'';}
-  else if(mode==='random'){
-    const len=+(cfg.maxLen||11);const alpha=cfg.alpha!==false;
-    const chars=alpha?'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789':'0123456789';
-    val=Array.from({length:len},()=>chars[Math.floor(Math.random()*chars.length)]).join('');
-  }else if(mode==='renach'){
-    const len=+(cfg.maxLen||11);let pref='';
-    const sf=FIELDS.find(f=>f.type==='state'||/(uf|estado)/i.test(f.label||''));
-    if(sf){const se=document.getElementById(sf.id);if(se)pref=se.value||'';}
-    const digits='0123456789';
-    val=pref+Array.from({length:Math.max(0,len-pref.length)},()=>digits[Math.floor(Math.random()*10)]).join('');
+  cfg=cfg||{};
+  const mode=cfg.mode||'fixed';
+  const total=(+cfg.maxLen)||11;
+  const prefix=_gDec(cfg.prefix);
+  const ALL='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const DIG='0123456789';
+  const LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const cs=cfg.charset||(cfg.alpha===false?'digits':'alnum');
+  const chars=cs==='digits'?DIG:(cs==='letters'?LET:ALL);
+  let val='';
+  if(mode==='fixed'){
+    val=cfg.value||'';
+  }else if(mode==='seq'){
+    const glen=Math.max(1,total);
+    const key='pb_gen_seq_'+fid;
+    let n=_gSeqMem[fid]||(+cfg.seqStart)||1;
+    if(_GMEM){try{const saved=+(localStorage.getItem(key)||0);if(saved>=n)n=saved;}catch(e){}}
+    val=prefix+String(n).padStart(glen,'0');
+    _gSeqMem[fid]=n+1;
+    if(_GMEM){try{localStorage.setItem(key,String(n+1));}catch(e){}}
+    _gSave(val);
+  }else{
+    let base=prefix,glen=Math.max(1,total),cset=chars;
+    if(mode==='renach'){
+      let pref='';
+      const sf=FIELDS.find(f=>f.type==='state'||/(uf|estado)/i.test(f.label||''));
+      if(sf){const se=document.getElementById(sf.id);if(se)pref=se.value||'';}
+      base=pref;glen=Math.max(0,total-pref.length);cset=DIG;
+    }
+    for(let t=0;t<200;t++){
+      val=base+_gStr(glen,cset);
+      if(!_gUsed.has(val))break;
+    }
+    _gSave(val);
   }
   el.value=val;el.dispatchEvent(new Event('input'));
+  if(!quiet){const _gf=FIELDS.find(function(x){return x.id===fid;});if(_gf&&_gf.genMsg)_fhShow(_gf.genMsg,_gf,_gf.msgDur>=0?_gf.msgDur:2.6);}
 }
 
 // ── MÁSCARA DE DIGITAÇÃO — aplica formatação ao vivo conforme a pessoa digita ──
@@ -9792,7 +10243,7 @@ function _restoreExpFoot(){
 // ── ROTATION NOTICE ──
 function checkRotation(){
   if(A._skipRotate)return;
-  const inEditor=document.getElementById('s-editor').classList.contains('active');
+  const inEditor=['s-editor','s-live'].some(function(id){const e=document.getElementById(id);return !!e&&e.classList.contains('active');});
   const isPortrait=window.innerHeight>window.innerWidth;
   const isMobile=window.innerWidth<900||('ontouchstart' in window);
   document.getElementById('rotate-notice').style.display=(inEditor&&isPortrait&&isMobile)?'flex':'none';
@@ -9806,6 +10257,43 @@ document.addEventListener('keydown',e=>{
   const ae=document.activeElement.tagName;
   if(e.ctrlKey&&e.key==='z'){e.preventDefault();undoA();}
   else if(e.ctrlKey&&e.key==='y'){e.preventDefault();redoA();}
+  // Ctrl+A: seleciona todos os campos da página atual — a função já existia
+  // (botão da UI), só faltava o atalho de teclado padrão de editor.
+  else if(e.ctrlKey&&e.key==='a'&&ae!=='INPUT'&&ae!=='SELECT'&&ae!=='TEXTAREA'){
+    e.preventDefault();selectAllOnPage();
+  }
+  // Ctrl+D: duplica o campo selecionado (ou o grupo inteiro, se houver multi-
+  // seleção) com um deslocamento pequeno — pra não nascer exatamente em cima
+  // do original, ficando invisível por baixo dele. A duplicata some como
+  // campo novo e já selecionada, pronta pra arrastar pro lugar certo.
+  else if(e.ctrlKey&&e.key==='d'&&ae!=='INPUT'&&ae!=='SELECT'&&ae!=='TEXTAREA'){
+    e.preventDefault();
+    const srcIds=A.multiSel.size>1?[...A.multiSel]:(A.sel?[A.sel]:[]);
+    if(srcIds.length){
+      const DUP_OFFSET=8;
+      const idMap={};
+      const newIds=[];
+      srcIds.forEach(sid=>{
+        const src=A.fields.find(x=>x.id===sid);
+        if(!src)return;
+        const copy=JSON.parse(JSON.stringify(src));
+        copy.id='s'+Date.now()+Math.floor(Math.random()*1000);
+        copy.x=Math.round((src.x+DUP_OFFSET)*10)/10;
+        copy.y=Math.round((src.y+DUP_OFFSET)*10)/10;
+        copy.locked=false;
+        // Grupo de layout não se copia junto — senão a duplicata ficaria presa
+        // movendo o original toda vez que alguém arrastasse um dos dois.
+        copy.layoutGroupId=null;
+        A.fields.push(copy);
+        idMap[sid]=copy.id;newIds.push(copy.id);
+      });
+      if(newIds.length){
+        A.multiSel=new Set(newIds);
+        A.sel=newIds[newIds.length-1];
+        saveH();updFL();redraw();updBatchPanel&&updBatchPanel();
+      }
+    }
+  }
   else if((e.key==='Delete'||e.key==='Backspace')&&A.sel&&ae!=='INPUT'&&ae!=='SELECT'&&ae!=='TEXTAREA'){
     const aEl=document.activeElement;
     if(!aEl||aEl===document.body||aEl.tagName==='CANVAS'){e.preventDefault();delSel();}
@@ -10583,17 +11071,1070 @@ async function exportPdfWithEdits(){
   await renderPage();redraw();
 }
 
-// ── AUTO-LOGIN & SESSION RESTORE ──
+// ── LOGIN REMOVIDO (a pedido) ──
+// Entra direto autenticado, sem pedir senha. O autosave/histórico de sessões
+// (localStorage) continua funcionando normal — só a trava de senha saiu.
 (function(){
-  try{
-    if(localStorage.getItem('pb_auth')==='1'){
-      A.authed=true;
-      _checkSavedSession();
-      return;
-    }
-  }catch(_){}
-  // no saved auth — stay on login screen
+  A.authed=true;
+  try{_checkSavedSession();}catch(_){}
 })();
+</script>
+<!-- ═══ Menu de clique direito, prévia ao vivo e configurações do formulário ═══ -->
+<style>
+#ctx-menu{position:fixed;z-index:9999;display:none;min-width:200px;background:#1c1c1f;border:1px solid #333;border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.45);font:13px system-ui,sans-serif}
+#ctx-menu button{display:block;width:100%;text-align:left;background:none;border:0;color:#e8e8ea;padding:7px 10px;border-radius:5px;cursor:pointer}
+#ctx-menu button:hover{background:#2c2c31}
+#ctx-menu hr{border:0;border-top:1px solid #333;margin:4px 2px}
+#ctx-menu .dis{color:#666;cursor:default}
+#live-panel{position:fixed;top:0;right:0;bottom:0;width:min(92vw,520px);z-index:9000;background:#f4f5f7;color:#111;display:none;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,.3);font:14px system-ui,sans-serif}
+#live-panel.open{display:flex}
+/* Acoplado no lugar da coluna Propriedades: não cobre o PDF, dá pra selecionar qualquer campo */
+#live-panel.docked{position:relative;top:auto;right:auto;bottom:auto;height:100%;min-height:0;flex:0 0 auto;box-shadow:none;border-left:1px solid #d6dbe3;z-index:auto}
+#live-cfg{background:#1c1c1f;color:#e8e8ea;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px}
+#live-cfg input[type=text]{background:#2a2a2f;border:1px solid #3a3a40;color:#eee;border-radius:5px;padding:5px 7px;font-size:12px}
+#live-cfg button{background:#2a2a2f;border:1px solid #3a3a40;color:#eee;border-radius:5px;padding:4px 8px;cursor:pointer;font-size:12px}
+#live-body{flex:1;overflow:auto;padding:18px 16px 40px}
+.lv-card{background:#fff;border-radius:10px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.lv-title{font-size:20px;font-weight:700;margin:0 0 4px}
+.lv-sub{font-size:12px;color:#666;margin-bottom:14px}
+.lv-sec{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin:16px 0 8px;padding-bottom:4px;border-bottom:2px solid}
+.lv-fg{margin-bottom:10px}
+.lv-fg label{display:block;font-size:12px;font-weight:600;margin-bottom:3px}
+.lv-fg .req{color:#d33}
+.lv-in{width:100%;box-sizing:border-box;border:1px solid #cfd3da;border-radius:6px;padding:7px 9px;font-size:14px;background:#fff}
+.lv-ph{height:90px;border:1px dashed #aab;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#778;font-size:12px}
+.lv-btn{margin-top:16px;width:100%;padding:11px;border:0;border-radius:7px;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.lv-notice{font-size:12px;padding:8px 10px;border-radius:6px;margin-top:10px}
+.lv-head{display:flex;align-items:center;gap:6px}
+.lv-head label{flex:1}
+.lv-mini{background:#eef0f4;border:1px solid #d5d9e0;border-radius:5px;padding:1px 6px;cursor:pointer;font-size:12px;color:#333}
+.lv-edit{margin-top:8px;padding:10px;background:#f7f8fa;border:1px solid #e3e6ec;border-radius:8px;display:grid;gap:6px}
+.lv-erow{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:6px;font-size:12px}
+.lv-erow input,.lv-erow select,.lv-erow textarea{width:100%;box-sizing:border-box;border:1px solid #cfd3da;border-radius:5px;padding:4px 6px;font-size:12px}
+.lv-chk{display:flex;gap:12px;flex-wrap:wrap;font-size:12px}
+
+/* ── Formulário ao vivo: página própria ── */
+#s-live{background:#f4f5f7;flex-direction:column;height:100vh;height:-webkit-fill-available;height:100dvh}
+#s-live.active{display:flex}
+#s-live #live-panel{display:flex!important;position:relative;top:auto;right:auto;bottom:auto;width:100%;max-width:none;height:100%;flex:1;min-height:0;box-shadow:none;background:#f4f5f7}
+#s-live #live-cfg{flex-shrink:0;padding:12px max(20px,env(safe-area-inset-left));background:var(--surf);color:var(--txt);border-bottom:1px solid var(--line)}
+#s-live #live-cfg input[type=text],#s-live #live-cfg select,#s-live #live-cfg input[type=number]{background:var(--bg);color:var(--txt);border:1px solid var(--line2);border-radius:var(--r-sm)}
+#s-live #live-cfg button{background:var(--surf2);color:var(--txt);border:1px solid var(--line2);border-radius:var(--r-sm)}
+#s-live #live-cfg button:hover{background:var(--surf3)}
+#s-live #live-cfg details summary{color:var(--txt2)!important}
+#s-live #live-body{flex:1;overflow:auto;display:block;padding:20px max(20px,env(safe-area-inset-left)) 48px;-webkit-overflow-scrolling:touch}
+#s-live #live-body>.lv-card{max-width:880px;margin:0 auto}
+#live-body.lay-colunas .lv-card,#live-body.lay-premium .lv-card{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+#live-body.lay-colunas .lv-card>*:not(.lv-fg),#live-body.lay-premium .lv-card>*:not(.lv-fg){grid-column:1/-1}
+@media(max-width:640px){#live-body.lay-colunas .lv-card,#live-body.lay-premium .lv-card{grid-template-columns:1fr}}
+#live-body.lay-flow{background:#0b0e0c!important}
+#live-body.lay-flow .lv-card{background:#141a16;border:1px solid #232c26;border-radius:22px;padding:18px;box-shadow:none}
+#live-body.lay-flow .lv-sub,.lv-fs2{color:#8fa096}
+.lv-fhd{margin:0 0 14px;padding:16px 18px;border-radius:18px;background:#141a16;border:1px solid #232c26}
+.lv-ft{font-size:18px;font-weight:700;color:#e8f2ea}
+.lv-fs2{font-size:13px;margin-top:3px}
+.lv-help{font-size:12px;color:#aaa;margin:0}
+.lv-blk{border:1px solid #3a3a40;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:12px}
+.lv-blk-f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#bbb}
+.lv-blk-f input{width:100%;box-sizing:border-box;background:#2a2a2f;color:#eee;border:1px solid #3a3a40;border-radius:5px;padding:5px 7px;font-size:12px}
+#s-live #live-body .lv-pagebox{max-width:880px;margin:0 auto 14px}
+
+/* ── Safari (iPhone) em paisagem: recorte do notch, altura visível e cabeçalhos que cabem ── */
+body,.screen{height:100vh;height:-webkit-fill-available;height:100dvh}
+.ed-topbar{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;flex-shrink:0}
+.ed-topbar::-webkit-scrollbar{display:none}
+.ed-toolbar{padding-left:max(6px,env(safe-area-inset-left))}
+#live-panel.docked{padding-right:env(safe-area-inset-right)}
+@media (orientation:landscape) and (max-height:500px){
+  .ed-sub{display:none}
+  .ed-topbar .btn{white-space:nowrap}
+  #live-cfg{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:8px 10px}
+  #live-cfg>strong,#live-cfg>span,#live-cfg>details{grid-column:1/-1}
+  #live-cfg>label{display:flex;flex-direction:column;gap:2px;min-width:0}
+  #live-cfg input[type=text],#live-cfg select{width:100%!important;min-width:0;box-sizing:border-box}
+  #live-cfg button{white-space:nowrap}
+  #live-body{padding:10px 12px 28px}
+}
+</style>
+<style>
+#live-panel{flex-direction:column;min-height:0}
+#live-panel #live-cfg{display:block!important;background:#12161b;color:#e8ecf1;border-bottom:1px solid #262c35;padding:12px 14px 0;max-height:50vh;overflow:auto;flex-shrink:0;font-family:system-ui,-apple-system,sans-serif;box-sizing:border-box}
+#live-cfg .lvx-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+#live-cfg .lvx-ttl b{display:block;font-size:16px;color:#fff}
+#live-cfg .lvx-ttl span{display:block;font-size:12px;color:#9aa4b2;margin-top:3px;line-height:1.4}
+#live-cfg .lvx-back{background:#1d232b;color:#e8ecf1;border:1px solid #303845;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+#live-cfg .lvx-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid #262c35;margin:0 -14px;padding:0 14px;scrollbar-width:none}
+#live-panel #live-cfg .lvx-tabs button{background:none!important;border:0!important;border-radius:0!important;color:#9aa4b2!important;padding:9px 12px!important;font-size:13px!important;cursor:pointer;border-bottom:2px solid transparent!important;white-space:nowrap;box-shadow:none!important}
+#live-panel #live-cfg .lvx-tabs button.on{color:#fff!important;border-bottom-color:var(--lv-acc,#2563eb)!important}
+#live-cfg .lvx-pane{display:none;padding:12px 0 14px}
+#live-cfg .lvx-pane.on{display:block}
+#live-cfg .lvx-sec{margin-bottom:16px}
+#live-cfg .lvx-sec h3{font-size:13px;margin:0 0 3px;color:#fff;font-weight:600}
+#live-cfg .lvx-sec>p{font-size:12px;color:#9aa4b2;margin:0 0 10px;line-height:1.45}
+#live-cfg .lvx-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+#live-cfg .lvx-wide{grid-column:1/-1}
+#live-cfg label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#c9d1db;min-width:0}
+#live-panel #live-cfg input[type=text],#live-panel #live-cfg input[type=number],#live-panel #live-cfg select{width:100%!important;box-sizing:border-box;height:36px;background:#1b2028!important;color:#e8ecf1!important;border:1px solid #303845!important;border-radius:8px!important;padding:0 10px!important;font-size:13px!important;margin:0!important}
+#live-cfg label input[type=color]{width:100%;height:36px;padding:3px;background:#1b2028;border:1px solid #303845;border-radius:8px;box-sizing:border-box;margin:0}
+#live-cfg .lvx-chk{flex-direction:row;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
+#live-cfg .lvx-chk input{width:16px;height:16px;margin:0}
+#live-cfg .lvx-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:12px;color:#9aa4b2}
+#live-panel #live-cfg .lvx-presets button,#live-panel #live-cfg .lvx-row button,#live-panel #live-cfg .lvx-back{background:#1d232b!important;color:#e8ecf1!important;border:1px solid #303845!important;border-radius:8px!important;padding:7px 11px!important;font-size:12px!important;cursor:pointer;box-shadow:none!important}
+#live-cfg .lvx-row{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+#live-panel #lv-blk-det{display:block;margin:0}
+#live-cfg .lv-help{font-size:12px;color:#9aa4b2;margin:0 0 8px;line-height:1.45}
+#live-cfg .lv-blk{background:#171c23;border:1px solid #2a313b;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;margin-bottom:8px;font-size:12px;color:#c9d1db}
+#live-cfg .lv-blk b{color:#fff;font-size:13px}
+#live-cfg .lv-blk-on{flex-direction:row;align-items:center;gap:8px}
+#live-cfg .lv-blk-on input{width:16px;height:16px;margin:0}
+#live-cfg .lv-blk-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9aa4b2}
+#live-cfg .lv-blk-f input{width:100%;box-sizing:border-box;height:36px;background:#1b2028;color:#e8ecf1;border:1px solid #303845;border-radius:8px;padding:0 10px;font-size:13px}
+#live-cfg #lv-btnpdf,#live-cfg #lv-hidebtns{display:flex;flex-direction:column;gap:8px}
+#live-cfg .lv-mini{background:#1d232b!important;color:#e8ecf1!important;border:1px solid #303845!important;border-radius:6px!important;padding:3px 8px!important;font-size:12px!important;cursor:pointer;margin-left:4px}
+#live-cfg .lv-row2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#live-cfg .lvx-del{background:#2a1716!important;color:#f08a80!important;border:1px solid #5a2a26!important;border-radius:8px!important;padding:6px 10px!important;font-size:12px!important;cursor:pointer;margin-left:auto}
+#live-cfg .lvx-add{background:#1b2a22!important;color:#7ee2a8!important;border:1px dashed #2f6b48!important;border-radius:8px!important;padding:9px!important;font-size:13px!important;cursor:pointer}
+@media (max-width:640px){#live-cfg .lvx-grid{grid-template-columns:1fr}}
+@media (orientation:landscape) and (max-height:500px){#live-panel #live-cfg{max-height:46vh}}
+</style>
+<script>
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('#live-cfg .lvx-tabs button');if(!b)return;
+  document.querySelectorAll('#live-cfg .lvx-tabs button').forEach(function(x){x.classList.toggle('on',x===b);});
+  document.querySelectorAll('#live-cfg .lvx-pane').forEach(function(pn){pn.classList.toggle('on',pn.getAttribute('data-pane')===b.getAttribute('data-tab'));});
+});
+</script>
+<div id="ctx-menu"></div>
+<div id="live-panel">
+  <div id="live-cfg">
+    <div class="lvx-top">
+      <div class="lvx-ttl"><b>Editor do formulário</b><span>Muda a aparência e a organização. Campos, identificadores, validações e geração de documento não são alterados aqui.</span></div>
+      <button class="lvx-back" onclick="toggleLivePanel(false)">← Voltar ao editor</button>
+    </div>
+    <nav class="lvx-tabs">
+      <button class="on" data-tab="aparencia">Aparência</button>
+      <button data-tab="layout">Layout</button>
+      <button data-tab="cartoes">Cartões e botões</button>
+      <button data-tab="campos">Campos</button>
+    </nav>
+    <section class="lvx-pane on" data-pane="aparencia">
+      <div class="lvx-sec"><h3>Textos</h3><p>Título e descrição do topo. O aviso aparece logo abaixo do título.</p>
+        <div class="lvx-grid">
+          <label>Título<input type="text" id="lv-title"></label>
+          <label>Texto do botão de gerar<input type="text" id="lv-btn"></label>
+          <label class="lvx-wide">Aviso (opcional)<input type="text" id="lv-notice"></label>
+          <label>Título da seção<input type="text" id="lv-ftitle"></label>
+          <label>Descrição do topo<input type="text" id="lv-fsub"></label>
+        </div>
+      </div>
+      <div class="lvx-sec"><h3>Cores e fonte</h3><p>A cor de destaque colore botões, etapas e barra de progresso.</p>
+        <div class="lvx-grid">
+          <label>Cor de destaque<input type="color" id="lv-color"></label>
+          <label>Fonte <select id="lv-font"><option value="system-ui,sans-serif">Sans</option><option value="Georgia,serif">Serifa</option><option value="'Courier New',monospace">Monoespaçada</option></select></label>
+        </div>
+        <div class="lvx-presets"><span>Modelos prontos:</span><button onclick="lvPreset('azul')">Azul</button><button onclick="lvPreset('verde')">Verde</button><button onclick="lvPreset('escuro')">Escuro</button><button onclick="lvPreset('sobria')">Sóbrio</button></div>
+      </div>
+    </section>
+    <section class="lvx-pane" data-pane="layout">
+      <div class="lvx-sec"><h3>Modelo de layout</h3><p>Define como as seções são exibidas. "Estilo Flow (escuro)" usa cartões e o topo com progresso.</p>
+        <div class="lvx-grid"><label class="lvx-wide">Modelo <select id="lv-layout"><option value="atual">Atual (etapas)</option><option value="colunas">Duas colunas</option><option value="cartoes">Cartões</option><option value="lateral">Menu lateral</option><option value="etapas">Etapas com progresso</option><option value="resumo">Painel de resumo</option><option value="flow">Estilo Flow (escuro)</option><option value="premium">Premium expandido (recomendado)</option></select></label></div>
+      </div>
+    </section>
+    <section class="lvx-pane" data-pane="cartoes">
+      <div class="lvx-sec"><h3>Cartões do topo</h3><p>Valor, contador de prévias e avisos exibidos no layout Flow. Desmarque "Mostrar" para esconder um cartão sem apagá-lo.</p>
+        <div id="lv-blk-det"><div id="lv-blocks"></div></div>
+      </div>
+      <div class="lvx-sec"><h3>Botões do formulário</h3><p>Oculte um botão para excluí-lo da tela. "Mostrar" traz de volta. Gerar e Ver prévia ficam em Cartões do topo.</p>
+        <div id="lv-hidebtns"></div>
+      </div>
+      <div class="lvx-sec"><h3>Textos fixos no PDF</h3><p>Textos que saem no documento (ex.: nome de uma seção, aviso). Não use para botões de função. Arraste a posição no editor de PDF.</p>
+        <div id="lv-btnpdf"></div>
+      </div>
+    </section>
+    <section class="lvx-pane" data-pane="campos">
+      <div class="lvx-sec"><h3>Tamanho e cor dos campos</h3><p>Valem para todos os campos do formulário gerado.</p>
+        <div class="lvx-grid">
+          <label>Texto dos campos (px)<input type="number" id="lvx-fieldFs" min="10" max="28" step="1"></label>
+          <label>Cantos dos campos (px)<input type="number" id="lvx-fieldRadius" min="0" max="30" step="1"></label>
+          <label>Fundo dos campos<input type="color" id="lvx-fieldBg"></label>
+          <label>Borda dos campos<input type="color" id="lvx-fieldBorder"></label>
+          <label>Rótulos (px)<input type="number" id="lvx-labelFs" min="9" max="20" step="1"></label>
+          <label>Cor dos rótulos<input type="color" id="lvx-labelColor"></label>
+          <label>Título (px)<input type="number" id="lvx-titleFs" min="14" max="40" step="1"></label>
+          <label>Cantos do botão (px)<input type="number" id="lvx-btnRadius" min="0" max="40" step="1"></label>
+          <label>Espaço entre campos (px)<input type="number" id="lvx-gap" min="4" max="40" step="1"></label>
+        </div>
+        <div class="lvx-row"><button onclick="lvResetExtra()">Restaurar padrão</button></div>
+      </div>
+      <div class="lvx-sec"><h3>Comportamento</h3>
+        <label class="lvx-chk"><input type="checkbox" id="lvx-allReq"> Todos os campos obrigatórios</label>
+        <label class="lvx-chk" title="Desligado: números e textos gerados não são guardados no navegador. Ligado: lembra os números já usados neste navegador para não repetir entre documentos."><input type="checkbox" id="lvx-genMem"> Guardar números gerados no navegador (opcional)</label>
+        <div class="lvx-grid">
+          <label>Página exibida <select id="lvx-page"><option value="">Todas</option></select></label>
+          <label>Fundo da página<input type="color" id="lvx-pageBg"></label>
+        </div>
+        <div class="lvx-row"><button onclick="lvTogglePage()">📄 Mostrar página do PDF</button></div>
+      </div>
+    </section>
+  </div>
+  <div id="live-body"></div>
+</div>
+<script>
+// ── 1. MENU DE CLIQUE DIREITO NOS CAMPOS ──
+(function(){
+  const ov=document.getElementById('overlay-canvas');
+  const menu=document.getElementById('ctx-menu');
+  function hideMenu(){menu.style.display='none';}
+  function showMenu(x,y,items){
+    menu.innerHTML='';
+    items.forEach(it=>{
+      if(it==='-'){menu.appendChild(document.createElement('hr'));return;}
+      const b=document.createElement('button');
+      b.textContent=it.label;
+      b.onclick=()=>{hideMenu();it.run();};
+      menu.appendChild(b);
+    });
+    menu.style.left=Math.min(x,innerWidth-220)+'px';
+    menu.style.top=Math.min(y,innerHeight-items.length*34-10)+'px';
+    menu.style.display='block';
+  }
+  ov.addEventListener('contextmenu',e=>{
+    if(!A.fields||!A.fields.length)return;
+    e.preventDefault();
+    const cp=gcp(e);
+    const id=hitTest(cp);
+    if(!id){hideMenu();return;}
+    selF(id);
+    const f=A.fields.find(x=>x.id===id);
+    showMenu(e.clientX,e.clientY,[
+      {label:'Renomear rótulo…',run:()=>{
+        const v=prompt('Novo rótulo do campo:',f.label||'');
+        if(v!=null){f.label=v;saveH();updFL();redraw();}
+      }},
+      {label:'Duplicar (Ctrl+D)',run:()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'d',ctrlKey:true}))},
+      '-',
+      {label:'Excluir campo',run:()=>rmF(id)}
+    ]);
+  });
+  document.addEventListener('mousedown',e=>{if(!menu.contains(e.target))hideMenu();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMenu();});
+  addEventListener('scroll',hideMenu,true);
+})();
+
+// ── 2. PRÉVIA AO VIVO (lê o estado do editor, sem gerar módulo) ──
+const LV_PRESETS={
+  azul:{color:'#1a56db',bg:'#f4f5f7'},
+  verde:{color:'#0e7c56',bg:'#f1f7f4'},
+  escuro:{color:'#c9a227',bg:'#15161a'},
+  sobria:{color:'#333333',bg:'#f7f7f7'}
+};
+A.formCfg=A.formCfg||{title:'',color:'#1f7a52',colorSet:false,btnText:'Gerar Documento ⚡',notice:''};
+let _liveOpen=false,_liveRaf=0;
+function _esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+// Formulário ao vivo: tela própria (s-live). O painel sai do editor e ocupa a tela inteira.
+function _lvDock(open){
+  const lp=document.getElementById('live-panel');if(!lp)return;
+  let sl=document.getElementById('s-live');
+  if(!sl){sl=document.createElement('div');sl.id='s-live';sl.className='screen';document.body.appendChild(sl);}
+  if(open){
+    sl.appendChild(lp);
+    showScreen('s-live');
+  }else{
+    if(lp.parentNode!==document.body)document.body.appendChild(lp);
+    if(sl.classList.contains('active'))showScreen('s-editor');
+  }
+}
+function toggleLivePanel(force){
+  _liveOpen=force==null?!_liveOpen:force;
+  document.getElementById('live-panel').classList.toggle('open',_liveOpen);
+  _lvDock(_liveOpen);
+  if(_liveOpen){
+    const c=A.formCfg;
+    document.getElementById('lv-title').value=c.title||A.pdfName||'Formulário';
+    document.getElementById('lv-color').value=c.color;
+    document.getElementById('lv-btn').value=c.btnText||'Gerar Documento ⚡';
+    document.getElementById('lv-notice').value=c.notice;
+    document.getElementById('lv-layout').value=c.layout||'atual';
+    document.getElementById('lv-ftitle').value=c.flowTitle||'Preencha os dados';
+    lvBlocksRender();
+    lvHideBtnsRender();
+    lvBtnPdfRender();
+    document.getElementById('lv-fsub').value=c.flowSub||'Os campos com * são obrigatórios.';
+    renderLive();
+  }
+}
+function lvPreset(k){
+  const p=LV_PRESETS[k];if(!p)return;
+  A.formCfg.color=p.color;A.formCfg.bg=p.bg;A.formCfg.colorSet=true;
+  document.getElementById('lv-color').value=p.color;
+  renderLive();
+}
+function _lvEditForm(f){
+  const row=(lbl,inner)=>'<label class="lv-erow"><span>'+lbl+'</span>'+inner+'</label>';
+  const txt=(k,v)=>'<input data-k="'+k+'" value="'+_esc(v||'')+'">';
+  const sec=t=>'<div style="grid-column:1/-1;font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.04em;margin-top:6px;border-bottom:1px solid #e2e6ec">'+t+'</div>';
+  let s='<div class="lv-edit">';
+  s+=sec('Campo');
+  s+=row('Rótulo',txt('label',f.label));
+  if(f.type==='text')s+=row('Placeholder',txt('placeholder',f.placeholder))+row('Valor padrão',txt('defaultValue',f.defaultValue));
+  if(f.type==='select')s+=row('Opções (uma por linha)','<textarea data-k="selectOptions" rows="3">'+_esc(f.selectOptions||'')+'</textarea>')+row('Valor padrão',txt('defaultValue',f.defaultValue));
+  s+=row('Tamanho (pt)','<input type="number" step="0.5" data-k="fontSize" value="'+(+(f.fontSize||10))+'">');
+  const col=/^#[0-9a-f]{6}$/i.test(f.color||'')?f.color:'#000000';
+  s+=row('Cor','<input type="color" data-k="color" value="'+col+'">');
+  const al={left:'Esquerda',center:'Centro',right:'Direita'};
+  s+=row('Alinhamento','<select data-k="textAlign">'+Object.keys(al).map(a=>'<option value="'+a+'"'+((f.textAlign||'left')===a?' selected':'')+'>'+al[a]+'</option>').join('')+'</select>');
+  s+=sec('Formato e símbolos');
+  s+=row('Inserir símbolo automático','<input data-k="grpSym" value="'+_esc(f.grpSym||'')+'" placeholder="ex.: ." maxlength="3">');
+  s+=row('A cada N caracteres','<input type="number" min="0" max="40" data-k="grpN" value="'+(f.grpN||0)+'"><small style="color:#777">0 = desligado</small>');
+  s+=row('Contar caracteres','<select data-k="grpType">'+[['digit','Números'],['letter','Letras'],['alnum','Letras e números'],['any','Qualquer caractere']].map(function(o){return '<option value="'+o[0]+'"'+((f.grpType||'digit')===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>');
+  s+=sec('Gerador automático');
+  s+=row('Gerador: modo','<select data-k="genMode">'+[['fixed','Texto fixo'],['random','Aleatório'],['seq','Sequencial'],['renach','RENACH']].map(function(o){return '<option value="'+o[0]+'"'+((f.genMode||'fixed')===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>');
+  s+=row('Gerador: valor fixo','<input data-k="genValue" value="'+_esc(f.genValue||'')+'">');
+  s+=row('Gerador: prefixo','<input data-k="genPrefix" value="'+_esc(f.genPrefix||'')+'" placeholder="ex.: PR-">');
+  s+=row('Gerador: caracteres gerados (sem o prefixo)','<input type="number" min="1" max="30" data-k="genMaxLen" value="'+(f.genMaxLen||11)+'">');
+  s+=row('Gerador: tipo','<select data-k="genCharset">'+[['','Conforme "Incluir letras"'],['digits','Só números'],['alnum','Letras e números'],['letters','Só letras']].map(function(o){return '<option value="'+o[0]+'"'+((f.genCharset||'')===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>');
+  s+=row('Gerador: início (sequencial)','<input type="number" min="1" data-k="genSeqStart" value="'+(f.genSeqStart||1)+'">');
+  var pres=[['','Nenhum'],['000.000.000-00','CPF'],['00.000.000/0000-00','CNPJ'],['(00) 00000-0000','Telefone'],['00/00/0000','Data'],['00:00','Hora']];
+  var fmtHit=pres.some(function(o){return o[0]===(f.fmt||'');});
+  s+=row('Formato pronto','<select data-preset="1">'+pres.map(function(o){return '<option value="'+_esc(o[0])+'"'+((f.fmt||'')===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+(f.fmt&&!fmtHit?'<option value="'+_esc(f.fmt)+'" selected>Personalizado</option>':'')+'</select>');
+  s+=row('Formato (0 = número, A = letra, X = letra ou número)','<input data-k="fmt" value="'+_esc(f.fmt||'')+'" placeholder="ex.: 000.000.000-00">');
+  s+=row('Símbolos permitidos','<input data-k="symbols" value="'+_esc(f.symbols||'')+'" placeholder="ex.: .,?!()/-_">');
+  s+='<label class="lv-chk"><input type="checkbox" data-k="genAuto"'+(f.genAuto?' checked':'')+'> Gerar sozinho ao abrir o formulário</label>';
+  s+=sec('Aviso ao clicar');
+  s+=row('Aviso: cor do texto','<input type="color" data-k="msgColor" value="'+(/^#[0-9a-f]{6}$/i.test(f.msgColor||'')?f.msgColor:'#ffffff')+'">');
+  s+=row('Aviso: cor de fundo','<input type="color" data-k="msgBg" value="'+(/^#[0-9a-f]{6}$/i.test(f.msgBg||'')?f.msgBg:'#12503a')+'">');
+  s+=row('Aviso: tamanho (px)','<input type="number" min="10" max="28" step="1" data-k="msgFs" value="'+(f.msgFs>0?f.msgFs:13)+'">');
+  s+=row('Aviso: posição','<select data-k="msgPos"><option value="bottom"'+(f.msgPos!=="top"?' selected':'')+'>Embaixo</option><option value="top"'+(f.msgPos==="top"?' selected':'')+'>Em cima</option></select>');
+  s+=row('Aviso: duração (s)','<input type="number" min="0" max="30" step="0.5" data-k="msgDur" value="'+(f.msgDur!=null&&f.msgDur>=0?f.msgDur:2.6)+'">');
+  s+='<div style="font-size:11px;color:#777">Duração 0 = o aviso fica até o campo perder o foco.</div><button class="lv-mini" data-lvtest="'+_esc(f.id)+'" style="justify-self:start">▶ Testar aviso</button>';
+  if(f.genBtn)s+=row('Mensagem ao gerar','<input data-k="genMsg" value="'+_esc(f.genMsg||'')+'" placeholder="ex: Prévia gerada!">');
+  s+=row('Mensagem ao clicar','<textarea data-k="helpMsg" rows="2" placeholder="Aviso que aparece no formulário quando a pessoa clicar neste campo">'+_esc(f.helpMsg||'')+'</textarea>');
+  s+=sec('Organização');
+  s+=row('Página','<select data-k="pageIndex">'+Array.from({length:Math.max(1,A.totalPages||1)},(_,i)=>'<option value="'+(i+1)+'"'+((f.pageIndex||0)===i?' selected':'')+'>'+(i+1)+'</option>').join('')+'</select>');
+  s+=row('Seção','<select data-k="categoryId"><option value="">Outros dados</option>'+(A.categories||[]).map(c=>'<option value="'+_esc(c.id)+'"'+(String(f.categoryId||'')===String(c.id)?' selected':'')+'>'+_esc(c.name)+'</option>').join('')+'</select>');
+  s+='<div class="lv-chk"><label><input type="checkbox" data-k="required"'+(f.required?' checked':'')+'> Obrigatório</label>'
+    +'<label><input type="checkbox" data-k="bold"'+(f.bold?' checked':'')+'> Negrito</label>'
+    +'<label><input type="checkbox" data-k="uppercase"'+(f.uppercase?' checked':'')+'> Maiúsculas</label></div></div>';
+  return s;
+}
+function renderLive(){
+  _liveRaf=0;
+  if(!_liveOpen)return;
+  const c=A.formCfg;
+  c.title=document.getElementById('lv-title').value;
+  c.color=document.getElementById('lv-color').value;
+  c.btnText=document.getElementById('lv-btn').value;
+  c.notice=document.getElementById('lv-notice').value;
+  c.flowTitle=document.getElementById('lv-ftitle').value;
+  c.flowSub=document.getElementById('lv-fsub').value;
+  c.font=document.getElementById('lv-font').value;
+  if(A._lvExtraReady)Object.assign(c,lvReadExtra());
+  _fcApplyPreviewCss(c);
+  const body=document.getElementById('live-body');
+  body.style.background=c.bg||'#f4f5f7';
+  body.style.fontFamily=c.font||'system-ui,sans-serif';
+  body.className='lay-'+(c.layout||'atual');
+  body.style.setProperty('--fa',(c.colorSet&&c.color)?c.color:'#2fbf71');
+  document.getElementById('live-panel').style.setProperty('--lv-acc',c.color||'#2563eb');
+  const _pgSel=document.getElementById('lvx-page');
+  const _np=Math.max(1,A.totalPages||1);
+  if(_pgSel&&_pgSel.options.length!==_np+1){const cur=_pgSel.value;_pgSel.innerHTML='<option value="">Todas</option>'+Array.from({length:_np},(_,i)=>'<option value="'+i+'">Página '+(i+1)+'</option>').join('');_pgSel.value=cur;}
+  const _pf=_pgSel?_pgSel.value:'';
+  const fields=(A.fields||[]).filter(f=>['text','state','select','radio','toggle','photo','sig'].includes(f.type)&&!f.formHidden&&(_pf===''||(f.pageIndex||0)===+_pf));
+  const groups=(A.categories||[]).map(k=>({id:k.id,name:k.name,color:k.color||c.color,fields:[]}));
+  const uncat={id:null,name:'Outros dados',color:c.color,fields:[]};
+  fields.forEach(f=>{const g=groups.find(g=>g.id===f.categoryId);(g||uncat).fields.push(f);});
+  if(uncat.fields.length)groups.push(uncat);
+  const UF=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+  const open=A._lvOpen||{};
+  let h='<div class="lv-card"><div class="lv-title" style="color:'+c.color+'">'+_esc(c.title||'Formulário')+'</div>';
+  h+='<div class="lv-sub">'+fields.length+' campo(s) · '+groups.filter(g=>g.fields.length).length+' seção(ões) · toque em ✎ para editar um campo</div>';
+  if(c.layout==='flow')h+='<div class="lv-fhd"><div class="lv-ft">'+_esc(c.title||'Formulário')+'</div><div class="lv-fs2">'+_esc(c.flowSub||'Os campos com * são obrigatórios.')+'</div></div>';
+  if(c.layout==='flow')(c.blocks||flowBlocksDef()).forEach(b=>{if(b.on&&b.t!=='credit')h+='<div class="lv-fhd"><div class="lv-ft">'+_esc((b.title||'').replace(/\{n\}/g,b.n))+'</div><div class="lv-fs2">'+_esc((b.text||'').replace(/\{n\}/g,b.n))+'</div></div>';});
+  if(c.notice)h+='<div class="lv-notice" style="background:'+c.color+'1a;color:'+c.color+'">'+_esc(c.notice)+'</div>';
+  groups.forEach(g=>{
+    if(!g.fields.length)return;
+    h+='<div class="lv-sec" style="color:'+g.color+';border-color:'+g.color+'">'+_esc(g.name)+(g.id!=null?' <button class="lv-mini" data-catedit="'+_esc(g.id)+'" title="Editar seção">✎</button>':'')+(g.id!=null?' <button class="lv-mini" data-catmv="'+_esc(g.id)+'" data-dir="-1" title="Mover seção para cima">▲</button><button class="lv-mini" data-catmv="'+_esc(g.id)+'" data-dir="1" title="Mover seção para baixo">▼</button>':'')+'</div>';
+    if(g.id!=null&&(A._lvCat||{})[g.id])h+='<div class="lv-edit" data-cid="'+_esc(g.id)+'"><label class="lv-erow"><span>Nome da seção</span><input data-cat="name" value="'+_esc(g.name)+'"></label><label class="lv-erow"><span>Cor</span><input type="color" data-cat="color" value="'+(/^#[0-9a-f]{6}$/i.test(g.color||'')?g.color:'#1a56db')+'"></label></div>';
+    g.fields.forEach(f=>{
+      const req=(f.required||c.allRequired)?'<span class="req">*</span>':'';
+      const fsPx=Math.round(Math.min(22,Math.max(11,(+f.fontSize||10)*1.4)));
+      const st='font-size:'+fsPx+'px;color:'+(f.color||'#111')+';font-weight:'+(f.bold?700:400)+';text-transform:'+(f.uppercase?'uppercase':'none')+';text-align:'+(f.textAlign||'left');
+      const isSel=A.sel===f.id;
+      h+='<div class="lv-fg" data-fid="'+_esc(f.id)+'"'+(isSel?' style="outline:2px solid '+c.color+';outline-offset:4px;border-radius:6px"':'')+'>';
+      h+='<div class="lv-head"><label>'+_esc(f.label||f.id)+req+' <small style="color:#888">pág. '+((f.pageIndex||0)+1)+'</small></label>'+'<button class="lv-mini" data-fmv="'+_esc(f.id)+'" data-dir="-1" title="Subir campo na seção">▲</button><button class="lv-mini" data-fmv="'+_esc(f.id)+'" data-dir="1" title="Descer campo na seção">▼</button>'
+        +(f.genBtn?'<button class="lv-mini" data-lvgen="'+_esc(f.id)+'" title="Testar a mensagem do botão Gerar">✨</button>':'')+'<button class="lv-mini" data-lvsel="'+_esc(f.id)+'" title="Selecionar este campo no editor">◎</button>'
+        +'<button class="lv-mini" data-lvedit="'+_esc(f.id)+'" title="Editar este campo">✎</button></div>';
+      if(f.type==='photo'||f.type==='sig'){
+        h+='<div class="lv-ph">'+(f.type==='photo'?'📷 Foto':'✍ Assinatura')+'</div>';
+      }else if(f.type==='state'){
+        h+='<select class="lv-in" style="'+st+'"><option>Selecione o estado</option>'+UF.map(s=>'<option'+(f.defaultValue===s?' selected':'')+'>'+s+'</option>').join('')+'</select>';
+      }else if(f.type==='select'){
+        const o=(f.selectOptions||'').split('\n').filter(Boolean);
+        h+='<select class="lv-in" style="'+st+'"><option>Selecione...</option>'+o.map(x=>'<option'+(f.defaultValue===x?' selected':'')+'>'+_esc(x)+'</option>').join('')+'</select>';
+      }else{
+        const v=f.defaultValue||f.placeholder||'';
+        h+='<input class="lv-in" style="'+st+'" value="'+_esc(v)+'" placeholder="'+_esc(f.placeholder||'')+'"'+(f.maxLen?' maxlength="'+f.maxLen+'"':'')+'>';
+      }
+      if(f.helpMsg)h+='<div class="lv-help">'+_esc(f.helpMsg)+'</div>';
+      if(open[f.id])h+=_lvEditForm(f);
+      h+='</div>';
+    });
+  });
+  if(!fields.length)h+='<p style="color:#888;font-size:13px;margin-top:14px">Nenhum campo editável ainda. Crie campos no editor e eles aparecem aqui na hora.</p>';
+  h+='<button class="lv-btn" style="background:'+c.color+'">'+_esc(c.btnText||'Gerar Documento ⚡')+'</button></div>';
+  if(A._lvPage)h='<div class="lv-pagebox"><canvas id="lv-pagecv"></canvas><div class="lv-pagecap">Página '+((A.curPage||0)+1)+' do editor · clique numa caixa para selecionar o campo</div></div>'+h;
+  document.getElementById('live-body').innerHTML=h;
+  if(A._lvPage)drawLivePage();
+}
+// Eventos do painel ao vivo: os controles de campo gravam direto no campo do editor
+(function(){
+  const lb=document.getElementById('live-body');
+  lb.addEventListener('click',e=>{
+    const t=e.target.closest('[data-lvsel],[data-lvedit],[data-catedit],[data-catmv],[data-fmv],[data-lvgen],[data-lvtest]');
+    if(!t)return;
+    if(t.dataset.lvgen!=null){const gf=A.fields.find(x=>x.id===t.dataset.lvgen);_lvToast(gf&&gf.genMsg?gf.genMsg:'(sem mensagem definida para este botão)',gf);return;}
+    if(t.dataset.lvtest!=null){const tf=A.fields.find(x=>x.id===t.dataset.lvtest);_lvToast((tf&&(tf.genMsg||tf.helpMsg))||'Mensagem de teste',tf);return;}
+    if(t.dataset.catmv!=null){const i=A.categories.findIndex(x=>String(x.id)===t.dataset.catmv);const j=i+(+t.dataset.dir);if(i>=0&&j>=0&&j<A.categories.length){[A.categories[i],A.categories[j]]=[A.categories[j],A.categories[i]];saveH();updCatUI();updFL();redraw();}return;}
+    if(t.dataset.fmv!=null){const i=A.fields.findIndex(x=>x.id===t.dataset.fmv);if(i<0)return;const dir=+t.dataset.dir;let j=i+dir;while(j>=0&&j<A.fields.length&&A.fields[j].categoryId!==A.fields[i].categoryId)j+=dir;if(j>=0&&j<A.fields.length){[A.fields[i],A.fields[j]]=[A.fields[j],A.fields[i]];saveH();updFL();redraw();}return;}
+    if(t.dataset.catedit!=null){A._lvCat=A._lvCat||{};const cid=t.dataset.catedit;A._lvCat[cid]=!A._lvCat[cid];renderLive();return;}
+    if(t.dataset.lvsel){selF(t.dataset.lvsel);redraw();return;}
+    A._lvOpen=A._lvOpen||{};const id=t.dataset.lvedit;
+    A._lvOpen[id]=!A._lvOpen[id];renderLive();
+  });
+  lb.addEventListener('change',e=>{
+    const el=e.target;
+    if(el.dataset&&el.dataset.cat){const cw=el.closest('[data-cid]');const cat=cw&&A.categories.find(x=>String(x.id)===cw.dataset.cid);if(cat){cat[el.dataset.cat]=el.value;saveH();updCatUI();updFL();redraw();}return;}
+    if(el.dataset&&el.dataset.preset!=null){const pw=el.closest('[data-fid]');const pf=pw&&A.fields.find(x=>x.id===pw.dataset.fid);if(pf){pf.fmt=el.value;saveH();updFL();redraw();}return;}
+    if(!el.dataset||!el.dataset.k)return;
+    const wrap=el.closest('[data-fid]');if(!wrap)return;
+    const f=A.fields.find(x=>x.id===wrap.dataset.fid);if(!f)return;
+    const k=el.dataset.k;
+    let v=el.type==='checkbox'?el.checked:(el.type==='number'?parseFloat(el.value):el.value);
+    if(k==='pageIndex')v=(parseInt(el.value,10)||1)-1;
+    if(k==='categoryId')v=el.value||'';
+    if(el.type==='number'){if(isNaN(v))return;if(k==='fontSize')v=Math.max(4,Math.min(72,v));}
+    f[k]=v;
+    saveH();updFL();redraw();
+  });
+})();
+function schedLive(){if(_liveOpen&&!_liveRaf)_liveRaf=requestAnimationFrame(renderLive);}
+// ── Textos fixos no PDF (livres: adicionar, editar, mover, excluir) ──
+// Cada texto vira um campo "static" no editor de PDF: sai no documento e não é campo do formulário.
+function pdfTextsGet(){if(!Array.isArray(A.formCfg.pdfTexts))A.formCfg.pdfTexts=[];return A.formCfg.pdfTexts;}
+function pdfTextsSync(){
+  let changed=false;
+  // remove campos de botões de função criados antes (voltar, continuar etc. não saem no PDF)
+  for(let i=A.fields.length-1;i>=0;i--){if(A.fields[i]._btnKey){A.fields.splice(i,1);changed=true;}}
+  const list=pdfTextsGet();
+  for(let i=A.fields.length-1;i>=0;i--){const f=A.fields[i];if(f._ptId&&!list.some(t=>t.id===f._ptId)){A.fields.splice(i,1);changed=true;}}
+  list.forEach(t=>{
+    const idx=A.fields.findIndex(f=>f._ptId===t.id);
+    const txt=t.text||'';
+    if(!t.on){if(idx>=0){A.fields.splice(idx,1);changed=true;}return;}
+    if(idx<0){
+      const f=nF('text',40,40,180,18);
+      f.type='static';f.defaultValue=txt;f.label='Texto fixo: '+(txt||'(vazio)');
+      f._ptId=t.id;f.pageIndex=0;f.fontSize=10;f.categoryId='';
+      A.fields.push(f);changed=true;
+    }else if(A.fields[idx].defaultValue!==txt){
+      A.fields[idx].defaultValue=txt;A.fields[idx].label='Texto fixo: '+(txt||'(vazio)');changed=true;
+    }
+  });
+  if(changed){saveH();if(typeof updFL==='function')updFL();redraw();}
+}
+function lvBtnPdfRender(){
+  const box=document.getElementById('lv-btnpdf');if(!box)return;
+  const list=pdfTextsGet();
+  let h='';
+  list.forEach((t,i)=>{
+    h+='<div class="lv-blk"><label class="lv-blk-on"><input type="checkbox" data-pt-on="'+i+'"'+(t.on?' checked':'')+'> Sair no PDF</label>'
+      +'<label class="lv-blk-f"><span>Texto</span><input type="text" data-pt-txt="'+i+'" value="'+_esc(t.text||'')+'"></label>'
+      +'<div class="lv-row2"><button class="lv-mini" data-pt-mv="'+i+'" data-dir="-1" title="Subir">▲</button><button class="lv-mini" data-pt-mv="'+i+'" data-dir="1" title="Descer">▼</button><button class="lvx-del" data-pt-del="'+i+'">Excluir</button></div></div>';
+  });
+  h+='<button class="lvx-add" data-pt-add="1">+ Adicionar texto fixo</button>';
+  box.innerHTML=h;
+}
+(function(){
+  const box=document.getElementById('lv-btnpdf');
+  box.addEventListener('click',function(e){
+    const t=e.target;const list=pdfTextsGet();
+    if(t.dataset.ptAdd){list.push({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:'Novo texto',on:1});pdfTextsSync();saveH();lvBtnPdfRender();schedLive();return;}
+    if(t.dataset.ptDel!=null){const i=+t.dataset.ptDel;if(!confirm('Excluir este texto? Se ele estiver no PDF, a posição definida no editor de PDF é perdida.'))return;list.splice(i,1);pdfTextsSync();saveH();lvBtnPdfRender();schedLive();return;}
+    if(t.dataset.ptMv!=null){const i=+t.dataset.ptMv,j=i+(+t.dataset.dir);if(j<0||j>=list.length)return;const x=list[i];list[i]=list[j];list[j]=x;saveH();lvBtnPdfRender();schedLive();return;}
+  });
+  box.addEventListener('change',function(e){
+    const t=e.target;if(t.dataset.ptOn==null)return;
+    const it=pdfTextsGet()[+t.dataset.ptOn];if(!it)return;
+    it.on=t.checked?1:0;pdfTextsSync();saveH();schedLive();
+  });
+  box.addEventListener('input',function(e){
+    const t=e.target;if(t.dataset.ptTxt==null)return;
+    const it=pdfTextsGet()[+t.dataset.ptTxt];if(!it)return;
+    it.text=t.value;pdfTextsSync();saveH();schedLive();
+  });
+})();
+
+// ── Botões do formulário: ocultar/mostrar (excluir da tela; "Mostrar" restaura) ──
+const HB_DEF=[
+  {k:'exemplo',label:'✦ Exemplo',nota:'Preenche o formulário com um exemplo.'},
+  {k:'limpar',label:'Limpar',nota:'Esvazia todos os campos.'},
+  {k:'voltar',label:'← Voltar (etapas)',nota:'Volta para a etapa anterior.'},
+  {k:'continuar',label:'Continuar →',nota:'Sem ele o usuário não avança de etapa. Use só se o formulário for de uma etapa.'}
+];
+function hbGet(){if(!A.formCfg.hideBtns)A.formCfg.hideBtns={};return A.formCfg.hideBtns;}
+function lvHideBtnsRender(){
+  const box=document.getElementById('lv-hidebtns');if(!box)return;
+  const hb=hbGet();
+  box.innerHTML=HB_DEF.map(d=>'<div class="lv-blk"><label class="lv-blk-on"><input type="checkbox" data-hb="'+d.k+'"'+(hb[d.k]?'':' checked')+'> Mostrar</label><b>'+_esc(d.label)+'</b><span class="lv-help">'+_esc(d.nota)+'</span></div>').join('');
+}
+(function(){
+  const box=document.getElementById('lv-hidebtns');
+  box.addEventListener('change',function(e){
+    const t=e.target;if(!t.dataset.hb)return;
+    hbGet()[t.dataset.hb]=t.checked?0:1;saveH();schedLive();
+  });
+})();
+function flowBlocksDef(){return [
+  {t:'credit',on:1,title:'Valor do documento final',val:'1 crédito',link:'Prévia grátis'},
+  {t:'prev',on:1,title:'',text:'Você tem {n} prévias gratuitas restantes.',n:2,btn:'Depositar = 24h ilimitadas'},
+  {t:'info',on:1,title:'QR Code:',text:'O QR Code de verificação deste documento só é gerado e ativado quando você paga o documento e emite a geração final. Nas prévias o espaço do QR aparece vazio ou com marca d\'água — isso é normal.'},
+  {t:'warn',on:1,title:'Você tem uma prévia recente deste documento',text:'Quer continuar de onde parou? Todos os campos voltam preenchidos.'}];}
+const _FB_LBL={pbtn:'Botão de prévia',credit:'Valor (crédito)',prev:'Contador de prévias',info:'Aviso informativo',warn:'Aviso de atenção'};
+const _FB_KEYS={pbtn:['title'],credit:['title','val','link'],prev:['text','n','btn'],info:['title','text'],warn:['title','text']};
+const _FB_NAME={title:'Título',text:'Texto ({n} = número de prévias)',val:'Valor',link:'Texto do link',n:'Número de prévias',btn:'Texto do botão'};
+function lvBlocksRender(){
+  const box=document.getElementById('lv-blocks');if(!box)return;
+  if(!A.formCfg.blocks)A.formCfg.blocks=flowBlocksDef();
+  if(!A.formCfg.blocks.some(b=>b.t==='pbtn'))A.formCfg.blocks.push({t:'pbtn',on:1,title:'Ver prévia grátis'});
+  let h='';
+  A.formCfg.blocks.forEach((b,i)=>{
+    h+='<div class="lv-blk"><label class="lv-blk-on"><input type="checkbox" data-i="'+i+'" data-on="1"'+(b.on?' checked':'')+'> Mostrar</label> <b>'+_esc(_FB_LBL[b.t]||b.t)+'</b> <button class="lv-mini" data-bmv="'+i+'" data-dir="-1" title="Subir">▲</button><button class="lv-mini" data-bmv="'+i+'" data-dir="1" title="Descer">▼</button>';
+    (_FB_KEYS[b.t]||[]).forEach(k=>{h+='<label class="lv-blk-f"><span>'+_FB_NAME[k]+'</span><input type="'+(k==='n'?'number':'text')+'" data-i="'+i+'" data-k="'+k+'" value="'+_esc(b[k]==null?'':b[k])+'"></label>';});
+    h+='</div>';
+  });
+  box.innerHTML=h;
+}
+(function(){
+  const box=document.getElementById('lv-blocks');
+  const on=function(e){
+    const t=e.target,i=+t.dataset.i,b=A.formCfg.blocks&&A.formCfg.blocks[i];
+    if(!b)return;
+    if(t.dataset.k)b[t.dataset.k]=t.type==='number'?(+t.value||0):t.value;
+    if(t.dataset.on)b.on=t.checked?1:0;
+    saveH();schedLive();
+  };
+  box.addEventListener('input',on);box.addEventListener('change',on);
+  box.addEventListener('click',function(e){
+    const t=e.target;if(t.dataset.bmv==null)return;
+    const L=A.formCfg.blocks;const i=+t.dataset.bmv,j=i+(+t.dataset.dir);
+    if(!L||j<0||j>=L.length)return;
+    const x=L[i];L[i]=L[j];L[j]=x;saveH();lvBlocksRender();schedLive();
+  });
+})();
+['lv-title','lv-color','lv-btn','lv-notice','lv-font','lv-ftitle','lv-fsub'].forEach(id=>document.getElementById(id).addEventListener('input',()=>schedLive()));
+document.getElementById('lv-layout').addEventListener('change',function(){A.formCfg.layout=this.value;saveH();schedLive();});
+document.getElementById('lv-color').addEventListener('input',()=>{A.formCfg.colorSet=true;});
+// Atualiza a prévia sempre que o editor redesenha (movimentos, edições de campo, etc.)
+const _redrawBase=redraw;
+redraw=function(){const r=_redrawBase.apply(this,arguments);schedLive();return r;};
+// Botão na barra de ações
+(function(){
+  const bar=document.querySelector('.ed-actions');
+  if(!bar)return;
+  const b=document.createElement('button');
+  b.className='btn btn-sec';b.textContent='🔴 Ao vivo';
+  b.title='Mostra o formulário como vai ficar, atualizando conforme você edita';
+  b.onclick=()=>toggleLivePanel();
+  bar.insertBefore(b,bar.firstChild);
+})();
+</script>
+<!-- ═══ Painel de réguas ═══ -->
+<style>
+#ruler-panel button{background:#2a2a2f;border:1px solid #3a3a40;color:#eee;border-radius:5px;padding:4px 8px;cursor:pointer;font-size:12px}
+#ruler-panel button:hover{background:#34343b}
+#ruler-panel input[type=number]{background:#2a2a2f;border:1px solid #3a3a40;color:#eee;border-radius:5px;padding:3px 5px;font-size:12px}
+</style>
+<div id="ruler-panel" style="display:none;position:fixed;top:64px;right:12px;width:280px;z-index:8000;background:#1c1c1f;color:#e8e8ea;border:1px solid #333;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:12px system-ui,sans-serif">
+  <div id="rp-head" style="padding:9px 12px;border-bottom:1px solid #333;display:flex;align-items:center;gap:8px;cursor:move;user-select:none">
+    <strong>📐 Réguas</strong><span id="rp-page" style="color:#9aa3b5"></span>
+    <button onclick="toggleRulerPanel(false)" style="margin-left:auto">✕</button>
+  </div>
+  <div id="rp-list" style="padding:8px 10px;max-height:280px;overflow:auto"></div>
+  <div style="padding:8px 10px;border-top:1px solid #333;display:flex;flex-wrap:wrap;gap:6px">
+    <button onclick="addRulerGuide('v')">+ Vertical</button>
+    <button onclick="addRulerGuide('h')">+ Horizontal</button>
+    <button onclick="clearRulerGuides()">Limpar</button>
+    <button id="rp-hdl" onclick="_rpToggleHdl()">Alças: pequenas</button>
+  </div>
+  <div style="padding:6px 10px 10px;color:#9aa3b5;font-size:11px;line-height:1.4">
+    Arraste uma régua pra fora da página, ou clique nela sem mover, pra apagar.
+  </div>
+</div>
+<script>
+// ── Painel de réguas: posição exata pelo número, ajuste fino e configurações ──
+let _rpOpen=false;
+function toggleRulerPanel(force){
+  _rpOpen=force==null?!_rpOpen:force;
+  document.getElementById('ruler-panel').style.display=_rpOpen?'block':'none';
+  if(_rpOpen){_rpSyncBtns();renderRulerPanel(true);}
+}
+function _rpSyncBtns(){
+  document.getElementById('rp-hdl').textContent=A.hdlStyle==='off'?'Alças: ocultas':'Alças: pequenas';
+}
+function _rpToggleHdl(){A.hdlStyle=A.hdlStyle==='off'?'small':'off';_rpSyncBtns();redraw();}
+function _rpSet(i,v){const gs=_curGuides();if(!gs[i])return;const n=parseFloat(v);if(isNaN(n))return;gs[i].pos=Math.round(n*10)/10;delete gs[i].fid;delete gs[i].follow;redraw();}
+function _rpNudge(i,d){const gs=_curGuides();if(!gs[i])return;gs[i].pos=Math.round((gs[i].pos+d)*10)/10;redraw();renderRulerPanel(true);}
+function _rpDel(i){const gs=_curGuides();gs.splice(i,1);redraw();renderRulerPanel(true);}
+function renderRulerPanel(force){
+  if(!_rpOpen)return;
+  const list=document.getElementById('rp-list');
+  const gs=_curGuides();
+  document.getElementById('rp-page').textContent='pág. '+((A.curPage||0)+1)+' · '+gs.length+' régua(s)';
+  // Não reconstrói a lista enquanto o usuário está digitando num campo
+  const typing=list.contains(document.activeElement)&&document.activeElement.tagName==='INPUT';
+  if(typing&&!force)return;
+  list.innerHTML='';
+  if(!gs.length){list.innerHTML='<div style="color:#777">Nenhuma régua nesta página. Use os botões abaixo para criar uma.</div>';return;}
+  gs.forEach((g,i)=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:6px;margin-bottom:6px';
+    const tag=document.createElement('span');
+    tag.textContent=g.axis==='v'?'V':'H';
+    tag.style.cssText='width:16px;color:#22c3e6;font-weight:700';
+    const inp=document.createElement('input');
+    inp.type='number';inp.step='0.5';inp.value=g.pos.toFixed(1);inp.style.width='84px';
+    inp.addEventListener('input',()=>_rpSet(i,inp.value));
+    const unit=document.createElement('span');unit.textContent='pt';unit.style.color='#777';
+    const mk=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;return b;};
+    const fsel=document.createElement('select');
+    fsel.style.cssText='background:#2a2a2f;border:1px solid #3a3a40;color:#eee;border-radius:5px;padding:2px;font-size:11px';
+    const opts=g.axis==='v'?[['','Livre'],['a','Esquerda'],['c','Centro'],['b','Direita']]:[['','Livre'],['a','Topo'],['c','Centro'],['b','Base']];
+    opts.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;if((g.follow||'')===v)o.selected=true;fsel.appendChild(o);});
+    fsel.onchange=()=>_rpFollow(i,fsel.value);
+    row.style.flexWrap='wrap';
+    row.append(tag,inp,unit,fsel,mk('−',()=>_rpNudge(i,-0.5)),mk('+',()=>_rpNudge(i,0.5)),mk('✕',()=>_rpDel(i)));
+    list.appendChild(row);
+  });
+}
+// Painel arrastável pelo cabeçalho
+(function(){
+  const p=document.getElementById('ruler-panel');
+  const h=document.getElementById('rp-head');
+  let dx=0,dy=0,on=false;
+  h.addEventListener('pointerdown',e=>{on=true;const r=p.getBoundingClientRect();dx=e.clientX-r.left;dy=e.clientY-r.top;p.style.right='auto';h.setPointerCapture(e.pointerId);});
+  h.addEventListener('pointermove',e=>{if(!on)return;p.style.left=Math.max(0,e.clientX-dx)+'px';p.style.top=Math.max(0,e.clientY-dy)+'px';});
+  h.addEventListener('pointerup',()=>{on=false;});
+})();
+// Atualiza o painel sempre que o editor redesenha
+const _redrawBase2=redraw;
+redraw=function(){const r=_redrawBase2.apply(this,arguments);renderRulerPanel();return r;};
+// ── Régua que segue o campo: a posição acompanha a borda/centro do campo ──
+function _syncFollowGuides(){
+  if(!A._rulerGuides)return;
+  for(const pg in A._rulerGuides){
+    for(const g of A._rulerGuides[pg]){
+      if(!g.fid)continue;
+      const f=A.fields.find(x=>x.id===g.fid);
+      if(!f)continue;
+      const start=g.axis==='v'?f.x:f.y, size=g.axis==='v'?f.w:f.h;
+      const p=g.follow==='a'?start:(g.follow==='b'?start+size:start+size/2);
+      g.pos=Math.round(p*10)/10;
+    }
+  }
+}
+function _rpFollow(i,v){
+  const g=_curGuides()[i];if(!g)return;
+  if(!v){delete g.fid;delete g.follow;redraw();renderRulerPanel(true);return;}
+  if(!A.sel){alert('Selecione primeiro o campo que a régua deve seguir (clique nele no editor).');renderRulerPanel(true);return;}
+  g.fid=A.sel;g.follow=v;_syncFollowGuides();redraw();renderRulerPanel(true);
+}
+const _redrawBase3=redraw;
+redraw=function(){_syncFollowGuides();return _redrawBase3.apply(this,arguments);};
+// ── Tamanho de texto consistente: campos com o mesmo tamanho real de fonte na
+// mesma página passam a ter exatamente o mesmo tamanho ──
+function _normalizeFontSizes(){
+  const byPage={};
+  (A.fields||[]).forEach(f=>{
+    if(f.type!=='text'||!(f.fontSize>0))return;
+    const k=f.pageIndex||0;(byPage[k]=byPage[k]||[]).push(f);
+  });
+  for(const pg in byPage){
+    const list=byPage[pg];
+    const cnt={};
+    list.forEach(f=>{const k=Math.round(f.fontSize*2)/2;cnt[k]=(cnt[k]||0)+1;});
+    const canon=Object.keys(cnt).map(Number).filter(k=>cnt[k]>=2);
+    if(!canon.length)continue;
+    list.forEach(f=>{
+      let best=null,bd=Infinity;
+      canon.forEach(c=>{const d=Math.abs(c-f.fontSize)/c;if(d<=0.1&&d<bd){bd=d;best=c;}});
+      if(best!=null)f.fontSize=best;
+    });
+  }
+}
+// ── Estilo do formulário: tamanho uniforme dos campos + demais opções ──
+// Usado pela prévia ao vivo (mode 'preview') e pelo módulo gerado ('module').
+// ── Layouts do formulário gerado (só apresentação; campos, IDs e regras não mudam) ──
+function _fcLayCss(){return `.lay-colunas .fs,.lay-cartoes .fs,.lay-premium .fs{display:block!important;animation:none}
+.lay-colunas .pb,.lay-cartoes .pb,.lay-premium .pb,.lay-lateral .pb{display:none}
+.lay-colunas .fs .sn .bs,.lay-colunas .fs .sn .ba,.lay-cartoes .fs .sn .bs,.lay-cartoes .fs .sn .ba,.lay-premium .fs .sn .bs,.lay-premium .fs .sn .ba{display:none}
+.lay-colunas .fs:last-child .sn .ba,.lay-cartoes .fs:last-child .sn .ba,.lay-premium .fs:last-child .sn .ba{display:inline-flex}
+.lay-colunas .fs:last-child .sn,.lay-cartoes .fs:last-child .sn,.lay-premium .fs:last-child .sn{justify-content:flex-end}
+@media(min-width:640px){.lay-colunas .fw,.lay-premium .fw{grid-template-columns:1fr 1fr}}
+.lay-cartoes .fs,.lay-premium .fs{background:var(--p1);border:1px solid var(--bd);border-radius:var(--rad);box-shadow:var(--sh);padding:20px;margin-bottom:18px}
+.lay-cartoes .fw,.lay-premium .fw{background:none;border:0;box-shadow:none;padding:0 0 4px;margin-bottom:0}
+.lay-cartoes .st-h,.lay-premium .st-h{font-size:17px;font-weight:700;margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lay-premium .st-h{cursor:pointer}
+.lay-premium .st-h::after{content:'▾';font-size:14px;color:var(--txt2)}
+.lay-premium .fs.col .st-h::after{content:'▸'}
+.lay-premium .fs.col .fw{display:none}
+.lay-premium .fs.col .st-h{margin-bottom:0;border-bottom:0}
+.lay-lateral .fs{display:none}
+.lay-lateral .fs.act{display:block}
+.lay-lateral .lay-wrap,.lay-resumo .lay-wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;align-items:start}
+.lay-lateral .lay-nav{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px;background:var(--p1);border:1px solid var(--bd);border-radius:var(--rad);padding:10px}
+.lay-lateral .lay-nav button{text-align:left;background:none;border:0;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--txt);font:inherit;font-size:13px}
+.lay-lateral .lay-nav button.on{background:var(--acc);color:#fff}
+.lay-resumo .lay-wrap{grid-template-columns:minmax(0,1fr) 280px}
+.lay-lateral .fw,.lay-resumo .fw{grid-template-columns:1fr!important}
+.lay-sum{position:sticky;top:12px;background:var(--p1);border:1px solid var(--bd);border-radius:var(--rad);box-shadow:var(--sh);padding:16px;font-size:13px}
+.lay-sum h3{font-size:14px;margin:12px 0 6px}
+.lay-sum h3:first-child{margin-top:0}
+.lay-sum .r{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--bd)}
+.lay-sum .r span{color:var(--txt2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lay-sum .r b{font-weight:600;text-align:right;word-break:break-word}
+.lay-prog{margin:0 0 18px}
+.lay-prog-t{display:flex;justify-content:space-between;font-size:13px;color:var(--txt2);margin-bottom:6px}
+.lay-prog-b{height:8px;border-radius:99px;background:var(--bd);overflow:hidden}
+.lay-prog-f{height:100%;width:0;background:var(--acc);transition:width .3s}
+@media(max-width:700px){.lay-lateral .lay-wrap,.lay-resumo .lay-wrap{grid-template-columns:1fr}.lay-lateral .lay-nav{position:static;flex-direction:row;overflow-x:auto}.lay-sum{position:static}}
+.flow-hd,.flow-pg{display:none}
+.lay-flow .flow-hd{background:linear-gradient(135deg,#17221c,#0f1411)!important;display:flex;align-items:center;gap:14px;background:#141a16;border:1px solid #232c26;border-radius:22px;padding:18px;margin:0 0 14px}
+.flow-ic{width:48px;height:48px;border-radius:14px;background:#0f2a1c;color:var(--fa,#2fbf71);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.flow-tx{min-width:0}
+.flow-t{font-size:26px;line-height:1.15;font-weight:700;color:#e8f2ea}
+.flow-s{font-size:15px;line-height:1.45;color:#8fa096;margin-top:3px}
+.lay-flow .flow-pg{display:block;background:#141a16;border:1px solid #232c26;border-radius:22px;padding:14px 18px;margin:0 0 14px}
+.flow-pg-t{display:flex;justify-content:space-between;font-size:13px;color:#8fa096;margin-bottom:8px}
+.flow-pg-t b{color:var(--fa,#2fbf71)}
+.flow-bar{height:8px;border-radius:99px;background:#232c26;overflow:hidden}
+.flow-h2{display:none;font-size:17px;font-weight:700;color:#e8f2ea;margin:4px 2px 12px}
+.lay-flow .flow-h2{display:block}
+.flow-bar>div{height:100%;width:0;background:var(--fa,#2fbf71);transition:width .3s}
+body.lay-flow{background:#0b0e0c!important;color:#e8f2ea}
+.lay-flow .hdr{background:#0f1411!important;color:#e8f2ea;border-bottom:1px solid #232c26}
+.lay-flow .pb{margin-bottom:16px}
+.lay-flow .fs{animation:fi .22s ease;background:#141a16;border:1px solid #232c26;border-radius:22px;padding:20px;margin-bottom:16px;box-shadow:none}
+.lay-flow .fs .st-h{font-size:16px;font-weight:700;color:#e8f2ea;margin:0 0 14px;padding:0;border:0;background:none}
+.lay-flow .fw{background:none;border:0;box-shadow:none;padding:0;margin-bottom:0;display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.lay-flow .fw{grid-template-columns:1fr 1fr}}
+.lay-flow .fw label,.lay-flow .fg label{color:#aeb9b2}
+.lay-flow .fw input,.lay-flow .fw select,.lay-flow .fw textarea{background:#0c110e!important;color:#e8f2ea!important;border:1px solid #2a342e!important;border-radius:14px!important}
+.lay-flow .fs .sn{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+.lay-flow .fs .fb-fprev{display:flex;width:100%;justify-content:center;align-items:center;gap:8px;margin-top:14px;padding:15px 18px;border:0;background:var(--fa,#2fbf71);color:#06120b;font-size:16px;font-weight:700}
+.lay-flow .btn-clr{color:#f08a80;border-color:#5a2a26}
+body.hb-exemplo .btn-auto{display:none!important}
+body.hb-limpar .btn-clr{display:none!important}
+body.hb-voltar .sn .bs{display:none!important}
+body.hb-continuar .sn .ba[onclick="nS()"]{display:none!important}
+.lay-flow .mcrop-box{background:#141a16;border:1px solid #232c26;border-radius:22px;color:#e8f2ea}
+.lay-flow .mcrop-box h2{color:#e8f2ea!important}
+.lay-flow .ldc{background:rgba(8,11,9,.94)!important;color:#e8f2ea}
+.lay-flow .ldc p{color:#e8f2ea!important}
+.lay-flow .lsi{color:#8fa096}
+.lay-flow .sg-tab-btn,.lay-flow .asg-tab-btn{background:#1c241f;color:#e8f2ea;border:1px solid #2a342e;border-radius:999px;padding:10px 16px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.lay-flow .sg-tab-on,.lay-flow .asg-tab-btn.on{background:var(--fa,#2fbf71);color:#06120b;border-color:transparent}
+.lay-flow .sg-type-panel input,.lay-flow .sg-draw-panel input{background:#0c110e;color:#e8f2ea;border:1px solid #2a342e;border-radius:14px}
+.lay-flow .sn .bs{border-radius:999px;padding:11px 18px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;background:#1c241f;color:#e8f2ea;border:1px solid #2a342e}
+.fb-fprev{display:none}
+.lay-flow .fb-fprev{display:inline-flex;align-self:flex-start;border-radius:999px;padding:11px 18px;background:transparent;color:var(--fa,#2fbf71);border:1.5px solid var(--fa,#2fbf71);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.lay-flow .sn .ba{display:inline-flex;background:var(--fa,#2fbf71);color:#06120b;border:0;border-radius:999px;padding:11px 20px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.lay-flow .pb-step{background:#141a16;border-color:#2a342e;color:#8fa096}
+.lay-flow .pb-name{color:#8fa096}
+.lay-flow .pb-step.active{background:#1f7a52;border-color:var(--fa,#2fbf71);color:#fff}
+.lay-flow .pb-step.active .pb-name{color:#fff}
+.lay-flow .pb-step.active .pb-dot{background:var(--fa,#2fbf71);color:#06120b}
+.lay-flow .pb-step.done .pb-dot{background:var(--fa,#2fbf71);color:#06120b}
+.lay-flow .pb-line{background:#2a342e}
+.lay-flow .pb-line.done{background:var(--fa,#2fbf71)}
+.lay-flow .btn-auto{background:#1c241f!important;color:#e8f2ea!important;border:1px solid #2a342e!important}
+.fb{display:none}
+.lay-flow .fb{display:block;border-radius:18px;padding:16px 18px;margin:0 0 12px;background:#141a16;border:1px solid #232c26;color:#e8f2ea}
+.lay-flow .fb-prev{display:flex;flex-direction:column;gap:12px}
+.lay-flow .fb-t{font-size:16px;font-weight:700;margin-bottom:4px}
+.lay-flow .fb-btn{align-self:flex-start;border-radius:999px;padding:11px 18px;background:var(--fa,#2fbf71);color:#06120b;font-weight:700;font-size:14px}
+.lay-flow .fb-l{font-size:14px;color:#8fa096;margin-bottom:8px}
+.lay-flow .fb-pill{display:inline-block;border:1.5px solid var(--fa,#2fbf71);border-radius:14px;padding:10px 16px;font-size:20px;font-weight:700}
+.lay-flow .fb-lk{color:var(--fa,#2fbf71);font-size:14px;margin-top:8px}
+.lay-flow .fb-info{border-color:var(--fa,#2fbf71)}
+.lay-flow .fb-warn{border-color:#5a4a1e;background:#1d1a10}
+.btn-clr{display:none}
+.lay-flow .btn-clr{display:inline-flex;background:#1c241f;color:#e8f2ea;border:1px solid #2a342e;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;margin-left:6px}`;}
+// Função enviada ao módulo gerado como texto (sem crases nem interpolação dentro dela)
+function _layInit(){
+  var b=document.body;
+  var m=(b.className||'').match(/lay-(\w+)/);
+  var L=m?m[1]:'atual';
+  var fc=document.getElementById('fc');
+  window.flowClear=function(){
+    [].forEach.call(document.querySelectorAll('#fc input,#fc select,#fc textarea'),function(e){
+      if(e.type==='hidden'||e.type==='button'||e.type==='file'||e.type==='checkbox'||e.type==='radio')return;
+      e.value='';e.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    if(typeof upd==='function')upd();
+  };
+  if(!fc||L==='atual')return;
+  var secs=[].slice.call(fc.querySelectorAll('.fs'));
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function goStep(i){
+    secs.forEach(function(s,j){s.classList.toggle('act',j===i);});
+    if(typeof _cs!=='undefined')_cs=i+1;
+    if(typeof upd==='function')upd();
+    refresh();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  var sum=null;
+  if(L==='lateral'||L==='resumo'){
+    var wrap=document.createElement('div');wrap.className='lay-wrap';
+    fc.parentNode.insertBefore(wrap,fc);wrap.appendChild(fc);
+    if(L==='lateral'){
+      var nav=document.createElement('nav');nav.className='lay-nav';
+      secs.forEach(function(s,i){
+        var bt=document.createElement('button');bt.type='button';
+        bt.textContent=s.querySelector('.st-h').textContent;
+        bt.onclick=function(){goStep(i);};
+        nav.appendChild(bt);
+      });
+      wrap.insertBefore(nav,fc);
+    }else{
+      sum=document.createElement('aside');sum.className='lay-sum';
+      wrap.appendChild(sum);
+    }
+  }
+  if(L==='flow'){var pv=document.querySelector('.fb-fprev');if(pv&&secs.length)secs[secs.length-1].appendChild(pv);}
+  if(L==='etapas'){
+    var p=document.createElement('div');p.className='lay-prog';
+    p.innerHTML='<div class="lay-prog-t"><span id="lay-pt"></span><span id="lay-pp"></span></div><div class="lay-prog-b"><div class="lay-prog-f" id="lay-pf"></div></div>';
+    fc.parentNode.insertBefore(p,fc);
+  }
+  if(L==='premium'){
+    secs.forEach(function(s){var h=s.querySelector('.st-h');if(h)h.addEventListener('click',function(){s.classList.toggle('col');});});
+  }
+  function fills(){
+    var n=0,t=0;
+    [].forEach.call(fc.querySelectorAll('input,select,textarea'),function(e){
+      if(e.type==='hidden'||e.type==='button'||e.type==='file')return;
+      t++;if((e.value||'').trim()!=='')n++;
+    });
+    return [n,t];
+  }
+  function refresh(){
+    var r=fills(),pct=r[1]?Math.round(r[0]*100/r[1]):0;
+    var cur=(typeof _cs!=='undefined')?_cs:1;
+    var pf=document.getElementById('lay-pf');if(pf)pf.style.width=pct+'%';
+    var pt=document.getElementById('lay-pt');if(pt)pt.textContent='Etapa '+cur+' de '+secs.length;
+    var pp=document.getElementById('lay-pp');if(pp)pp.textContent=pct+'% preenchido';
+    var fpc=document.getElementById('lay-flow-pct');if(fpc)fpc.textContent=pct+'%';
+    var fbr=document.getElementById('lay-flow-bar');if(fbr)fbr.style.width=pct+'%';
+    var fst=document.getElementById('lay-flow-st');if(fst)fst.textContent=cur+' de '+secs.length;
+    var fl=document.getElementById('lay-flow-lbl');if(fl)fl.textContent=pct===100?'Tudo pronto para gerar':'Progresso';
+    [].forEach.call(document.querySelectorAll('.lay-nav button'),function(bt,i){bt.classList.toggle('on',!!(secs[i]&&secs[i].classList.contains('act')));});
+    if(sum){
+      var h='';
+      secs.forEach(function(s){
+        var rows='';
+        [].forEach.call(s.querySelectorAll('.fg'),function(g){
+          var el=g.querySelector('input,select,textarea');if(!el||el.type==='file')return;
+          var lb=g.querySelector('label');
+          var v=(el.value||'').trim();
+          rows+='<div class="r"><span>'+esc(lb?lb.textContent.replace('*','').trim():el.id)+'</span><b>'+(v?esc(v):'-')+'</b></div>';
+        });
+        h+='<h3>'+esc(s.querySelector('.st-h').textContent)+'</h3>'+rows;
+      });
+      sum.innerHTML=h;
+    }
+  }
+  document.addEventListener('input',refresh);
+  document.addEventListener('change',refresh);
+  if(window.MutationObserver)new MutationObserver(refresh).observe(fc,{subtree:true,attributes:true,attributeFilter:['class']});
+  refresh();
+}
+function _fcCssRules(c,mode){
+  const d=c||{};
+  const pv=mode==='preview';
+  const fs=(d.fieldFs>0?d.fieldFs:16);
+  let css='';
+  css+=(pv?'.lv-in':'.fg input,.fg select,.fg textarea')+'{font-size:'+fs+'px !important;'
+    +(d.fieldRadius!=null&&!isNaN(d.fieldRadius)?'border-radius:'+d.fieldRadius+'px !important;':'')
+    +(d.fieldBg?'background-color:'+d.fieldBg+' !important;':'')
+    +(d.fieldBorder?'border-color:'+d.fieldBorder+' !important;':'')+'}';
+  if(d.labelFs>0||d.labelColor)css+=(pv?'.lv-head label':'.fg label')+'{'
+    +(d.labelFs>0?'font-size:'+d.labelFs+'px !important;':'')
+    +(d.labelColor?'color:'+d.labelColor+' !important;':'')+'}';
+  if(d.titleFs>0)css+=(pv?'.lv-title':'h1')+'{font-size:'+d.titleFs+'px !important}';
+  if(d.btnRadius!=null&&!isNaN(d.btnRadius))css+=(pv?'.lv-btn':'.ba')+'{border-radius:'+d.btnRadius+'px !important}';
+  if(d.gap!=null&&!isNaN(d.gap))css+=(pv?'.lv-fg':'.fg')+'{margin-bottom:'+d.gap+'px !important}';
+  if(!pv&&d.bg&&/^#[0-9a-fA-F]{6}$/.test(d.bg))css+='body{background:'+d.bg+' !important}';
+  if(pv)css+='.lv-help{font-size:12px;color:#555;margin-top:4px}';
+  else css+='#fhelp-bar{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--acc2);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .2s,transform .2s;z-index:60}#fhelp-bar.on{opacity:1;transform:translate(-50%,0)}';
+  return css;
+}
+function _fcApplyPreviewCss(c){
+  let st=document.getElementById('lv-style');
+  if(!st){st=document.createElement('style');st.id='lv-style';document.head.appendChild(st);}
+  st.textContent=_fcCssRules(c,'preview');
+}
+function lvReadExtra(){
+  const el=id=>document.getElementById(id);
+  const num=id=>{const v=parseFloat(el(id).value);return isNaN(v)?undefined:v;};
+  return {fieldFs:num('lvx-fieldFs'),fieldRadius:num('lvx-fieldRadius'),
+    fieldBg:el('lvx-fieldBg').value,fieldBorder:el('lvx-fieldBorder').value,
+    labelFs:num('lvx-labelFs'),labelColor:el('lvx-labelColor').value,
+    titleFs:num('lvx-titleFs'),btnRadius:num('lvx-btnRadius'),gap:num('lvx-gap'),
+    bg:el('lvx-pageBg').value,allRequired:el('lvx-allReq')?el('lvx-allReq').checked:false,genMemory:el('lvx-genMem')?el('lvx-genMem').checked:false};
+}
+// Cor vazia de <input type=color> lê como #000000: nunca deixar isso virar fundo/texto do formulário
+function _fcClean(c){if(!c)return;['fieldBg','fieldBorder','bg','labelColor'].forEach(function(k){if(String(c[k]||'').toLowerCase()==='#000000')delete c[k];});}
+function lvFillExtra(force){
+  const c=A.formCfg||{};_fcClean(c);
+  const set=(id,v,def)=>{const el=document.getElementById(id);if(!el)return;
+    el.value=(!force&&v!=null&&v!==undefined)?v:def;};
+  set('lvx-fieldFs',c.fieldFs,16);set('lvx-fieldRadius',c.fieldRadius,8);
+  set('lvx-fieldBg',c.fieldBg,'#ffffff');set('lvx-fieldBorder',c.fieldBorder,'#cbd5e1');
+  set('lvx-labelFs',c.labelFs,13);set('lvx-labelColor',c.labelColor,'#1f2937');
+  set('lvx-titleFs',c.titleFs,22);set('lvx-btnRadius',c.btnRadius,8);
+  set('lvx-gap',c.gap,14);set('lvx-pageBg',c.bg,'#f4f5f7');
+  var _ar=document.getElementById('lvx-allReq');if(_ar)_ar.checked=force?false:!!c.allRequired;var _gm=document.getElementById('lvx-genMem');if(_gm)_gm.checked=force?false:!!c.genMemory;
+  A._lvExtraReady=true;
+}
+function lvResetExtra(){lvFillExtra(true);schedLive();}
+(function(){
+  // Abrir o painel preenche as opções com os valores atuais
+  const _tlp=toggleLivePanel;
+  toggleLivePanel=function(){const r=_tlp.apply(this,arguments);if(_liveOpen){lvFillExtra(false);schedLive();}return r;};
+  document.querySelectorAll('#live-cfg details input').forEach(i=>i.addEventListener('input',()=>schedLive()));
+})();
+function _lvToast(msg,f){
+  var b=document.getElementById('lv-toast');
+  if(!b){b=document.createElement('div');b.id='lv-toast';b.style.cssText='position:absolute;left:50%;transform:translateX(-50%);color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:5;max-width:90%';document.getElementById('live-panel').appendChild(b);}
+  f=f||{};
+  b.textContent=msg;
+  b.style.background=f.msgBg||'#111';
+  b.style.color=f.msgColor||'#fff';
+  b.style.fontSize=f.msgFs>0?f.msgFs+'px':'13px';
+  b.style.top=f.msgPos==='top'?'18px':'auto';
+  b.style.bottom=f.msgPos==='top'?'auto':'18px';
+  b.style.display='block';
+  clearTimeout(b._t);
+  var dur=(f.msgDur>=0?f.msgDur:2.6)*1000;
+  if(dur>0)b._t=setTimeout(function(){b.style.display='none';},dur);
+}
+// Estilo por campo aplicado ao campo do formulário web (mesmo visual da prévia)
+function _fieldCssRules(fields){
+  var css='';
+  (fields||[]).forEach(function(f){
+    if(!f||f.id==null||f.formHidden)return;
+    if(['text','state','select','radio','toggle'].indexOf(f.type)<0)return;
+    var id=String(f.id).replace(/["\\]/g,'');
+    var parts=[];
+    if(/^#[0-9a-fA-F]{6}$/.test(f.color||''))parts.push('color:'+f.color);
+    parts.push('font-weight:'+(f.bold?700:400));
+    if(f.textAlign)parts.push('text-align:'+f.textAlign);
+    if(f.uppercase)parts.push('text-transform:uppercase');
+    css+='[id="'+id+'"]{'+parts.join(';')+' !important}';
+  });
+  return css;
+}
+// ── Página do PDF no painel ao vivo, com as caixas dos campos da página atual ──
+function lvTogglePage(){A._lvPage=!A._lvPage;renderLive();}
+function drawLivePage(){
+  var cv=document.getElementById('lv-pagecv');if(!cv)return;
+  var src=document.getElementById('pdf-canvas');
+  var body=document.getElementById('live-body');
+  var W=Math.max(200,Math.min(440,body.clientWidth-40));
+  var k=W/((A.pw||595)*A.sc), H=(A.ph||842)*A.sc*k;
+  var dpr=window.devicePixelRatio||1;
+  cv.style.width=W+'px';cv.style.height=H+'px';
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  cv._lvK=k;
+  var ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+  if(src&&src.width)ctx.drawImage(src,0,0,W,H);
+  ctx.font='10px system-ui,sans-serif';ctx.lineWidth=1.5;
+  var pg=A.curPage||0;
+  (A.fields||[]).forEach(function(f){
+    if((f.pageIndex||0)!==pg||f.formHidden||f.type==='erase'||f.type==='draw')return;
+    var x=f.x*A.sc*k,y=f.y*A.sc*k,w=f.w*A.sc*k,h=f.h*A.sc*k;
+    var sel=A.sel===f.id;
+    ctx.fillStyle=sel?'rgba(31,122,82,0.25)':'rgba(240,96,106,0.10)';ctx.fillRect(x,y,w,h);
+    ctx.strokeStyle=sel?'#1f7a52':'#f0606a';ctx.strokeRect(x,y,w,h);
+    ctx.fillStyle='#111';ctx.fillText(String(f.label||'').slice(0,24),x+2,Math.max(9,y-2));
+  });
+}
+document.getElementById('live-body').addEventListener('click',function(e){
+  var cv=e.target;if(!cv||cv.id!=='lv-pagecv')return;
+  var r=cv.getBoundingClientRect();var k=cv._lvK||1;
+  var fx=(e.clientX-r.left)/(A.sc*k), fy=(e.clientY-r.top)/(A.sc*k);
+  var pg=A.curPage||0;
+  var hit=null;
+  (A.fields||[]).forEach(function(f){
+    if((f.pageIndex||0)!==pg||f.formHidden||f.type==='erase'||f.type==='draw')return;
+    if(fx>=f.x&&fx<=f.x+f.w&&fy>=f.y&&fy<=f.y+f.h)hit=f;
+  });
+  if(hit){selF(hit.id);redraw();}
+});
+function togGenAuto(){
+  if(!A.sel)return;const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
+  f.genAuto=!f.genAuto;
+  const t=document.getElementById('t-genAuto');if(t)t.classList.toggle('on',!!f.genAuto);
+  saveH();
+}
+function _grpOk(t,ch){
+  if(t==='letter')return /[A-Za-zÀ-ÿ]/.test(ch);
+  if(t==='alnum')return /[A-Za-z0-9À-ÿ]/.test(ch);
+  if(t==='any')return true;
+  return /[0-9]/.test(ch);
+}
+function _grpFormat(raw,cfg){
+  var n=+(cfg&&cfg.grpN);
+  if(!(n>0)||cfg.fmt)return null;
+  var gs=cfg.grpSym||'',sy=cfg.symbols||'',out='',c=0;
+  for(var i=0;i<raw.length;i++){
+    var ch=raw.charAt(i);
+    if(gs&&ch===gs)continue;
+    if(_grpOk(cfg.grpType||'digit',ch)){
+      if(c>=n){out+=gs;c=0;}
+      out+=ch;c++;
+    }else if(sy.indexOf(ch)>=0){out+=ch;}
+  }
+  return out;
+}
+
+// Prévia ao vivo: aplica a mesma inserção automática de símbolos enquanto a pessoa digita
+function _lvFmtStr(raw,cfg){
+  if(!cfg)return null;
+  if(!cfg.fmt){
+    if(+cfg.grpN>0)return _grpFormat(raw,cfg);
+    if(!cfg.symbols)return null;
+    var sym=cfg.symbols,o='';
+    for(var i=0;i<raw.length;i++){var ch=raw.charAt(i);if(/[A-Za-z0-9ÀÁÂÃÇÉÊÍÓÔÕÚÜàáâãçéêíóôõúü ]/.test(ch)||sym.indexOf(ch)>=0)o+=ch;}
+    return o;
+  }
+  var tmpl=cfg.fmt,res='',j=0;
+  for(var k=0;k<tmpl.length&&j<raw.length;k++){
+    var t=tmpl.charAt(k);
+    if(t==='0'||t==='A'||t==='X'){
+      while(j<raw.length){
+        var c=raw.charAt(j++);
+        if(t==='0'&&/[0-9]/.test(c)){res+=c;break;}
+        if(t==='A'&&/[A-Za-zÀ-ÿ]/.test(c)){res+=c;break;}
+        if(t==='X'&&/[A-Za-z0-9À-ÿ]/.test(c)){res+=c;break;}
+      }
+    }else{res+=t;}
+  }
+  return res;
+}
+(function(){var lb=document.getElementById('live-body');if(!lb)return;lb.addEventListener('input',function(e){var el=e.target;if(!el||!el.classList||!el.classList.contains('lv-in'))return;var w=el.closest('[data-fid]');var f=w&&A.fields.find(function(x){return x.id===w.dataset.fid;});if(!f)return;var g=_lvFmtStr(el.value||'',f);if(g!==null&&g!==el.value)el.value=g;});})();
 </script>
 </body>
 </html>
