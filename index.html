@@ -10604,8 +10604,27 @@ async function showCoordsExport(){
       else if(talign==='center')textX=f.x+f.w/2-tw/2+tox;
       else textX=f.x+f.w-tw-2+tox;
       textX=Math.max(f.x,textX);
-      base.textX=_r2(textX);
-      base.textY=_r2(Math.max(1,textY+toy));
+      const finalY=Math.max(1,textY+toy);
+      // Campo girado: bldPdf()/gP() não desenham o texto em (textX,finalY)
+      // direto na página — giram o SISTEMA DE COORDENADAS em torno do centro
+      // da caixa (mesma matriz de _rotPush) e desenham ali dentro. A posição
+      // onde a letra realmente cai na página é essa rotação aplicada ao
+      // ponto, não o ponto "antes de girar" — sem isso, textX/textY do JSON
+      // ficava certo pra campo reto mas errado (e cada vez mais errado,
+      // quanto maior o ângulo) pra campo girado, mesmo com a prévia e o PDF
+      // saindo idênticos entre si.
+      const _rot=+(f.rotation||0);
+      if(_rot){
+        const _rad=_rot*Math.PI/180,_cos=Math.cos(_rad),_sin=Math.sin(_rad);
+        const _cx=f.x+f.w/2,_cy=pgH-f.y-f.h/2;
+        const _rx=_cos*textX+_sin*finalY+_cx*(1-_cos)+_cy*_sin;
+        const _ry=-_sin*textX+_cos*finalY+_cy*(1-_cos)-_cx*_sin;
+        base.textX=_r2(_rx);
+        base.textY=_r2(_ry);
+      } else {
+        base.textX=_r2(textX);
+        base.textY=_r2(finalY);
+      }
       base.renderedFontSize=fitSz;
       base.previewValue=v;
     }catch(_){}
