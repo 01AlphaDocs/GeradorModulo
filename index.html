@@ -478,13 +478,16 @@ button{font-family:inherit}
 .ptb.psel{border-color:var(--acc)!important;background:rgba(109,140,255,.14)!important;box-shadow:0 0 0 2px rgba(109,140,255,.2)}
 
 #pdf-era-rect{position:fixed;border:1.5px dashed var(--red);background:rgba(240,96,106,.08);pointer-events:none;display:none;z-index:40;border-radius:3px}
-#pdf-era-hint,#pdf-add-hint{
+#pdf-move-rect{position:fixed;border:1.5px dashed #6d8cff;background:rgba(109,140,255,.10);pointer-events:none;display:none;z-index:40;border-radius:3px}
+#pdf-move-ghost{position:fixed;border:1.5px solid #6d8cff;pointer-events:none;display:none;z-index:41;border-radius:3px;opacity:.85;box-shadow:0 6px 18px rgba(109,140,255,.35)}
+#pdf-era-hint,#pdf-add-hint,#pdf-move-hint{
   position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border-radius:999px;padding:7px 16px;
   font-size:12px;z-index:50;pointer-events:none;display:none;white-space:nowrap;backdrop-filter:blur(8px);box-shadow:var(--shadow)
 }
 #pdf-era-hint{background:rgba(240,96,106,.14);border:1px solid rgba(240,96,106,.4);color:var(--red)}
 #pdf-add-hint{background:rgba(61,220,151,.14);border:1px solid rgba(61,220,151,.4);color:var(--grn)}
-#pdf-era-hint.vis,#pdf-add-hint.vis{display:block}
+#pdf-move-hint{background:rgba(109,140,255,.14);border:1px solid rgba(109,140,255,.4);color:#4d6bf0}
+#pdf-era-hint.vis,#pdf-add-hint.vis,#pdf-move-hint.vis{display:block}
 
 #pdf-toast{
   position:fixed;bottom:56px;left:50%;transform:translateX(-50%) translateY(6px);
@@ -525,6 +528,7 @@ button{font-family:inherit}
 
 #overlay-canvas.pdftxt-era{cursor:crosshair}
 #overlay-canvas.pdftxt-add{cursor:crosshair}
+#overlay-canvas.pdftxt-move{cursor:crosshair}
 
 /* Session cards */
 .sess-card{
@@ -909,6 +913,9 @@ button{font-family:inherit}
           <button class="tool-btn" data-t="pdfera" onclick="setTool('pdfera')" title="Apagar área do PDF (R)">
             <span class="ti">⬜</span><span class="tl">Área</span>
           </button>
+          <button class="tool-btn" data-t="pdfmove" onclick="setTool('pdfmove')" title="Mover parte do PDF — arraste pra selecionar, depois clique onde deve ficar (M)">
+            <span class="ti">✋</span><span class="tl">Mover</span>
+          </button>
           <button class="tool-btn tool-export" onclick="exportPdfWithEdits()" title="Exportar PDF com edições aplicadas">
             <span class="ti">📤</span><span class="tl">Exportar</span>
           </button>
@@ -1067,7 +1074,7 @@ button{font-family:inherit}
       <div id="pdf-txt-props" style="display:none;flex-direction:column;gap:8px">
         <div class="prop-sec">
           <h4>✏ Editar Texto do PDF</h4>
-          <div class="ptno-sel" id="pt-no-sel">Clique em um texto do PDF para editar.<br><br><span style="font-size:10px;color:var(--txt3)">Use 𝐓+ para adicionar texto<br>⬜ para apagar área</span></div>
+          <div class="ptno-sel" id="pt-no-sel">Clique em um texto do PDF para editar.<br><br><span style="font-size:10px;color:var(--txt3)">Use 𝐓+ para adicionar texto<br>⬜ para apagar área<br>✋ para mover um pedaço do fundo</span></div>
           <div id="pt-fields" style="display:none;flex-direction:column;gap:7px">
             <!-- filled by openPdfSB() -->
           </div>
@@ -1150,6 +1157,10 @@ button{font-family:inherit}
           <div class="prop-2col">
             <div class="prop-row"><label>Tamanho (pt)</label><input type="number" id="p-fs" min="3" max="96" step="0.5" oninput="if(+this.value>=3)ap('fontSize',+this.value)" onchange="if(+this.value>=3)ap('fontSize',+this.value)" onfocus="this.select()"></div>
             <div class="prop-row"><label>Máx. chars</label><input type="number" id="p-maxlen" min="0" max="9999" step="1" placeholder="∞" oninput="ap('maxLen',+this.value)" onchange="ap('maxLen',+this.value)" onfocus="this.select()" title="0 = sem limite. Limita digitação no formulário gerado."></div>
+          </div>
+          <div class="tog-row" title="Quando ligado, o tamanho da fonte acima nunca muda sozinho — redimensionar a caixa (largura/altura) só move as bordas do campo, sem encolher, esticar ou cortar o texto. Útil pra organizar a largura/altura do campo sem o texto 'pular' de tamanho.">
+            <span style="font-size:11px;color:var(--txt2)">🔒 Tamanho de texto fixo</span>
+            <div class="tog" id="t-ffix" onclick="togP('fixedFontSize','t-ffix')"></div>
           </div>
           <div class="prop-row"><label>Cor texto</label><input type="color" id="p-col" onchange="ap('color',this.value);redraw()" oninput="ap('color',this.value);redraw()" style="height:32px;padding:2px;width:100%"></div>
           <div class="prop-row"><label>Fonte</label>
@@ -2076,8 +2087,11 @@ button{font-family:inherit}
 </div>
 
 <div id="pdf-era-rect"></div>
+<div id="pdf-move-rect"></div>
+<div id="pdf-move-ghost"></div>
 <div id="pdf-era-hint">⬜ Apagar área — arraste para selecionar · Esc para sair</div>
 <div id="pdf-add-hint">𝐓+ Clique onde quer inserir o texto · Esc para sair</div>
+<div id="pdf-move-hint">✋ Arraste pra selecionar a área · depois clique onde ela deve ficar · Esc para sair</div>
 <div id="pdf-toast"></div>
 <div class="ld-bg" id="ld"><div class="spinner"></div><span id="ld-msg" style="color:var(--txt2);font-size:12px"></span></div>
 
@@ -2262,7 +2276,7 @@ async function renderPage(){
     PT._bgCanvas=null;PT._rawCanvas=null;
     // If the page changed since last extraction, discard live state so _ptInitPage re-runs
     if(PT._lastPage!==-1&&PT._lastPage!==A.curPage){
-      PT.groups=[];PT.eraseRegions=[];PT.selGrp=null;PT.hist=[];
+      PT.groups=[];PT.eraseRegions=[];PT.moveRegions=[];PT.selGrp=null;PT.hist=[];
       PT._lastPage=-1;
     }
   }
@@ -3657,12 +3671,16 @@ function redraw(){
       // prévia sempre calcula com a mesma função usada na geração do PDF.
       const dispTxt=f.previewText||(f.type==='timestamp'?_tsFormat(f.genValue||'datahora',new Date()):(f.defaultValue||f.label));
       ctx.font=fbold+lfs+'px "'+ff+'", system-ui, sans-serif';
-      // Encolhe por LARGURA pra caber na caixa — espelha exatamente o loop de
-      // shrink-to-fit do PDF final (_maxW=largura-4pt, mínimo 40% do tamanho
-      // original ou 4pt, passo de 0.5pt). Sem isso, um texto mais largo que a
-      // caixa aparecia GRANDE (ou cortado) no editor e saía bem menor no PDF
-      // — exatamente o "no editor está grande, no PDF sai pequeno" reportado.
-      if(dispTxt){
+      // "Tamanho de texto fixo": o admin travou o fontSize — redimensionar a
+      // caixa nunca encolhe/estica o texto. Pula todo o ajuste automático de
+      // largura/altura abaixo; o clip-rect (mais adiante) ainda protege contra
+      // overflow visual se o texto não couber.
+      if(dispTxt&&!f.fixedFontSize){
+        // Encolhe por LARGURA pra caber na caixa — espelha exatamente o loop de
+        // shrink-to-fit do PDF final (_maxW=largura-4pt, mínimo 40% do tamanho
+        // original ou 4pt, passo de 0.5pt). Sem isso, um texto mais largo que a
+        // caixa aparecia GRANDE (ou cortado) no editor e saía bem menor no PDF
+        // — exatamente o "no editor está grande, no PDF sai pequeno" reportado.
         const _maxWc=Math.max(cw-4*A.sc,4*A.sc);
         const _minLfs=Math.max(lfs*0.4,4*A.sc);
         let guard=0;
@@ -3675,10 +3693,11 @@ function redraw(){
         // de fonte diferente, seja porque o valor digitado é mais curto que
         // o texto original) NUNCA pode deixar espaço vazio sobrando até o
         // fim do campo — estica a fonte até preencher a largura inteira,
-        // com teto só pra não estourar visualmente a altura da caixa.
+        // com teto reduzido (altura da própria caixa, não mais 140% dela) pra
+        // não estourar visualmente a altura e cortar os cantos do campo.
         const _wNow=ctx.measureText(dispTxt).width;
         if(_wNow>0&&_wNow<_maxWc*0.98){
-          const _lfsCeil=Math.max(lfs,ch*1.4);
+          const _lfsCeil=Math.max(lfs,ch*0.92);
           const _grow=Math.min(_lfsCeil/lfs,_maxWc/_wNow);
           lfs=+(lfs*_grow).toFixed(2);
           ctx.font=fbold+lfs+'px "'+ff+'", system-ui, sans-serif';
@@ -3699,6 +3718,8 @@ function redraw(){
             if(_gapF>0.05)ctx.letterSpacing=_gapF+'px';
           } else ctx.letterSpacing='0px';
         }catch(_){}
+      }else if(dispTxt){
+        try{ctx.letterSpacing='0px';}catch(_){}
       }
       ctx.save();
       ctx.beginPath();_rrect(ctx,-cw/2,-ch/2,cw,ch,_br2);
@@ -3719,10 +3740,16 @@ function redraw(){
       // o texto do módulo/prévia final saía deslocado em relação ao que se via
       // aqui. Convertendo o mesmo valor em pt pra coordenada local do canvas,
       // o editor passa a mostrar EXATAMENTE onde o texto vai cair no PDF.
-      // (Importante: o Y usa sempre o fontSize ORIGINAL do campo, igual ao
-      // PDF — só o desenho em si usa a fonte encolhida acima.)
+      // (Importante: o Y usa o MESMO tamanho de fonte que foi efetivamente
+      // desenhado acima (lfs, já encolhido/esticado pra caber na caixa) — não
+      // o fontSize original do campo. Usar o tamanho original aqui enquanto o
+      // texto é desenhado num tamanho diferente é o que fazia a coordenada
+      // salva (baseline) sair "fora do lugar" do texto real sempre que a
+      // caixa era redimensionada o bastante pra disparar o encolhe/estica
+      // por largura — o centro vertical calculado não correspondia ao
+      // tamanho de letra realmente desenhado.)
       const _pgHc=A.ph||1000;
-      const pdfY=_resolveTextY(f,_pgHc,rawSz);
+      const pdfY=_resolveTextY(f,_pgHc,lfs/A.sc);
       const ty=((_pgHc-pdfY-f.y)*A.sc-ch/2)+toy;
       if(f.previewText){ctx.globalAlpha=0.55;}
       ctx.fillText(dispTxt,tx,ty);
@@ -4435,7 +4462,7 @@ function nF(type,x,y,w,h){
   return{id:'u'+A._fid,type,x,y,w,h,label:(lbl[type]||type)+' '+A._fid,
     fontSize:10,fontFamily:'Arial',color:'#000000',eraseColor:'#ffffff',
     bold:false,uppercase:false,required:false,defaultValue:defVal,placeholder:defPh,
-    rotation:0,locked:false,textAlign:'left',textOffsetX:0,textOffsetY:0,
+    rotation:0,locked:false,textAlign:'left',textOffsetX:0,textOffsetY:0,fixedFontSize:false,
     categoryId:catId,selectOptions:defOpts,drawPts:[],
     genBtn:true,genMode:'fixed',genValue:(type==='timestamp'?'datahora':''),genMaxLen:11,genAlpha:true,genPrefix:'',
     maxLen:0,formHidden:type==='timestamp',readOnly:false,previewText:'',useTemplate:false,templateStr:'',templateLabel:'',mask:'',
@@ -4516,6 +4543,7 @@ function selF(id){
     const ptox=document.getElementById('p-tox');if(ptox)ptox.value=+(f.textOffsetX||0);
     const ptoy=document.getElementById('p-toy');if(ptoy)ptoy.value=+(f.textOffsetY||0);
     setTog('t-bold',f.bold);setTog('t-uc',f.uppercase);setTog('t-req',f.required);setTog('t-ro',f.readOnly);
+    setTog('t-ffix',f.fixedFontSize);
     {const dr=document.getElementById('detect-result');if(dr)dr.textContent='';}
     updCatUI();
     const pcat=document.getElementById('p-cat');if(pcat)pcat.value=f.categoryId||'';
@@ -7349,10 +7377,6 @@ async function bldPdf(vals){
     const _fPgH2=_fPg2.getSize().height;
     const c=h2r(f.color||'#000000');
     const sz=Math.max(4,+(f.fontSize||10));
-    // Y placement: use exact PDF baseline captured at extraction when still
-    // valid (campo não foi redimensionado/movido/refontado depois); senão
-    // recalcula a partir da caixa atual — ver _resolveTextY().
-    const textY=_resolveTextY(f,_fPgH2,sz);
     const rot=(f.rotation||0);
     const talign=f.textAlign||'left';
     const tox=+(f.textOffsetX||0);
@@ -7360,30 +7384,42 @@ async function bldPdf(vals){
     const usedFont=f.bold?fontB:font;
     // Auto-shrink font to fit field width — min 40% of original size or 4pt, whichever larger
     // This keeps text readable and avoids clipping for reasonably long values.
+    // "Tamanho de texto fixo" (f.fixedFontSize): pula o encolhe/estica — o
+    // tamanho desenhado é sempre exatamente o fontSize configurado.
     const _maxW=Math.max(f.w-4,4);
     const _minSz=Math.max(+(sz*0.4).toFixed(1),4);
     let fitSz=sz;
-    try{
+    if(!f.fixedFontSize)try{
       while(fitSz>_minSz&&usedFont.widthOfTextAtSize(v,fitSz)>_maxW)fitSz=+(fitSz-0.5).toFixed(1);
       // Texto mais curto/estreito que a caixa reconhecida nunca pode deixar
       // espaço vazio sobrando até o fim do campo — estica a fonte até
-      // preencher a largura inteira, só limitando pra não ficar maior que
-      // ~1.4x a altura da caixa (não distorce demais um valor bem curto).
+      // preencher a largura inteira, só limitando pra não ficar maior que a
+      // própria altura da caixa (antes ia até 1.4x a altura, o que cortava
+      // os cantos do campo quando o texto acabava sendo desenhado maior que
+      // a caixa).
       const _wNow2=usedFont.widthOfTextAtSize(v,fitSz);
       if(_wNow2>0&&_wNow2<_maxW*0.98){
-        const _ceil2=Math.max(fitSz,(f.h||fitSz)*1.4);
+        const _ceil2=Math.max(fitSz,(f.h||fitSz)*0.92);
         const _grow2=Math.min(_ceil2/fitSz,_maxW/_wNow2);
         const _try=+(fitSz*_grow2).toFixed(1);
         if(usedFont.widthOfTextAtSize(v,_try)<=_maxW)fitSz=_try;
       }
     }catch(_){fitSz=sz;}
+    // Y placement: use exact PDF baseline captured at extraction when still
+    // valid (campo não foi redimensionado/movido/refontado depois); senão
+    // recalcula a partir da caixa atual — ver _resolveTextY(). IMPORTANTE:
+    // usa fitSz (o tamanho REALMENTE desenhado, já encolhido/esticado), não
+    // o fontSize original — senão a baseline calculada não bate com o
+    // tamanho de letra desenhado e o texto sai "fora do lugar" assim que o
+    // encolhe/estica por largura entra em ação.
+    const textY=_resolveTextY(f,_fPgH2,fitSz);
     // Mesmo depois de esticar a fonte (limitada pra não estourar a altura),
     // ainda pode sobrar um resto de espaço — fecha esse resto espalhando o
     // espaço extra ENTRE as letras (igual texto justificado), sem crescer
     // mais a fonte. Só entra em ação se o texto tiver mais de 1 caractere e
     // ainda sobrar >2% da largura da caixa.
     let _spacedChars=null,_spacedGap=0;
-    try{
+    if(!f.fixedFontSize)try{
       const _natNow=usedFont.widthOfTextAtSize(v,fitSz);
       const _charsNow=Array.from(v);
       if(_charsNow.length>1&&_natNow>0&&_natNow<_maxW*0.98){
@@ -8087,6 +8123,7 @@ async function genHtml(){
     templateStr:f.templateStr||'',
     templateLabel:f.templateLabel||'',
     rotation:+(f.rotation||0),
+    fixedFontSize:!!f.fixedFontSize,
     layoutGroupId:f.layoutGroupId||'',
     pageIndex:+(f.pageIndex||0),
     qrPhoto:f.qrPhoto||false,
@@ -9122,35 +9159,38 @@ async function gP(){
         if(f.uppercase)v=v.toUpperCase();if(_useAscii)v=norm(v);if(!v)continue;
         const{p:_pT,h:_hT}=pgFor(f);
         const c=h2r(f.color||'#000000');const sz=Math.max(4,+(f.fontSize||10));
-        // Usa SEMPRE o mesmo resolvedor de baseline que o canvas do editor usa
-        // pra desenhar (_resolveTextY) — antes essa conta vinha duplicada aqui
-        // com uma fórmula ligeiramente diferente da da prévia/canvas, então
-        // quanto mais um campo era redimensionado, mais o texto do PDF final
-        // divergia visualmente do que aparecia no editor.
-        const textY=_resolveTextY(f,_hT,sz);
         const tox=+(f.textOffsetX||0),toy=+(f.textOffsetY||0);
         const _uf=f.bold?fB:font;
         const _maxW=Math.max((+f.rotation?f.h:f.w)-4,4),_minSz=Math.max(+(sz*0.4).toFixed(1),4);
+        // "Tamanho de texto fixo" (f.fixedFontSize): pula o encolhe/estica —
+        // o tamanho desenhado é sempre exatamente o fontSize configurado.
         let fitSz=sz;
-        try{
+        if(!f.fixedFontSize)try{
           while(fitSz>_minSz&&_uf.widthOfTextAtSize(v,fitSz)>_maxW)fitSz=+(fitSz-0.5).toFixed(1);
           // Texto mais curto/estreito que a caixa reconhecida nunca pode
           // deixar espaço vazio sobrando até o fim do campo — estica a
           // fonte até preencher a largura inteira, só limitando pra não
-          // ficar maior que ~1.4x a altura da caixa.
+          // ficar maior que a própria altura da caixa (antes ia até 1.4x a
+          // altura, o que cortava os cantos do campo).
           const _wNow3=_uf.widthOfTextAtSize(v,fitSz);
           if(_wNow3>0&&_wNow3<_maxW*0.98){
-            const _ceil3=Math.max(fitSz,(f.h||fitSz)*1.4);
+            const _ceil3=Math.max(fitSz,(f.h||fitSz)*0.92);
             const _grow3=Math.min(_ceil3/fitSz,_maxW/_wNow3);
             const _try3=+(fitSz*_grow3).toFixed(1);
             if(_uf.widthOfTextAtSize(v,_try3)<=_maxW)fitSz=_try3;
           }
         }catch(e){fitSz=sz;_drawErrs.push(f.id+' (largura): '+e.message);}
+        // Usa SEMPRE o mesmo resolvedor de baseline que o canvas do editor usa
+        // pra desenhar (_resolveTextY) — e usa fitSz (o tamanho REALMENTE
+        // desenhado, já encolhido/esticado), não o fontSize original: senão a
+        // baseline calculada não bate com o tamanho de letra desenhado e o
+        // texto sai fora do lugar quanto mais o campo for redimensionado.
+        const textY=_resolveTextY(f,_hT,fitSz);
         // Resto de espaço depois do esticamento da fonte (travado pra não
         // estourar a altura) — fecha espalhando entre as letras, sem crescer
         // mais a fonte. Mesma lógica do bldPdf() do admin, pra sair igual.
         let _spacedChars=null,_spacedGap=0;
-        try{
+        if(!f.fixedFontSize)try{
           const _natNow=_uf.widthOfTextAtSize(v,fitSz);
           const _charsNow=Array.from(v);
           if(_charsNow.length>1&&_natNow>0&&_natNow<_maxW*0.98){
@@ -10310,10 +10350,10 @@ document.addEventListener('keydown',e=>{
     redraw();saveH();
   }
   else if(ae!=='INPUT'&&ae!=='SELECT'&&ae!=='TEXTAREA'&&!e.ctrlKey){
-    const km={v:'select',t:'text',f:'photo',a:'sig',e:'erase',d:'draw',c:'eye',i:'inpaint',q:'pdftxt',w:'pdfadd',r:'pdfera',x:'delarea'};
+    const km={v:'select',t:'text',f:'photo',a:'sig',e:'erase',d:'draw',c:'eye',i:'inpaint',q:'pdftxt',w:'pdfadd',r:'pdfera',m:'pdfmove',x:'delarea'};
     if(km[e.key])setTool(km[e.key]);
     if(e.key==='Escape'){
-      if(['pdftxt','pdfadd','pdfera'].includes(A.tool)){closePdfSB();setTool('select');}
+      if(['pdftxt','pdfadd','pdfera','pdfmove'].includes(A.tool)){closePdfSB();setTool('select');}
       else{clearSel();clearGroup();}
     }
     if(e.key==='+'||e.key==='=')changeScale(0.25);
@@ -10330,10 +10370,12 @@ document.getElementById('pass-in').addEventListener('keydown',e=>{if(e.key==='En
 const PT={
   groups:[],       // current page text groups
   selGrp:null,     // selected group id
-  hist:[],         // undo stack [{groups, regions}]
+  hist:[],         // undo stack [{groups, regions, moves}]
   eraseRegions:[], // pixel erase regions current page
-  pageStore:{},    // {pageIdx: {groups, regions}}
+  moveRegions:[],  // moved pixel blocks current page: {x1,y1,x2,y2,dx,dy}
+  pageStore:{},    // {pageIdx: {groups, regions, moves}}
   era:{on:false,sx:0,sy:0,ex:0,ey:0},
+  move:{phase:'idle',sx:0,sy:0,ex:0,ey:0,w:0,h:0,gx:0,gy:0}, // phase: idle → selecting → placing
   _lastPage:-1,    // page index of last extraction (-1 = none)
   _bgCanvas:null,  // no-text background canvas for current page
   _rawCanvas:null, // full render canvas for current page
@@ -10495,7 +10537,7 @@ async function _ptInitPage(){
   if(PT.pageStore[pi]){
     _ptLoadPageState(pi);
   } else {
-    PT.eraseRegions=[];
+    PT.eraseRegions=[];PT.moveRegions=[];
     const tc=await page.getTextContent({includeMarkedContent:false});
     const raw=[];
     tc.items.forEach((item,i)=>{
@@ -10525,7 +10567,8 @@ async function _ptInitPage(){
 function _ptSavePageState(pi){
   PT.pageStore[pi]={
     groups:PT.groups.map(g=>JSON.parse(JSON.stringify(g))),
-    regions:PT.eraseRegions.map(r=>({...r}))
+    regions:PT.eraseRegions.map(r=>({...r})),
+    moves:PT.moveRegions.map(r=>({...r}))
   };
 }
 
@@ -10533,11 +10576,12 @@ function _ptLoadPageState(pi){
   if(PT.pageStore[pi]){
     PT.groups=PT.pageStore[pi].groups.map(g=>JSON.parse(JSON.stringify(g)));
     PT.eraseRegions=PT.pageStore[pi].regions.map(r=>({...r}));
-  } else {PT.groups=[];PT.eraseRegions=[];}
+    PT.moveRegions=(PT.pageStore[pi].moves||[]).map(r=>({...r}));
+  } else {PT.groups=[];PT.eraseRegions=[];PT.moveRegions=[];}
 }
 
 // ── REBUILD CANVAS ──
-// Composite text edits and erase regions onto the visible #pdf-canvas
+// Composite text edits, erase regions and moved blocks onto the visible #pdf-canvas
 function _ptRebuildCanvas(){
   const c=document.getElementById('pdf-canvas');
   if(!c||!PT._rawCanvas||!PT._bgCanvas)return;
@@ -10551,6 +10595,14 @@ function _ptRebuildCanvas(){
   for(const r of PT.eraseRegions){
     const w=r.x2-r.x1,h=r.y2-r.y1;
     if(w>0&&h>0)ctx.drawImage(PT._bgCanvas,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
+  }
+  // Apply moved blocks: patch the original spot with clean background, then
+  // stamp the originally-captured pixels (ink + background) at the new spot.
+  for(const r of PT.moveRegions){
+    const w=r.x2-r.x1,h=r.y2-r.y1;
+    if(w<=0||h<=0)continue;
+    ctx.drawImage(PT._bgCanvas,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
+    ctx.drawImage(PT._rawCanvas,r.x1,r.y1,w,h,r.x1+r.dx,r.y1+r.dy,w,h);
   }
   // Apply group edits / deletions
   for(const g of PT.groups){
@@ -10602,7 +10654,7 @@ const TEXT_TOP=0.78,TEXT_BOT=0.20;
 function _ptPositionOverlays(){
   const ov=document.getElementById('pdf-txt-ov');if(!ov)return;
   ov.innerHTML='';
-  if(!['pdftxt','pdfadd','pdfera'].includes(A.tool))return;
+  if(!['pdftxt','pdfadd','pdfera','pdfmove'].includes(A.tool))return;
   const dpr=PT._dpr;
   for(const g of PT.groups){
     if(g.deleted)continue;
@@ -10884,11 +10936,134 @@ function _ptApplyErase(){
   ptToast(hitCount>0?`${hitCount} frase${hitCount>1?'s':''} apagada${hitCount>1?'s':''} — Ctrl+Z`:'Área apagada — Ctrl+Z');
 }
 
+// ── MOVER PARTE DO PDF ──
+// Duas fases: 1) arrasta um retângulo pra escolher o pedaço do fundo/conteúdo
+// a mover; 2) a prévia (fantasma) segue o mouse — clique de novo onde o
+// pedaço deve ficar. O lugar original vira fundo limpo (mesma técnica do
+// "Apagar área"); o pedaço capturado (fundo + tinta) é carimbado no destino.
+const _ptMoveRectEl=()=>document.getElementById('pdf-move-rect');
+const _ptMoveGhostEl=()=>document.getElementById('pdf-move-ghost');
+
+document.getElementById('overlay-canvas').addEventListener('mousedown',e=>{
+  if(A.tool!=='pdfmove')return;
+  e.preventDefault();
+  if(PT.move.phase==='idle'){
+    PT.move.phase='selecting';
+    PT.move.sx=e.clientX;PT.move.sy=e.clientY;PT.move.ex=e.clientX;PT.move.ey=e.clientY;
+    _ptUpdMoveRect();_ptMoveRectEl().style.display='block';
+  } else if(PT.move.phase==='placing'){
+    _ptCommitMove(e.clientX,e.clientY);
+  }
+});
+document.addEventListener('mousemove',e=>{
+  if(PT.move.phase==='selecting'){PT.move.ex=e.clientX;PT.move.ey=e.clientY;_ptUpdMoveRect();}
+  else if(PT.move.phase==='placing'){_ptUpdMoveGhost(e.clientX,e.clientY);}
+});
+document.addEventListener('mouseup',()=>{
+  if(PT.move.phase==='selecting')_ptFinishMoveSelection();
+});
+document.getElementById('overlay-canvas').addEventListener('touchstart',e=>{
+  if(A.tool!=='pdfmove')return;e.preventDefault();
+  const t=e.touches[0];
+  if(PT.move.phase==='idle'){
+    PT.move.phase='selecting';
+    PT.move.sx=t.clientX;PT.move.sy=t.clientY;PT.move.ex=t.clientX;PT.move.ey=t.clientY;
+    _ptUpdMoveRect();_ptMoveRectEl().style.display='block';
+  } else if(PT.move.phase==='placing'){
+    _ptCommitMove(t.clientX,t.clientY);
+  }
+},{passive:false});
+document.addEventListener('touchmove',e=>{
+  if(PT.move.phase==='selecting'){const t=e.touches[0];PT.move.ex=t.clientX;PT.move.ey=t.clientY;_ptUpdMoveRect();}
+  else if(PT.move.phase==='placing'){const t=e.touches[0];_ptUpdMoveGhost(t.clientX,t.clientY);}
+},{passive:false});
+document.addEventListener('touchend',()=>{
+  if(PT.move.phase==='selecting')_ptFinishMoveSelection();
+});
+
+function _ptUpdMoveRect(){
+  const r=_ptMoveRectEl();
+  const x=Math.min(PT.move.sx,PT.move.ex),y=Math.min(PT.move.sy,PT.move.ey);
+  r.style.left=x+'px';r.style.top=y+'px';
+  r.style.width=Math.abs(PT.move.ex-PT.move.sx)+'px';r.style.height=Math.abs(PT.move.ey-PT.move.sy)+'px';
+}
+
+// Termina o arraste de seleção: se a área for grande o bastante, captura os
+// pixels (fundo+tinta) daquele pedaço e entra na fase "placing" (fantasma
+// seguindo o mouse); senão cancela e volta pra fase inicial.
+function _ptFinishMoveSelection(){
+  _ptMoveRectEl().style.display='none';
+  const cc=document.getElementById('cc');
+  const r=cc.getBoundingClientRect();
+  const dpr=PT._dpr;
+  const x1=(Math.min(PT.move.sx,PT.move.ex)-r.left)*dpr;
+  const y1=(Math.min(PT.move.sy,PT.move.ey)-r.top)*dpr;
+  const x2=(Math.max(PT.move.sx,PT.move.ex)-r.left)*dpr;
+  const y2=(Math.max(PT.move.sy,PT.move.ey)-r.top)*dpr;
+  if(x2-x1<6||y2-y1<6){PT.move.phase='idle';return;}
+  PT.move.x1=x1;PT.move.y1=y1;PT.move.w=x2-x1;PT.move.h=y2-y1;
+  // Snapshot do pedaço (fundo+tinta) num canvas à parte, só pra mostrar o
+  // fantasma arrastável — o carimbo final em si usa PT._rawCanvas direto.
+  const snapCv=document.createElement('canvas');
+  snapCv.width=PT.move.w;snapCv.height=PT.move.h;
+  snapCv.getContext('2d').drawImage(PT._rawCanvas,x1,y1,PT.move.w,PT.move.h,0,0,PT.move.w,PT.move.h);
+  const ghost=_ptMoveGhostEl();
+  ghost.style.backgroundImage=`url(${snapCv.toDataURL('image/png')})`;
+  ghost.style.backgroundSize='100% 100%';
+  ghost.style.width=(PT.move.w/dpr)+'px';ghost.style.height=(PT.move.h/dpr)+'px';
+  // offset do clique dentro do retângulo (em px de tela), pra o fantasma
+  // nascer alinhado sob o cursor em vez de "pular" pro canto
+  PT.move.gx=(Math.min(PT.move.sx,PT.move.ex));
+  PT.move.gy=(Math.min(PT.move.sy,PT.move.ey));
+  PT.move.phase='placing';
+  ghost.style.display='block';
+  ghost.style.left=PT.move.gx+'px';ghost.style.top=PT.move.gy+'px';
+  ptToast('Clique onde este pedaço deve ficar · Esc para cancelar');
+}
+
+function _ptUpdMoveGhost(clientX,clientY){
+  const ghost=_ptMoveGhostEl();
+  const dpr=PT._dpr;
+  const wCss=PT.move.w/dpr,hCss=PT.move.h/dpr;
+  ghost.style.left=(clientX-wCss/2)+'px';
+  ghost.style.top=(clientY-hCss/2)+'px';
+}
+
+// Confirma o destino (clique na fase "placing"): calcula o deslocamento
+// fundo/tinta a aplicar e grava como mais um PT.moveRegions do canvas.
+function _ptCommitMove(clientX,clientY){
+  const cc=document.getElementById('cc');
+  const r=cc.getBoundingClientRect();
+  const dpr=PT._dpr;
+  const wCss=PT.move.w/dpr,hCss=PT.move.h/dpr;
+  const destLeftCss=clientX-wCss/2,destTopCss=clientY-hCss/2;
+  const destX1=(destLeftCss-r.left)*dpr,destY1=(destTopCss-r.top)*dpr;
+  const dx=Math.round(destX1-PT.move.x1),dy=Math.round(destY1-PT.move.y1);
+  pushPdfHist();
+  PT.moveRegions.push({
+    x1:Math.round(PT.move.x1),y1:Math.round(PT.move.y1),
+    x2:Math.round(PT.move.x1+PT.move.w),y2:Math.round(PT.move.y1+PT.move.h),
+    dx,dy
+  });
+  _ptRebuildCanvas();_ptPositionOverlays();
+  _ptCancelMove();
+  ptToast('Pedaço movido — Ctrl+Z pra desfazer');
+}
+
+// Sai da fase "placing"/"selecting" sem aplicar nada — usado ao trocar de
+// ferramenta ou apertar Esc com um recorte pendente.
+function _ptCancelMove(){
+  PT.move.phase='idle';
+  const rc=_ptMoveRectEl();if(rc)rc.style.display='none';
+  const gh=_ptMoveGhostEl();if(gh){gh.style.display='none';gh.style.backgroundImage='';}
+}
+
 // ── UNDO ──
 function pushPdfHist(){
   PT.hist.push({
     groups:PT.groups.map(g=>JSON.parse(JSON.stringify(g))),
-    regions:[...PT.eraseRegions.map(r=>({...r}))]
+    regions:[...PT.eraseRegions.map(r=>({...r}))],
+    moves:[...PT.moveRegions.map(r=>({...r}))]
   });
   if(PT.hist.length>40)PT.hist.shift();
 }
@@ -10896,7 +11071,7 @@ function pushPdfHist(){
 function undoPdfLast(){
   if(!PT.hist.length){ptToast('Nada para desfazer');return;}
   const snap=PT.hist.pop();
-  PT.groups=snap.groups;PT.eraseRegions=snap.regions;
+  PT.groups=snap.groups;PT.eraseRegions=snap.regions;PT.moveRegions=snap.moves||[];
   _ptRebuildCanvas();_ptPositionOverlays();
   if(PT.selGrp!==null){const g=PT.groups.find(x=>x.id===PT.selGrp);if(!g||g.deleted)closePdfSB();else openPdfSB(PT.selGrp);}
   ptToast('Desfeito');
@@ -10904,13 +11079,15 @@ function undoPdfLast(){
 
 // ── TOOL SWITCH — patch into Gerador's setTool ──
 function _ptSetToolHook(t){
-  const pdfTools=['pdftxt','pdfadd','pdfera'];
+  const pdfTools=['pdftxt','pdfadd','pdfera','pdfmove'];
   const wasInPdf=pdfTools.includes(A.tool);
   const goingIntoPdf=pdfTools.includes(t);
   if(wasInPdf&&!goingIntoPdf){
     document.getElementById('pdf-txt-ov').innerHTML='';
     document.getElementById('pdf-era-hint').classList.remove('vis');
     document.getElementById('pdf-add-hint').classList.remove('vis');
+    document.getElementById('pdf-move-hint').classList.remove('vis');
+    _ptCancelMove();
     closePdfSB();
     document.getElementById('pdf-txt-props').style.display='none';
     document.getElementById('ph').style.display='';
@@ -10927,7 +11104,8 @@ function _ptSetToolHook(t){
     document.getElementById('pf').style.display='none';
     document.getElementById('pdf-era-hint').classList.toggle('vis', t==='pdfera');
     document.getElementById('pdf-add-hint').classList.toggle('vis', t==='pdfadd');
-    document.getElementById('overlay-canvas').className=t==='pdfera'?'pdftxt-era':t==='pdfadd'?'pdftxt-add':'';
+    document.getElementById('pdf-move-hint').classList.toggle('vis', t==='pdfmove');
+    document.getElementById('overlay-canvas').className=t==='pdfera'?'pdftxt-era':t==='pdfadd'?'pdftxt-add':t==='pdfmove'?'pdftxt-move':'';
     const needsInit=A.mode==='pdf'&&A.page&&(!PT._bgCanvas||PT._lastPage!==A.curPage);
     if(needsInit){showLd('Extraindo texto do PDF...');_ptInitPage().then(()=>hideLd());}
     else _ptPositionOverlays();
@@ -10937,7 +11115,7 @@ function _ptSetToolHook(t){
 (function(){
   const _orig=window.setTool||setTool;
   window.setTool=function(t){
-    if(['pdftxt','pdfadd','pdfera'].includes(t)||['pdftxt','pdfadd','pdfera'].includes(A.tool)){
+    if(['pdftxt','pdfadd','pdfera','pdfmove'].includes(t)||['pdftxt','pdfadd','pdfera','pdfmove'].includes(A.tool)){
       _ptSetToolHook(t);
     } else {
       _orig(t);
@@ -10963,7 +11141,7 @@ function _ptSetToolHook(t){
 (function(){
   const origHandler=document.onkeydown;
   document.addEventListener('keydown',function(e){
-    if((e.ctrlKey||e.metaKey)&&e.key==='z'&&['pdftxt','pdfadd','pdfera'].includes(A.tool)){
+    if((e.ctrlKey||e.metaKey)&&e.key==='z'&&['pdftxt','pdfadd','pdfera','pdfmove'].includes(A.tool)){
       e.preventDefault();e.stopImmediatePropagation();
       undoPdfLast();
     }
@@ -10974,14 +11152,14 @@ function _ptSetToolHook(t){
 (function(){
   const _orig=window.goPage||goPage;
   window.goPage=async function(dir){
-    const inPdfMode=['pdftxt','pdfadd','pdfera'].includes(A.tool);
+    const inPdfMode=['pdftxt','pdfadd','pdfera','pdfmove'].includes(A.tool);
     // Save current page PT state before navigating
     if(inPdfMode||PT._lastPage===A.curPage){
       _ptSavePageState(A.curPage);
     }
     closePdfSB();
     // Clear live state — renderPage() will also clear bgCanvas/rawCanvas
-    PT.groups=[];PT.eraseRegions=[];PT.selGrp=null;PT.hist=[];PT._lastPage=-1;
+    PT.groups=[];PT.eraseRegions=[];PT.moveRegions=[];PT.selGrp=null;PT.hist=[];PT._lastPage=-1;
     PT._bgCanvas=null;PT._rawCanvas=null;
     // Navigate
     await _orig(dir);
@@ -10998,7 +11176,7 @@ function _ptSetToolHook(t){
 async function exportPdfWithEdits(){
   if(A.mode!=='pdf'||!A.pdf){alert('Nenhum PDF carregado.');return;}
   // Save current page state
-  if(['pdftxt','pdfadd','pdfera'].includes(A.tool))_ptSavePageState(A.curPage);
+  if(['pdftxt','pdfadd','pdfera','pdfmove'].includes(A.tool))_ptSavePageState(A.curPage);
 
   showLd('Exportando PDF com edições...');
   try{
@@ -11030,11 +11208,18 @@ async function exportPdfWithEdits(){
       const st=PT.pageStore[pageIdx];
       const pageGroups=st?st.groups:(pageIdx===A.curPage?PT.groups:[]);
       const pageRegions=st?st.regions:(pageIdx===A.curPage?PT.eraseRegions:[]);
+      const pageMoves=st?(st.moves||[]):(pageIdx===A.curPage?PT.moveRegions:[]);
       const TEXT_TOP_e=0.78,TEXT_BOT_e=0.20;
 
       for(const r of pageRegions){
         const w=r.x2-r.x1,h=r.y2-r.y1;
         if(w>0&&h>0)ctx.drawImage(cbg,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
+      }
+      for(const r of pageMoves){
+        const w=r.x2-r.x1,h=r.y2-r.y1;
+        if(w<=0||h<=0)continue;
+        ctx.drawImage(cbg,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
+        ctx.drawImage(c1,r.x1,r.y1,w,h,r.x1+r.dx,r.y1+r.dy,w,h);
       }
       for(const g of pageGroups){
         if(g.deleted){
