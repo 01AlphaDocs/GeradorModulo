@@ -1508,8 +1508,8 @@ button{font-family:inherit}
                fonte e rotação), atualizando sozinho a cada redraw() (arrastar,
                redimensionar, digitar, mudar alinhamento/fonte/rotação...), pra
                não precisar baixar o JSON e caçar campo por campo. -->
-          <div id="p-textcoords-row" style="display:none;margin-top:6px;padding:8px 9px;border-radius:7px;background:var(--surf2);border:1px dashed var(--line2);font-size:11px;font-family:monospace;color:var(--acc2);line-height:1.7" title="Mesmo cálculo (encolhe/estica, alinhamento, rotação em torno do centro da caixa) que bldPdf()/gP()/📐 Coordenadas JSON usam. Aqui é aproximado (fonte do navegador); pro valor exato final (fonte embutida de verdade), use 📐 Coordenadas JSON.">
-            <div style="color:var(--txt2);font-family:var(--ui);font-size:10px;margin-bottom:3px">📍 Coordenadas ao vivo (igual ao JSON)</div>
+          <div id="p-textcoords-row" style="display:none;margin-top:6px;padding:8px 9px;border-radius:7px;background:var(--surf2);border:1px dashed var(--line2);font-size:11px;font-family:monospace;color:var(--acc2);line-height:1.7" title="Mesmo cálculo (mesma fonte embutida, encolhe/estica, alinhamento, rotação em torno do centro da caixa) que bldPdf()/gP()/📐 Coordenadas JSON usam — os números aqui são os mesmos do JSON exportado, não uma aproximação.">
+            <div style="color:var(--txt2);font-family:var(--ui);font-size:10px;margin-bottom:3px">📍 Coordenadas ao vivo (igual ao JSON) <span id="p-tc-status" style="opacity:.7"></span></div>
             <div>Campo — X: <span id="p-tc-x">—</span> · Y: <span id="p-tc-y">—</span> · L: <span id="p-tc-w">—</span> · A: <span id="p-tc-h">—</span></div>
             <div>Rotação: <span id="p-tc-rot">—</span>°</div>
             <div id="p-tc-text-row">Texto — X: <span id="p-tc-tx">—</span> · Y: <span id="p-tc-ty">—</span> · Tam: <span id="p-tc-fs">—</span>pt</div>
@@ -3966,48 +3966,75 @@ function redraw(){
   _updLiveTextCoords();
 }
 // ── COORDENADA REAL DO TEXTO, AO VIVO (painel lateral) ──
-// Aproximação rápida (fonte do navegador via canvas, não a fonte embutida de
-// verdade do pdf-lib) do mesmo cálculo que bldPdf()/gP() fazem pra posicionar
-// a letra: mesmo encolhe/estica por largura (_maxW com piso de 1pt — ver
-// comentário em bldPdf()), mesmo _resolveTextY, e mesma rotação em torno do
-// centro da caixa (ver _rotPush/showCoordsExport). Não é byte-a-byte igual ao
-// JSON exportado (a fonte real do navegador mede os caracteres um pouco
-// diferente da Liberation Sans embutida no PDF), mas fica perto o bastante
-// pra acompanhar ao vivo sem precisar baixar nada — o rótulo já avisa que é
-// aproximado, e quem precisar do valor exato final continua tendo o
-// "📐 Coordenadas JSON".
+// Carrega a MESMA fonte embutida (Liberation Sans via pdf-lib/fontkit, com
+// fallback pra Helvetica) que bldPdf()/gP()/showCoordsExport() usam pra medir
+// o texto — não a fonte do navegador. Carregada uma vez só (assíncrono) e
+// reaproveitada em toda chamada seguinte (widthOfTextAtSize é síncrono depois
+// de embutida), então o painel ao vivo fica byte-a-byte igual ao
+// "📐 Coordenadas JSON": mesmo encolhe/estica, mesmo _resolveTextY, mesma
+// rotação em torno do centro da caixa. Enquanto a fonte ainda não carregou
+// (só na primeiríssima vez que o painel aparece), cai num cálculo aproximado
+// via canvas do navegador como placeholder, e troca pro valor exato assim que
+// a fonte termina de carregar.
+let _liveFont=null,_liveFontB=null,_liveFontPromise=null,_liveFontFailed=false;
+function _ensureLiveFont(){
+  if(_liveFont||_liveFontFailed)return _liveFontPromise;
+  if(_liveFontPromise)return _liveFontPromise;
+  _liveFontPromise=(async()=>{
+    try{
+      const{PDFDocument,StandardFonts}=PDFLib;
+      const _fdoc=await PDFDocument.create();
+      const _fk=typeof fontkit!=='undefined'?fontkit:(typeof window.fontkit!=='undefined'?window.fontkit:null);
+      if(_fk)_fdoc.registerFontkit(_fk);
+      try{
+        const[rb,bb]=await Promise.all([
+          fetch('https://cdn.jsdelivr.net/npm/@fontsource/liberation-sans@5.0.4/files/liberation-sans-latin-400-normal.woff').then(r=>r.ok?r.arrayBuffer():Promise.reject()),
+          fetch('https://cdn.jsdelivr.net/npm/@fontsource/liberation-sans@5.0.4/files/liberation-sans-latin-700-normal.woff').then(r=>r.ok?r.arrayBuffer():Promise.reject()),
+        ]);
+        _liveFont=await _fdoc.embedFont(new Uint8Array(rb));
+        _liveFontB=await _fdoc.embedFont(new Uint8Array(bb));
+      }catch{
+        _liveFont=await _fdoc.embedFont(StandardFonts.Helvetica);
+        _liveFontB=await _fdoc.embedFont(StandardFonts.HelveticaBold);
+      }
+    }catch(_){_liveFontFailed=true;}
+    _updLiveTextCoords(); // atualiza o painel já aberto assim que a fonte chega
+  })();
+  return _liveFontPromise;
+}
 let _ltcCanvas=null;
 function _liveTextCoords(f){
   if(!['text','state','select','radio','toggle','static','timestamp'].includes(f.type))return null;
   const dispTxt=f.previewText||(f.type==='timestamp'?_tsFormat(f.genValue||'datahora',new Date()):(f.defaultValue||f.placeholder||f.label));
   if(!dispTxt)return null;
-  if(!_ltcCanvas)_ltcCanvas=document.createElement('canvas').getContext('2d');
-  const mc=_ltcCanvas;
   const sz=Math.max(4,+(f.fontSize||10));
-  const ff=(f.fontFamily||'Arial').split(',')[0].trim().replace(/['"]/g,'');
-  const fbold=f.bold?'bold ':'';
   const _maxW=Math.max(f.w-4,1);
   const _minSz=Math.max(+(sz*0.4).toFixed(1),4);
-  let fitSz=sz;
-  mc.font=fbold+fitSz+'px "'+ff+'", system-ui, sans-serif';
+  const exact=!!(_liveFont&&_liveFontB);
+  const usedFont=exact?(f.bold?_liveFontB:_liveFont):null;
+  let fitSz=sz,measure;
+  if(exact){
+    measure=s=>usedFont.widthOfTextAtSize(dispTxt,s);
+  }else{
+    _ensureLiveFont(); // dispara o carregamento da fonte exata em segundo plano
+    if(!_ltcCanvas)_ltcCanvas=document.createElement('canvas').getContext('2d');
+    const mc=_ltcCanvas;
+    const ff=(f.fontFamily||'Arial').split(',')[0].trim().replace(/['"]/g,'');
+    const fbold=f.bold?'bold ':'';
+    measure=s=>{mc.font=fbold+s+'px "'+ff+'", system-ui, sans-serif';return mc.measureText(dispTxt).width;};
+  }
   if(!f.fixedFontSize){
     let guard=0;
-    while(fitSz>_minSz&&mc.measureText(dispTxt).width>_maxW&&guard<200){
-      fitSz=+(fitSz-0.5).toFixed(1);
-      mc.font=fbold+fitSz+'px "'+ff+'", system-ui, sans-serif';
-      guard++;
-    }
-    const _wNow=mc.measureText(dispTxt).width;
+    while(fitSz>_minSz&&measure(fitSz)>_maxW&&guard<200){fitSz=+(fitSz-0.5).toFixed(1);guard++;}
+    const _wNow=measure(fitSz);
     if(_wNow>0&&_wNow<_maxW*0.98){
       const _ceil=Math.max(fitSz,(f.h||fitSz)*0.92);
       const _grow=Math.min(_ceil/fitSz,_maxW/_wNow);
       const _try=+(fitSz*_grow).toFixed(1);
-      mc.font=fbold+_try+'px "'+ff+'", system-ui, sans-serif';
-      if(mc.measureText(dispTxt).width<=_maxW)fitSz=_try;
-      else mc.font=fbold+fitSz+'px "'+ff+'", system-ui, sans-serif';
+      if(measure(_try)<=_maxW)fitSz=_try;
     }
   }
-  const tw=mc.measureText(dispTxt).width;
+  const tw=measure(fitSz);
   const talign=f.textAlign||'left';
   const tox=+(f.textOffsetX||0),toy=+(f.textOffsetY||0);
   let textX;
@@ -4026,15 +4053,18 @@ function _liveTextCoords(f){
     rx=cos*textX+sin*finalY+cx*(1-cos)+cy*sin;
     ry=-sin*textX+cos*finalY+cy*(1-cos)-cx*sin;
   }
-  return{x:Math.round(rx*100)/100,y:Math.round(ry*100)/100,fontSize:fitSz};
+  return{x:Math.round(rx*100)/100,y:Math.round(ry*100)/100,fontSize:fitSz,exact};
 }
 function _updLiveTextCoords(){
   const row=document.getElementById('p-textcoords-row');if(!row)return;
   const f=A.sel?A.fields.find(x=>x.id===A.sel):null;
   if(!f){row.style.display='none';return;}
   row.style.display='';
+  _ensureLiveFont();
   // Campo (caixa) + rotação — igual ao x/y/w/h/rotation do JSON, pra
   // qualquer tipo de campo (texto, foto, assinatura, QR, borracha...).
+  // Esses valores são sempre exatos (propriedade direta do campo, não
+  // depende de medir texto), então nunca são "aproximados".
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
   set('p-tc-x',Math.round((f.x||0)*100)/100);
   set('p-tc-y',Math.round((f.y||0)*100)/100);
@@ -4050,6 +4080,8 @@ function _updLiveTextCoords(){
     set('p-tc-ty',r.y);
     set('p-tc-fs',r.fontSize);
   }
+  const st=document.getElementById('p-tc-status');
+  if(st)st.textContent=(r&&!r.exact)?'(carregando fonte exata…)':'';
 }
 
 // ── PILL DE CONFIRMAÇÃO: apagar campos por área ──
