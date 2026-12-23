@@ -631,7 +631,14 @@ button{font-family:inherit}
 @media(max-width:700px){
   .ed-topbar{padding:0 8px;gap:6px}
   .ed-title{display:none}
-  .ed-actions .btn-sec:not(#btn-img2pdf){display:none}
+  /* Antes escondia todos os botões secundários daqui (Usar campos de outro
+     modelo, Melhorar fundo, Prévia, Salvar, PDF) em telas estreitas, e só o
+     "⚡ Módulo" sobrava visível — por isso novas funções adicionadas aqui
+     nunca apareciam no celular. A barra de cima já rola na horizontal
+     (overflow-x:auto, linha ~178), então só deixa os botões mais compactos
+     em vez de escondidos: continuam todos visíveis, alcançáveis arrastando
+     a barra pro lado. */
+  .ed-actions .btn-sec{padding:6px 9px;font-size:11px;gap:4px}
   .ed-toolbar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:6px 6px;scrollbar-width:none}
   .ed-toolbar::-webkit-scrollbar{display:none}
   .ed-toolbar .tool-btn[title]::after{display:none}
