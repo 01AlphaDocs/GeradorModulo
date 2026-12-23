@@ -1503,13 +1503,16 @@ button{font-family:inherit}
             <div class="prop-row"><label>Largura</label><input type="number" id="p-w" step="0.5" oninput="ap('w',+this.value);redraw()" onfocus="this.select()"></div>
             <div class="prop-row"><label>Altura</label><input type="number" id="p-h" step="0.5" oninput="ap('h',+this.value);redraw()" onfocus="this.select()"></div>
           </div>
-          <!-- Coordenada real do texto, ao vivo — pra não precisar baixar o
-               JSON de Coordenadas e procurar o campo um por um só pra ver
-               onde a letra cai. Atualiza sozinho a cada redraw() (arrastar,
-               redimensionar, digitar, mudar alinhamento/fonte/rotação...). -->
-          <div class="prop-row" id="p-textcoords-row" style="display:none;margin-top:6px;padding:7px 9px;border-radius:7px;background:var(--surf2);border:1px dashed var(--line2)">
-            <label style="font-size:10px;color:var(--txt2);display:flex;align-items:center;gap:4px" title="Posição aproximada (fonte do navegador) onde a primeira letra do texto cai na página — mesmo cálculo de encolhe/estica e rotação do PDF final. Pra valor exato (fonte embutida de verdade), use 📐 Coordenadas JSON.">📍 Texto na página (aprox.)</label>
-            <div id="p-textcoords" style="font-size:12px;font-family:monospace;color:var(--acc2);margin-top:2px">X: — · Y: —</div>
+          <!-- Todas as coordenadas do campo, ao vivo — mesmos números que o
+               "📐 Coordenadas JSON" exportaria (campo, texto, tamanho da
+               fonte e rotação), atualizando sozinho a cada redraw() (arrastar,
+               redimensionar, digitar, mudar alinhamento/fonte/rotação...), pra
+               não precisar baixar o JSON e caçar campo por campo. -->
+          <div id="p-textcoords-row" style="display:none;margin-top:6px;padding:8px 9px;border-radius:7px;background:var(--surf2);border:1px dashed var(--line2);font-size:11px;font-family:monospace;color:var(--acc2);line-height:1.7" title="Mesmo cálculo (encolhe/estica, alinhamento, rotação em torno do centro da caixa) que bldPdf()/gP()/📐 Coordenadas JSON usam. Aqui é aproximado (fonte do navegador); pro valor exato final (fonte embutida de verdade), use 📐 Coordenadas JSON.">
+            <div style="color:var(--txt2);font-family:var(--ui);font-size:10px;margin-bottom:3px">📍 Coordenadas ao vivo (igual ao JSON)</div>
+            <div>Campo — X: <span id="p-tc-x">—</span> · Y: <span id="p-tc-y">—</span> · L: <span id="p-tc-w">—</span> · A: <span id="p-tc-h">—</span></div>
+            <div>Rotação: <span id="p-tc-rot">—</span>°</div>
+            <div id="p-tc-text-row">Texto — X: <span id="p-tc-tx">—</span> · Y: <span id="p-tc-ty">—</span> · Tam: <span id="p-tc-fs">—</span>pt</div>
           </div>
           <!-- Nudge controls -->
           <div style="margin-top:10px;border-top:1px solid var(--p3);padding-top:9px">
@@ -4023,16 +4026,30 @@ function _liveTextCoords(f){
     rx=cos*textX+sin*finalY+cx*(1-cos)+cy*sin;
     ry=-sin*textX+cos*finalY+cy*(1-cos)-cx*sin;
   }
-  return{x:Math.round(rx*100)/100,y:Math.round(ry*100)/100};
+  return{x:Math.round(rx*100)/100,y:Math.round(ry*100)/100,fontSize:fitSz};
 }
 function _updLiveTextCoords(){
   const row=document.getElementById('p-textcoords-row');if(!row)return;
   const f=A.sel?A.fields.find(x=>x.id===A.sel):null;
-  const r=f?_liveTextCoords(f):null;
-  if(!r){row.style.display='none';return;}
+  if(!f){row.style.display='none';return;}
   row.style.display='';
-  const el=document.getElementById('p-textcoords');
-  if(el)el.textContent='X: '+r.x+' · Y: '+r.y;
+  // Campo (caixa) + rotação — igual ao x/y/w/h/rotation do JSON, pra
+  // qualquer tipo de campo (texto, foto, assinatura, QR, borracha...).
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  set('p-tc-x',Math.round((f.x||0)*100)/100);
+  set('p-tc-y',Math.round((f.y||0)*100)/100);
+  set('p-tc-w',Math.round((f.w||0)*100)/100);
+  set('p-tc-h',Math.round((f.h||0)*100)/100);
+  set('p-tc-rot',Math.round((+(f.rotation||0))*100)/100);
+  // Texto (textX/textY/renderedFontSize) — só existe pra campo com texto.
+  const r=_liveTextCoords(f);
+  const textRow=document.getElementById('p-tc-text-row');
+  if(textRow)textRow.style.display=r?'':'none';
+  if(r){
+    set('p-tc-tx',r.x);
+    set('p-tc-ty',r.y);
+    set('p-tc-fs',r.fontSize);
+  }
 }
 
 // ── PILL DE CONFIRMAÇÃO: apagar campos por área ──
