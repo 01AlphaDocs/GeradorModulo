@@ -4046,8 +4046,11 @@ function _liveTextCoordsCalc(f,dispTxt,measure,exact){
   if(rot){
     const rad=rot*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
     const cx=f.x+f.w/2,cy=pgH-f.y-f.h/2;
-    rx=cos*textX+sin*finalY+cx*(1-cos)+cy*sin;
-    ry=-sin*textX+cos*finalY+cy*(1-cos)-cx*sin;
+    // Pivô = centro da caixa (cx,cy) — ver nota em _rotPush() no bldPdf()
+    // sobre o sinal correto de e/f (a versão anterior girava em torno de um
+    // ponto errado, não do centro).
+    rx=cos*textX+sin*finalY+cx*(1-cos)-cy*sin;
+    ry=-sin*textX+cos*finalY+cy*(1-cos)+cx*sin;
   }
   return{x:Math.round(rx*100)/100,y:Math.round(ry*100)/100,fontSize:fitSz,exact};
 }
@@ -7722,8 +7725,19 @@ async function bldPdf(vals){
     const rot=+(fld.rotation||0);if(!rot)return false;
     const rad=rot*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
     const cx=fld.x+fld.w/2,cy=pgH-fld.y-fld.h/2;
+    // IMPORTANTE: pra (cx,cy) ficar fixo (ser o pivô de verdade), e/f da
+    // matriz "a b c d e f cm" do PDF (x'=a*x+c*y+e; y'=b*x+d*y+f, com
+    // a=cos,b=-sin,c=sin,d=cos) têm que ser e=cx*(1-cos)-cy*sin e
+    // f=cy*(1-cos)+cx*sin. Uma versão anterior usava os sinais trocados
+    // (+cy*sin / -cx*sin) — dava uma conta que PARECIA plausível mas na
+    // prática girava em torno de um ponto bem longe do centro da caixa
+    // (verificado numericamente: um campo girando "no lugar" saía
+    // deslocado dezenas/centenas de pontos pra longe, ficando fora da
+    // área visível da página pra qualquer ângulo — por isso o campo
+    // girado "sumia" tanto no PDF/módulo quanto nas coordenadas, mesmo
+    // sem nenhum redimensionamento envolvido).
     pg.pushOperators(pushGraphicsState(),
-      concatTransformationMatrix(cos,-sin,sin,cos,cx*(1-cos)+cy*sin,cy*(1-cos)-cx*sin));
+      concatTransformationMatrix(cos,-sin,sin,cos,cx*(1-cos)-cy*sin,cy*(1-cos)+cx*sin));
     return true;
   }
   function _rotPop(pg,pushed){if(pushed)pg.pushOperators(popGraphicsState());}
@@ -7846,9 +7860,11 @@ async function bldPdf(vals){
         const rad=rot*Math.PI/180;
         const cos=Math.cos(rad),sin=Math.sin(rad);
         const cx=f.x+f.w/2, cy=_fPgH2-f.y-f.h/2;
+        // Mesmo sinal corrigido de _rotPush() (e=cx*(1-cos)-cy*sin,
+        // f=cy*(1-cos)+cx*sin) — ver comentário lá.
         _fPg2.pushOperators(
           pushGraphicsState(),
-          concatTransformationMatrix(cos,-sin,sin,cos,cx*(1-cos)+cy*sin,cy*(1-cos)-cx*sin)
+          concatTransformationMatrix(cos,-sin,sin,cos,cx*(1-cos)-cy*sin,cy*(1-cos)+cx*sin)
         );
         if(_spacedChars){
           let _scx=textX;
@@ -9565,8 +9581,11 @@ async function gP(){
         const rot=+(fld.rotation||0);if(!rot)return false;
         const rad=rot*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
         const cx=fld.x+fld.w/2,cy=pgH-fld.y-fld.h/2;
+        // e=cx*(1-cos)-cy*sin, f=cy*(1-cos)+cx*sin — mesmo sinal corrigido
+        // do bldPdf() do admin (ver comentário lá: os sinais trocados
+        // faziam o campo girar em torno de um ponto bem longe do centro).
         pg.pushOperators(pushGraphicsState(),
-          concatTransformationMatrix(cos,-sin,sin,cos,cx*(1-cos)+cy*sin,cy*(1-cos)-cx*sin));
+          concatTransformationMatrix(cos,-sin,sin,cos,cx*(1-cos)-cy*sin,cy*(1-cos)+cx*sin));
         return true;
       }
       function _rotPop(pg,pushed){if(pushed)pg.pushOperators(popGraphicsState());}
@@ -10825,8 +10844,9 @@ async function showCoordsExport(){
       if(_rot){
         const _rad=_rot*Math.PI/180,_cos=Math.cos(_rad),_sin=Math.sin(_rad);
         const _cx=f.x+f.w/2,_cy=pgH-f.y-f.h/2;
-        const _rx=_cos*textX+_sin*finalY+_cx*(1-_cos)+_cy*_sin;
-        const _ry=-_sin*textX+_cos*finalY+_cy*(1-_cos)-_cx*_sin;
+        // Mesmo sinal corrigido de _rotPush() — ver comentário no bldPdf().
+        const _rx=_cos*textX+_sin*finalY+_cx*(1-_cos)-_cy*_sin;
+        const _ry=-_sin*textX+_cos*finalY+_cy*(1-_cos)+_cx*_sin;
         base.textX=_r2(_rx);
         base.textY=_r2(_ry);
       } else {
