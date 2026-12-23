@@ -241,7 +241,8 @@ button{font-family:inherit}
      certa via JS toda vez que o menu abre. */
   position:fixed;min-width:200px;z-index:9999;
   background:var(--surf3);border:1px solid var(--line2);border-radius:var(--r-md);
-  padding:6px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px
+  padding:6px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;
+  overflow-y:auto
 }
 .ed-more-menu button{
   text-align:left;background:transparent;border:none;color:var(--txt);
@@ -4103,7 +4104,26 @@ function _posEdMoreMenu(det){
   left=Math.max(8,Math.min(left,window.innerWidth-menuW-8));
   menu.style.left=left+'px';
   menu.style.right='auto';
-  menu.style.top=Math.round(r.bottom+6)+'px';
+  // Antes só calculava "top" (sempre abrindo pra baixo). Perto do rodapé da
+  // tela, ou no celular deitado (pouca altura sobrando), o menu passava do
+  // fim da tela e os últimos botões ficavam cortados/invisíveis, sem rolagem
+  // nenhuma. Agora mede o espaço livre acima e abaixo do botão "⋯" e: abre
+  // pra baixo se couber, senão abre pra cima; e em qualquer um dos dois casos
+  // limita a altura do menu ao espaço disponível, com rolagem interna, pra
+  // nunca sair da área visível.
+  const margin=8;
+  const spaceBelow=window.innerHeight-r.bottom-margin;
+  const spaceAbove=r.top-margin;
+  const menuH=menu.scrollHeight||menu.offsetHeight||260;
+  if(menuH<=spaceBelow||spaceBelow>=spaceAbove){
+    menu.style.top=Math.round(r.bottom+6)+'px';
+    menu.style.bottom='auto';
+    menu.style.maxHeight=Math.max(120,spaceBelow)+'px';
+  }else{
+    menu.style.top='auto';
+    menu.style.bottom=Math.round(window.innerHeight-r.top+6)+'px';
+    menu.style.maxHeight=Math.max(120,spaceAbove)+'px';
+  }
 }
 // Fecha ao tocar/clicar fora (toque no iOS antigo não dispara click em tudo, então usa touchstart/mousedown)
 function _edMoreOutside(e){
