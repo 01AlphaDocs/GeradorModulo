@@ -860,6 +860,7 @@ button{font-family:inherit}
       <button class="btn-lockx locked" id="btn-lockx" onclick="toggleLockX()" title="Travar/destravar rolagem horizontal">🔒 X</button>
     </div>
     <div class="ed-actions">
+      <button class="btn btn-sec" onclick="showApplyTemplateModal()" title="Compartilhar/reaproveitar a configuração de campos (cor, fonte, máscara, categoria etc) de outro PDF/modelo já salvo, aplicando aqui neste documento">📋 Usar campos de outro modelo</button>
       <button class="btn btn-sec" id="btn-bgenhance" onclick="toggleBgEnhance()" title="Melhora nitidez e contraste do fundo — aplica ao vivo no editor e é mantido ao baixar o PDF ou gerar o módulo">✨ Melhorar fundo</button>
       <button class="btn btn-sec" onclick="showTestModal()" title="Prévia do formulário">👁 Prévia</button>
       <button class="btn btn-sec" onclick="promptSaveSession()" title="Salvar sessão com nome">💾 Salvar</button>
@@ -1683,6 +1684,21 @@ button{font-family:inherit}
     <div class="modal-foot">
       <button class="btn btn-sec" onclick="closeM('modal-copypages')">Cancelar</button>
       <button class="btn btn-acc" onclick="runCopyFieldsToPages()">⧉ Copiar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-apply-template">
+  <div class="modal" style="width:min(92vw,460px)">
+    <div class="modal-head"><h2>📋 Usar campos de outro modelo</h2><button class="btn btn-sec btn-icon" onclick="closeM('modal-apply-template')">✕</button></div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:10px">
+      <div style="background:var(--p2);border-radius:6px;padding:8px 10px;font-size:11px;color:var(--txt2);line-height:1.6">
+        Escolha um modelo já salvo — a configuração dos campos (cor, fonte, máscara, categoria, visibilidade, foto/assinatura/QR/marca d'água) é aplicada aqui comparando a posição de cada campo no papel. Funciona melhor quando este PDF tem o mesmo layout do modelo escolhido; campos sem equivalente próximo na posição não são alterados.
+      </div>
+      <div id="apply-tpl-list" style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow-y:auto"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sec" onclick="closeM('modal-apply-template')">Cancelar</button>
     </div>
   </div>
 </div>
@@ -10233,6 +10249,51 @@ function _offerTemplateMatch(){
   cw.appendChild(bar);
   document.getElementById('tmpl-match-apply').onclick=()=>{_applyTemplateConfig(d);_dismissTemplateMatchBar();};
   document.getElementById('tmpl-match-dismiss').onclick=_dismissTemplateMatchBar;
+}
+
+// ── COMPARTILHAR CAMPOS ENTRE PDFs (manual) ──
+// _offerTemplateMatch() acima só aparece sozinho quando o PDF novo bate
+// muito (≥55%) com um modelo salvo. Isto aqui é a versão manual: o admin
+// escolhe NA HORA qual modelo salvo quer reaproveitar neste PDF aberto,
+// mesmo sem bater automaticamente — reusa a mesma _applyTemplateConfig()
+// (casamento por posição) que já existe pra isso.
+function showApplyTemplateModal(){
+  const list=_sessionsLoad().filter(d=>d.fields&&d.fields.length&&d.id!==(A._curSlot||''));
+  const wrap=document.getElementById('apply-tpl-list');
+  if(!wrap)return;
+  if(!list.length){
+    wrap.innerHTML='<div style="font-size:12px;color:var(--txt2);text-align:center;padding:16px 4px">Nenhum outro modelo salvo ainda. Salve este PDF (ele vira um modelo) e volte aqui depois de configurar outro documento.</div>';
+  } else {
+    // Mostra primeiro os que mais parecem com o PDF aberto agora (mesma
+    // lógica de posição do _findMatchingTemplate), pra facilitar achar o
+    // modelo certo quando há muitos salvos.
+    const sigNew=A.mode==='image'?[]:_fieldPosSig(A.fields);
+    const scored=list.map(d=>({d,score:(A.mode==='image'||d.mode==='image')?0:_templateMatchScore(sigNew,_fieldPosSig(d.fields))}));
+    scored.sort((a,b)=>b.score-a.score);
+    wrap.innerHTML=scored.map(({d,score})=>{
+      const isAuto=d.id==='_auto';
+      const label=isAuto?'Autosave':(d.pdfName||'Modelo');
+      const nFields=(d.fields||[]).filter(f=>f&&f.type!=='erase').length;
+      const pct=Math.round(score*100);
+      const matchTag=score>=0.55?'<span style="color:var(--acc);font-weight:600">'+pct+'% parecido</span>':(score>0?pct+'% parecido':'');
+      const meta=[_fmtWhen(d.savedAt)+' atrás',nFields+' campo'+(nFields===1?'':'s'),matchTag].filter(Boolean).join(' · ');
+      return `<div class="sess-card" onclick="_applyTemplateFromPicker('${d.id}')" style="display:flex;align-items:center;gap:10px;cursor:pointer">
+        <span style="font-size:17px;flex-shrink:0">${isAuto?'🔄':'📄'}</span>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:12.5px;font-weight:600;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_esc(label)}</div>
+          <div style="font-size:10px;color:var(--txt2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${meta}</div>
+        </div>
+        <button class="btn btn-acc" style="flex-shrink:0;font-size:10px;padding:4px 8px" title="Aplicar aqui">Usar</button>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('modal-apply-template').classList.add('open');
+}
+function _applyTemplateFromPicker(id){
+  const d=_sessionsLoad().find(s=>s.id===id);
+  if(!d){ptToast('Modelo não encontrado.');return;}
+  closeM('modal-apply-template');
+  _applyTemplateConfig(d);
 }
 
 async function restoreSession(id){
