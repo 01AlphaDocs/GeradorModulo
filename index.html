@@ -44,12 +44,15 @@ body{
   color:var(--txt);
   font-family:var(--ui);
   height:100vh;
+  height:-webkit-fill-available;
+  height:100dvh;
   overflow:hidden;
   font-size:13px;
   line-height:1.5;
   -webkit-font-smoothing:antialiased;
   touch-action:manipulation
 }
+html{height:-webkit-fill-available}
 button{font-family:inherit}
 /* Evita o zoom automático do navegador ao focar um campo de texto no mobile
    (iOS/Android zoomam quando o font-size do input é menor que 16px) e também
@@ -65,7 +68,7 @@ button{font-family:inherit}
 ::-webkit-scrollbar-thumb:hover{background:var(--surf3)}
 *{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 
-.screen{display:none;height:100vh;overflow:hidden;flex-direction:column}
+.screen{display:none;height:100vh;height:-webkit-fill-available;height:100dvh;overflow:hidden;flex-direction:column}
 .screen.active{display:flex}
 
 /* ── LOGIN ── */
@@ -730,6 +733,14 @@ button{font-family:inherit}
 }
 @media(max-height:760px) and (max-width:700px){
   .ed-toolbar{width:72px}
+}
+/* Altura muito curta (ex.: iPhone pequeno em paisagem, ou barra do navegador
+   ainda visível comendo parte da tela): 3 colunas, régua ainda mais baixa. */
+@media(max-height:430px){
+  .dock-row{grid-template-columns:1fr 1fr 1fr}
+  .ed-toolbar .tool-btn{height:28px;min-height:28px}
+  .ed-toolbar .tool-btn .ti{font-size:13px}
+  .dock-grp{padding:0 0 4px;margin-bottom:4px}
 }
 
 /* ── Estilo do texto: botões B / I ── */
