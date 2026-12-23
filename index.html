@@ -7484,23 +7484,6 @@ async function bldPdf(vals){
     _needNorm=true; // Helvetica only handles ASCII — normalize accented chars
   }
   const _normAscii=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'');
-  const{pushGraphicsState,popGraphicsState,concatTransformationMatrix,
-        moveTo:_mt,lineTo:_lt,closePath:_cp,clip:_cl,endPath:_ep}=PDFLib;
-  // Matriz de rotação em torno do CENTRO da caixa do campo — mesmo pivô usado
-  // pelo editor ao vivo (ctx.translate(centro);ctx.rotate(...)) e pelo texto
-  // mais abaixo. Sem isso, cada passo (fundo, foto, assinatura, QR) desenhava
-  // reto mesmo com o campo girado no editor: só o texto girava no PDF final,
-  // o resto ficava "preso" na orientação original — daí o campo girado sair
-  // do lugar/ângulo mostrado ao vivo assim que o módulo/PDF era gerado.
-  function _rotPush(pg,fld,pgH){
-    const rot=+(fld.rotation||0);if(!rot)return false;
-    const rad=rot*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
-    const cx=fld.x+fld.w/2,cy=pgH-fld.y-fld.h/2;
-    pg.pushOperators(pushGraphicsState(),
-      concatTransformationMatrix(cos,-sin,sin,cos,cx*(1-cos)+cy*sin,cy*(1-cos)-cx*sin));
-    return true;
-  }
-  function _rotPop(pg,pushed){if(pushed)pg.pushOperators(popGraphicsState());}
   // Pass 1: erase — wipe every editable field area before writing so original
   // PDF content doesn't bleed through under the new values.
   function _pdfRRect(x,y,w,h,r){
@@ -7525,14 +7508,14 @@ async function bldPdf(vals){
     if(f.eraseColor!=='transparent'){
       const c=h2r(f.eraseColor||'#ffffff');
       const br=+(f.borderRadius||0);
-      const _rp=_rotPush(_fPg,f,_fPgH);
       const path=br>0?_pdfRRect(f.x,yb,f.w,f.h,br):null;
       if(path){try{_fPg.drawSvgPath(path,{color:rgb(c[0],c[1],c[2])});}catch(_){_fPg.drawRectangle({x:f.x,y:yb,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}}
       else{_fPg.drawRectangle({x:f.x,y:yb,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}
-      _rotPop(_fPg,_rp);
     }
   }
   // Pass 2: text, state, select, static
+  const{pushGraphicsState,popGraphicsState,concatTransformationMatrix,
+        moveTo:_mt,lineTo:_lt,closePath:_cp,clip:_cl,endPath:_ep}=PDFLib;
   for(const f of A.fields){
     if(!['text','state','select','radio','toggle','static','timestamp'].includes(f.type))continue;
     let v=(f.type==='static'?f.defaultValue
@@ -7658,11 +7641,8 @@ async function bldPdf(vals){
     const file=A._photoFiles[f.id];if(!file)continue;
     try{
       const _fPg3=A.mode==='pdf'&&A.totalPages>1?doc.getPage(Math.min(f.pageIndex||0,doc.getPageCount()-1)):page;
-      const _hPg3=_fPg3.getSize().height;
       const pdfImg=await _admEmbedImg(doc,file);
-      const _rp3=_rotPush(_fPg3,f,_hPg3);
-      _fPg3.drawImage(pdfImg,{x:f.x,y:_hPg3-f.y-f.h,width:f.w,height:f.h});
-      _rotPop(_fPg3,_rp3);
+      _fPg3.drawImage(pdfImg,{x:f.x,y:_fPg3.getSize().height-f.y-f.h,width:f.w,height:f.h});
     }catch(_){}
   }
   // Pass 4: signature fields
@@ -7671,13 +7651,10 @@ async function bldPdf(vals){
     const dataUrl=A._sigDataUrls[f.id];if(!dataUrl)continue;
     try{
       const _fPg4=A.mode==='pdf'&&A.totalPages>1?doc.getPage(Math.min(f.pageIndex||0,doc.getPageCount()-1)):page;
-      const _hPg4=_fPg4.getSize().height;
       const raw=atob(dataUrl.split(',')[1]);const sd=new Uint8Array(raw.length);
       for(let i=0;i<raw.length;i++)sd[i]=raw.charCodeAt(i);
       const img=await doc.embedPng(sd);
-      const _rp4=_rotPush(_fPg4,f,_hPg4);
-      _fPg4.drawImage(img,{x:f.x,y:_hPg4-f.y-f.h,width:f.w,height:f.h,opacity:0.9});
-      _rotPop(_fPg4,_rp4);
+      _fPg4.drawImage(img,{x:f.x,y:_fPg4.getSize().height-f.y-f.h,width:f.w,height:f.h,opacity:0.9});
     }catch(_){}
   }
   // Pass 5: QR code fields (link fixo ou "QR com foto" — gera link automático com dados+foto)
@@ -7695,10 +7672,7 @@ async function bldPdf(vals){
       const qe=await doc.embedPng(qb);
       const side=Math.min(f.w,f.h);
       const _fPg5=A.mode==='pdf'&&A.totalPages>1?doc.getPage(Math.min(f.pageIndex||0,doc.getPageCount()-1)):page;
-      const _hPg5=_fPg5.getSize().height;
-      const _rp5=_rotPush(_fPg5,f,_hPg5);
-      _fPg5.drawImage(qe,{x:f.x+(f.w-side)/2,y:_hPg5-f.y-f.h+(f.h-side)/2,width:side,height:side});
-      _rotPop(_fPg5,_rp5);
+      _fPg5.drawImage(qe,{x:f.x+(f.w-side)/2,y:_fPg5.getSize().height-f.y-f.h+(f.h-side)/2,width:side,height:side});
     }catch(_){}
   }
   return await doc.save();
@@ -9328,28 +9302,10 @@ async function gP(){
     const _drawErrs=[]; // diagn\u00f3stico vis\u00edvel \u2014 ver mensagem exibida ap\u00f3s a gera\u00e7\u00e3o, logo abaixo deste bloco
     await st('l3',async()=>{
       const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'?');
-      const{pushGraphicsState,popGraphicsState,concatTransformationMatrix,moveTo:_mt,lineTo:_lt,closePath:_cp,clip:_cl,endPath:_ep}=PDFLib;
-      // Mesmo pivô de rotação do editor ao vivo (gira em torno do CENTRO da
-      // caixa do campo) — ver _rotPush/_rotPop equivalentes no bldPdf() do
-      // admin. Sem isso, um campo girado no editor saía reto (ou, no caso do
-      // texto, girado em torno do ponto errado) no módulo gerado.
-      function _rotPush(pg,fld,pgH){
-        const rot=+(fld.rotation||0);if(!rot)return false;
-        const rad=rot*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
-        const cx=fld.x+fld.w/2,cy=pgH-fld.y-fld.h/2;
-        pg.pushOperators(pushGraphicsState(),
-          concatTransformationMatrix(cos,-sin,sin,cos,cx*(1-cos)+cy*sin,cy*(1-cos)-cx*sin));
-        return true;
-      }
-      function _rotPop(pg,pushed){if(pushed)pg.pushOperators(popGraphicsState());}
+      const{pushGraphicsState,popGraphicsState,moveTo:_mt,lineTo:_lt,closePath:_cp,clip:_cl,endPath:_ep}=PDFLib;
       for(const f of FIELDS){
         if(f.type==='draw')continue;
-        if(f.eraseColor!=='transparent'){
-          const{p:_pE,h:_hE}=pgFor(f);const c=h2r(f.eraseColor||'#ffffff');
-          const _rpE=_rotPush(_pE,f,_hE);
-          _pE.drawRectangle({x:f.x,y:_hE-f.y-f.h,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});
-          _rotPop(_pE,_rpE);
-        }
+        if(f.eraseColor!=='transparent'){const{p:_pE,h:_hE}=pgFor(f);const c=h2r(f.eraseColor||'#ffffff');_pE.drawRectangle({x:f.x,y:_hE-f.y-f.h,width:f.w,height:f.h,color:rgb(c[0],c[1],c[2])});}
       }
       for(const f of FIELDS){
         if(!['text','state','select','radio','toggle','static','timestamp'].includes(f.type))continue;
@@ -9404,22 +9360,19 @@ async function gP(){
           textX=ta==='left'?f.x+2+tox:ta==='center'?f.x+f.w/2-tw/2+tox:f.x+f.w-tw-2+tox;}catch(e){textX=f.x+2+tox;_drawErrs.push(f.id+' (posição): '+e.message);}
         textX=Math.max(f.x,textX);const finalY=Math.max(1,textY+toy);
         try{
-          // Girado: gira em torno do CENTRO da caixa (mesmo pivô do editor e
-          // do bldPdf do admin) em vez de recortar num retângulo reto e girar
-          // cada letra no próprio ponto de desenho — isso cortava o texto
-          // girado (clip reto) e ainda o desenhava fora do lugar (pivô errado).
-          const _rpT=_rotPush(_pT,f,_hT);
-          if(!_rpT)_pT.pushOperators(pushGraphicsState(),_mt(f.x,_hT-f.y-f.h),_lt(f.x+f.w,_hT-f.y-f.h),_lt(f.x+f.w,_hT-f.y),_lt(f.x,_hT-f.y),_cp(),_cl(),_ep());
+          _pT.pushOperators(pushGraphicsState(),_mt(f.x,_hT-f.y-f.h),_lt(f.x+f.w,_hT-f.y-f.h),_lt(f.x+f.w,_hT-f.y),_lt(f.x,_hT-f.y),_cp(),_cl(),_ep());
           if(_spacedChars){
             let _scx3=textX;
             for(let _i=0;_i<_spacedChars.length;_i++){
               const _ch=_spacedChars[_i];
               const _dOptC={x:_scx3,y:finalY,size:fitSz,font:_uf,color:rgb(c[0],c[1],c[2])};
+              if(+f.rotation)_dOptC.rotate=PDFLib.degrees(+f.rotation);
               try{_pT.drawText(_ch,_dOptC);}catch(_){}
               _scx3+=_uf.widthOfTextAtSize(_ch,fitSz)+_spacedGap;
             }
           } else {
             const _dOpt={x:textX,y:finalY,size:fitSz,font:_uf,color:rgb(c[0],c[1],c[2])};
+            if(+f.rotation)_dOpt.rotate=PDFLib.degrees(+f.rotation);
             _pT.drawText(v,_dOpt);
           }
           _pT.pushOperators(popGraphicsState());
@@ -9446,9 +9399,7 @@ async function gP(){
           const qe=await doc.embedPng(qb);
           const side=Math.min(f.w,f.h);
           const{p:_pQ,h:_hQ}=pgFor(f);
-          const _rpQ=_rotPush(_pQ,f,_hQ);
           _pQ.drawImage(qe,{x:f.x+(f.w-side)/2,y:_hQ-f.y-f.h+(f.h-side)/2,width:side,height:side});
-          _rotPop(_pQ,_rpQ);
         }catch(e){console.warn('QR:',e.message);}
       }
       for(const f of FIELDS){
@@ -9488,9 +9439,7 @@ async function gP(){
             });
           }
           const{p:_pP,h:_hP}=pgFor(f);
-          const _rpP=_rotPush(_pP,f,_hP);
           _pP.drawImage(pdfImg,{x:f.x,y:_hP-f.y-f.h,width:f.w,height:f.h});
-          _rotPop(_pP,_rpP);
         }catch(_){}
       }
       for(const f of FIELDS){
@@ -9498,10 +9447,7 @@ async function gP(){
         const cv=document.getElementById('sg_'+f.id);if(!cv)continue;
         try{const b64=_sgAutocrop(cv).split(',')[1];const raw=atob(b64);const sd=new Uint8Array(raw.length);
           for(let i=0;i<raw.length;i++)sd[i]=raw.charCodeAt(i);
-          const img=await doc.embedPng(sd);const{p:_pS,h:_hS}=pgFor(f);
-          const _rpS=_rotPush(_pS,f,_hS);
-          _pS.drawImage(img,{x:f.x,y:_hS-f.y-f.h,width:f.w,height:f.h,opacity:0.9});
-          _rotPop(_pS,_rpS);}catch(_){}
+          const img=await doc.embedPng(sd);const{p:_pS,h:_hS}=pgFor(f);_pS.drawImage(img,{x:f.x,y:_hS-f.y-f.h,width:f.w,height:f.h,opacity:0.9});}catch(_){}
       }
     });
     await st('l4',async()=>{_pbClean=await doc.save();});
