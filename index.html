@@ -742,6 +742,16 @@ button{font-family:inherit}
   .ed-toolbar .tool-btn .ti{font-size:13px}
   .dock-grp{padding:0 0 4px;margin-bottom:4px}
 }
+/* Celular deitado (landscape): a altura some quase toda — aqui é onde mais
+   sobra largura e falta altura, então vale apertar ainda mais forte, em
+   4 colunas, pra régua inteira caber sem precisar rolar. */
+@media(max-height:430px) and (orientation:landscape){
+  .ed-toolbar{width:108px;padding:4px 6px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+  .dock-row{grid-template-columns:1fr 1fr 1fr 1fr;gap:2px}
+  .ed-toolbar .tool-btn{height:24px;min-height:24px}
+  .ed-toolbar .tool-btn .ti{font-size:12px}
+  .dock-grp{padding:0 0 2px;margin-bottom:2px}
+}
 
 /* ── Estilo do texto: botões B / I ── */
 .sty-row{display:flex;gap:4px}
