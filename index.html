@@ -672,7 +672,12 @@ button{font-family:inherit}
 .ed-toolbar{
   width:80px;height:auto;flex-direction:column;flex-wrap:nowrap;align-items:stretch;
   padding:10px 8px;gap:0;background:var(--surf);border-right:1px solid var(--line);border-bottom:none;
-  overflow-y:auto;overflow-x:hidden;flex-shrink:0
+  overflow-y:auto;overflow-x:hidden;flex-shrink:0;min-height:0;
+  /* iOS: rolagem por inércia de verdade dentro da régua de ferramentas, sem
+     "puxar" a página toda (overscroll-behavior), e respiro no fim pra não
+     ficar colado na barra de gestos/home indicator do iPhone. */
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding-bottom:max(10px,env(safe-area-inset-bottom))
 }
 .ed-toolbar.collapsed{width:0;padding:0;border:none;overflow:hidden}
 .dock-grp{flex-direction:column;align-items:stretch;gap:3px;padding:0 0 8px;margin-bottom:8px;border-right:none;border-bottom:1px solid var(--line)}
@@ -706,6 +711,25 @@ button{font-family:inherit}
 @media(max-width:700px){
   .ed-toolbar{width:46px}
   .ed-toolbar .tool-btn{height:34px;min-height:34px}
+}
+/* Em telas baixas (celular em pé, iPhone incluso) a régua de ferramentas de
+   1 coluna só (27 botões empilhados) passa facilmente de 1000px de altura —
+   bem mais que a tela visível — e ficava cortada embaixo mesmo com rolagem,
+   porque no iOS a rolagem por inércia dentro de uma faixa fina de flexbox é
+   pouco perceptível/confiável. Em 2 colunas a altura total cai quase pela
+   metade, então a régua inteira passa a caber (ou sobra bem pouco pra rolar)
+   em qualquer iPhone, do SE ao Pro Max, retrato ou paisagem.
+   max-height cobre o celular deitado também (onde a largura passa de 700px
+   mas a altura é baixa). */
+@media(max-height:760px){
+  .ed-toolbar{width:84px}
+  .dock-row{grid-template-columns:1fr 1fr;gap:3px}
+  .ed-toolbar .tool-btn{height:32px;min-height:32px}
+  .ed-toolbar .tool-btn .ti{font-size:14px}
+  .dock-grp{padding:0 0 5px;margin-bottom:5px}
+}
+@media(max-height:760px) and (max-width:700px){
+  .ed-toolbar{width:72px}
 }
 
 /* ── Estilo do texto: botões B / I ── */
@@ -1135,6 +1159,11 @@ button{font-family:inherit}
                 style="background:var(--p3);border:1px solid var(--p3);border-radius:4px;color:var(--acc);cursor:pointer;font-size:11px;padding:2px 7px;flex-shrink:0">📋</button>
             </div>
             <div id="p-sync-status" style="font-size:10px;color:var(--txt3);margin-top:2px;min-height:14px"></div>
+          </div>
+          <!-- Status do vínculo entre páginas (ver runCopyFieldsToPages / pageLinkId) -->
+          <div class="prop-row" id="p-pagelink-status" style="display:none;background:var(--p2);border-radius:6px;padding:6px 8px;align-items:center;gap:6px;flex-direction:row;justify-content:space-between">
+            <span style="font-size:10.5px;color:var(--txt2)"></span>
+            <button onclick="unlinkPageSync()" title="Parar de sincronizar este campo com as cópias nas outras páginas" style="background:none;border:1px solid var(--line2);border-radius:4px;color:var(--txt2);cursor:pointer;font-size:10.5px;padding:2px 6px;flex-shrink:0;white-space:nowrap">Desvincular</button>
           </div>
           <!-- Auto-fill para o campo selecionado -->
           <button class="btn-autofill" onclick="autoFillSelected()">🎲 Gerar valor automático</button>
@@ -1645,6 +1674,10 @@ button{font-family:inherit}
           <option value="skip">Pular (não duplica)</option>
           <option value="add">Copiar mesmo assim (duplica)</option>
         </select>
+      </div>
+      <div class="tog-row" title="Depois de copiar, editar o campo aqui (cor, fonte, tamanho, texto, opções etc) atualiza automaticamente as cópias nas outras páginas — e vice-versa. A posição (x/y) de cada página continua independente.">
+        <span style="font-size:11px;color:var(--txt2)">🔗 Manter sincronizado entre as páginas</span>
+        <div class="tog" id="t-cpsync" onclick="this.classList.toggle('on')"></div>
       </div>
     </div>
     <div class="modal-foot">
@@ -2417,6 +2450,7 @@ function showCopyFieldsModal(){
   if(whatSel)whatSel.value=selN>0?'sel':'all';
   const onePageInp=document.getElementById('cp-onepage');
   if(onePageInp){onePageInp.max=A.totalPages;onePageInp.value=A.curPage===0?2:1;}
+  const cpSyncEl=document.getElementById('t-cpsync');if(cpSyncEl)cpSyncEl.classList.remove('on');
   _cpUpdInfo();
   document.getElementById('modal-copypages').classList.add('open');
 }
@@ -2430,6 +2464,8 @@ function runCopyFieldsToPages(){
   const target=document.getElementById('cp-target').value;
   const dupeMode=document.getElementById('cp-dupe').value;
   const onePageN=Math.max(1,Math.min(A.totalPages,+document.getElementById('cp-onepage').value||1))-1;
+  const keepSyncEl=document.getElementById('t-cpsync');
+  const keepSync=!!(keepSyncEl&&keepSyncEl.classList.contains('on'));
 
   let source;
   if(what==='sel'){
@@ -2448,6 +2484,15 @@ function runCopyFieldsToPages(){
   }
   if(!targets.length){ptToast('Nenhuma página destino válida.');return;}
 
+  // "Manter sincronizado": cada campo-fonte ganha um pageLinkId próprio (se
+  // ainda não tiver) — todas as cópias feitas a partir dele, em qualquer
+  // página, compartilham esse id. Editar qualquer um deles (ap/apBlur/togP)
+  // propaga a mudança pros outros do mesmo pageLinkId — ver _pageLinkPropagate().
+  if(keepSync){
+    for(const src of source){
+      if(!src.pageLinkId){A._plid=(A._plid||0)+1;src.pageLinkId='pl'+A._plid;}
+    }
+  }
   let added=0,skipped=0;
   for(const pIdx of targets){
     const existing=A.fields.filter(f=>(f.pageIndex||0)===pIdx);
@@ -2458,13 +2503,14 @@ function runCopyFieldsToPages(){
       }
       A._fid++;
       const clone={...src,id:'u'+A._fid,pageIndex:pIdx,layoutGroupId:''};
+      if(!keepSync)clone.pageLinkId='';
       A.fields.push(clone);
       added++;
     }
   }
   saveH();updFL();redraw();
   closeM('modal-copypages');
-  ptToast('⧉ '+added+' campo(s) copiado(s)'+(skipped?' · '+skipped+' ignorado(s) por já existir':''));
+  ptToast('⧉ '+added+' campo(s) copiado(s)'+(skipped?' · '+skipped+' ignorado(s) por já existir':'')+(keepSync?' · 🔗 sincronizados':''));
 }
 
 // ── CONFIGURAR CAMPOS EM LOTE (lista/tabela, sem abrir cada um no canvas) ──
@@ -4289,6 +4335,13 @@ function omUp(e){
     }
     A.dpts=[];redraw();
   }
+  if(A.drag.rsz){
+    // Redimensionar por arraste não passa por ap()/apBlur() — propaga
+    // largura/altura pros campos sincronizados (pageLinkId) manualmente,
+    // uma vez só, ao soltar (não a cada pixel do arraste).
+    const rf=A.fields.find(x=>x.id===A.drag.fid);
+    if(rf&&rf.pageLinkId){_pageLinkPropagate(rf,'w',rf.w);_pageLinkPropagate(rf,'h',rf.h);}
+  }
   if(A.drag.mv||A.drag.rsz||A.drag.mvmulti){saveH();updFL();}
   if(A.drag.cr){
     const d=A.drag;
@@ -4462,7 +4515,7 @@ function nF(type,x,y,w,h){
   return{id:'u'+A._fid,type,x,y,w,h,label:(lbl[type]||type)+' '+A._fid,
     fontSize:10,fontFamily:'Arial',color:'#000000',eraseColor:'#ffffff',
     bold:false,uppercase:false,required:false,defaultValue:defVal,placeholder:defPh,
-    rotation:0,locked:false,textAlign:'left',textOffsetX:0,textOffsetY:0,fixedFontSize:false,
+    rotation:0,locked:false,textAlign:'left',textOffsetX:0,textOffsetY:0,fixedFontSize:false,pageLinkId:'',
     categoryId:catId,selectOptions:defOpts,drawPts:[],
     genBtn:true,genMode:'fixed',genValue:(type==='timestamp'?'datahora':''),genMaxLen:11,genAlpha:true,genPrefix:'',
     maxLen:0,formHidden:type==='timestamp',readOnly:false,previewText:'',useTemplate:false,templateStr:'',templateLabel:'',mask:'',
@@ -4576,6 +4629,7 @@ function selF(id){
     // syncId
     const psync=document.getElementById('p-sync');if(psync)psync.value=f.syncId||'';
     updSyncStatus(f);
+    updPageLinkStatus(f);
     // sync lock button
     const lkbtn=document.getElementById('btn-lkf');
     if(lkbtn){lkbtn.classList.toggle('locked-field',!!f.locked);lkbtn.title=f.locked?'Campo travado — clique para destravar':'Travar campo';}
@@ -4671,6 +4725,29 @@ function updTsPreview(){
   // Guarda o exemplo em defaultValue só para aparecer no canvas do editor — nunca usado na geração real
   if(A.sel){const f=A.fields.find(x=>x.id===A.sel);if(f&&f.type==='timestamp'){f.defaultValue=_tsFormat(fmt);redraw();}}
 }
+// ── SINCRONIA ENTRE PÁGINAS (pageLinkId) ──
+// Campos copiados com "🔗 Manter sincronizado" (runCopyFieldsToPages) saem
+// com o mesmo pageLinkId. Qualquer alteração de propriedade num deles se
+// propaga pros outros do mesmo pageLinkId, em qualquer página — EXCETO
+// posição (x/y) e identidade (id/pageIndex), que continuam independentes
+// por página.
+const _PAGE_LINK_EXCLUDE=new Set(['x','y','id','pageIndex']);
+function _pageLinkPropagate(f,k,v){
+  if(!f.pageLinkId||_PAGE_LINK_EXCLUDE.has(k))return;
+  A.fields.forEach(o=>{if(o.id!==f.id&&o.pageLinkId===f.pageLinkId)o[k]=v;});
+}
+function unlinkPageSync(){
+  if(!A.sel)return;const f=A.fields.find(x=>x.id===A.sel);if(!f||!f.pageLinkId)return;
+  f.pageLinkId='';saveH();updFL();ptToast('🔗 Campo desvinculado — não sincroniza mais com as outras páginas');
+  updPageLinkStatus(f);
+}
+function updPageLinkStatus(f){
+  const el=document.getElementById('p-pagelink-status');if(!el)return;
+  if(!f||!f.pageLinkId){el.style.display='none';return;}
+  const n=A.fields.filter(x=>x.pageLinkId===f.pageLinkId&&x.id!==f.id).length;
+  el.style.display='flex';
+  el.querySelector('span').textContent='🔗 Sincronizado com '+n+' campo(s) em outra(s) página(s)';
+}
 function ap(k,v){
   if(!A.sel)return;const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
   f[k]=v;
@@ -4681,6 +4758,7 @@ function ap(k,v){
       A.fields.forEach(s=>{if(s.syncId===f.syncId&&s.id!==f.id)s.defaultValue=v;});
     }
   }
+  _pageLinkPropagate(f,k,v);
   // When syncId changes, update status display
   if(k==='syncId')updSyncStatus(f);
   if(k==='type')saveH();
@@ -4695,6 +4773,7 @@ function apBlur(k,v){
       A.fields.forEach(s=>{if(s.syncId===f.syncId&&s.id!==f.id)s.defaultValue=v;});
     }
   }
+  _pageLinkPropagate(f,k,v);
   if(k==='syncId')updSyncStatus(f);
   saveH();redraw();updFL();
 }
@@ -4860,6 +4939,7 @@ function togP(k,tid){
   const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
   f[k]=!f[k];setTog(tid,f[k]);
   if(k==='formHidden')_fillHiddenDefaultFromPlaceholder(f);
+  _pageLinkPropagate(f,k,f[k]);
   // Propagate to multiSel group if active
   if(A.multiSel.size>1){
     A.multiSel.forEach(id=>{if(id!==A.sel){const ff=A.fields.find(x=>x.id===id);if(ff){ff[k]=f[k];if(k==='formHidden')_fillHiddenDefaultFromPlaceholder(ff);}}});
