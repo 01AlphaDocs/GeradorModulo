@@ -2363,7 +2363,7 @@ async function loadImgFile(file){
 async function renderPage(){
   // Invalidate PDF text mode caches whenever the base page is re-rendered
   if(typeof PT!=='undefined'){
-    PT._bgCanvas=null;PT._rawCanvas=null;
+    PT._bgCanvas=null;PT._rawCanvas=null;PT._workCanvas=null;
     // If the page changed since last extraction, discard live state so _ptInitPage re-runs
     if(PT._lastPage!==-1&&PT._lastPage!==A.curPage){
       PT.groups=[];PT.eraseRegions=[];PT.moveRegions=[];PT.selGrp=null;PT.hist=[];
@@ -10878,33 +10878,55 @@ function _ptRebuildCanvas(){
   if(!c||!PT._rawCanvas||!PT._bgCanvas)return;
   const ctx=c.getContext('2d');
   const dpr=PT._dpr;
-  // Fill with raw render
   ctx.setTransform(1,0,0,1,0,0);
-  ctx.drawImage(PT._rawCanvas,0,0);
+
+  // Antes, o "carimbo" de cada Mover sempre pegava os pixels direto do PDF
+  // ORIGINAL intocado (PT._rawCanvas) — certo pra um único Mover, mas quebrava
+  // ao mover um pedaço e, em seguida, tentar mover de novo o que ficou ali
+  // (ou algo que passou a aparecer depois da 1ª edição): sempre voltava a
+  // pegar o conteúdo original daquele lugar, não o que estava REALMENTE
+  // visível depois da edição anterior. Agora usa um canvas de trabalho que
+  // vai acumulando cada edição NA ORDEM (apagar, depois mover), e cada Mover
+  // sempre captura a origem a partir desse acumulado — então um Mover feito
+  // depois de outro (ou depois de um Apagar) já pega o estado atualizado.
+  let work=PT._workCanvas;
+  if(!work||work.width!==PT._rawCanvas.width||work.height!==PT._rawCanvas.height){
+    work=document.createElement('canvas');
+    work.width=PT._rawCanvas.width;work.height=PT._rawCanvas.height;
+    PT._workCanvas=work;
+  }
+  const wctx=work.getContext('2d');
+  wctx.setTransform(1,0,0,1,0,0);
+  wctx.drawImage(PT._rawCanvas,0,0);
   const TEXT_TOP=0.78,TEXT_BOT=0.20;
   // Apply pixel erase regions
   for(const r of PT.eraseRegions){
     const w=r.x2-r.x1,h=r.y2-r.y1;
-    if(w>0&&h>0)ctx.drawImage(PT._bgCanvas,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
+    if(w>0&&h>0)wctx.drawImage(PT._bgCanvas,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
   }
-  // Apply moved blocks: patch the original spot with clean background, then
-  // stamp the originally-captured pixels (ink + background) at the new spot.
+  // Apply moved blocks: capture what's CURRENTLY at the source (já refletindo
+  // apagar/mover anteriores), patch that spot with clean background, then
+  // stamp the captured pixels at the new spot.
   for(const r of PT.moveRegions){
     const w=r.x2-r.x1,h=r.y2-r.y1;
     if(w<=0||h<=0)continue;
-    ctx.drawImage(PT._bgCanvas,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
-    ctx.drawImage(PT._rawCanvas,r.x1,r.y1,w,h,r.x1+r.dx,r.y1+r.dy,w,h);
+    const srcSnap=document.createElement('canvas');
+    srcSnap.width=w;srcSnap.height=h;
+    srcSnap.getContext('2d').drawImage(work,r.x1,r.y1,w,h,0,0,w,h);
+    wctx.drawImage(PT._bgCanvas,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
+    wctx.drawImage(srcSnap,0,0,w,h,r.x1+r.dx,r.y1+r.dy,w,h);
   }
   // Apply group edits / deletions
   for(const g of PT.groups){
     if(g.deleted){
-      if(!g.added)g.members.forEach(m=>_ptEraseOrig(ctx,PT._bgCanvas,m.orig,TEXT_TOP,TEXT_BOT));
-      _ptEraseGroupPixels(ctx,PT._bgCanvas,g,c.width,c.height);
+      if(!g.added)g.members.forEach(m=>_ptEraseOrig(wctx,PT._bgCanvas,m.orig,TEXT_TOP,TEXT_BOT));
+      _ptEraseGroupPixels(wctx,PT._bgCanvas,g,c.width,c.height);
     } else if(g.edited||g.added){
-      if(!g.added)g.members.forEach(m=>_ptEraseOrig(ctx,PT._bgCanvas,m.orig,TEXT_TOP,TEXT_BOT));
-      _ptDrawGroup(ctx,g,PT._scale);
+      if(!g.added)g.members.forEach(m=>_ptEraseOrig(wctx,PT._bgCanvas,m.orig,TEXT_TOP,TEXT_BOT));
+      _ptDrawGroup(wctx,g,PT._scale);
     }
   }
+  ctx.drawImage(work,0,0);
 }
 
 function _ptEraseOrig(ctx,cbg,orig,TEXT_TOP,TEXT_BOT){
@@ -11330,10 +11352,18 @@ function _ptFinishMoveSelection(){
   if(x2-x1<6||y2-y1<6){PT.move.phase='idle';_ptMoveHintUpdate();return;}
   PT.move.x1=x1;PT.move.y1=y1;PT.move.w=x2-x1;PT.move.h=y2-y1;
   // Snapshot do pedaço (fundo+tinta) num canvas à parte, só pra mostrar o
-  // fantasma arrastável — o carimbo final em si usa PT._rawCanvas direto.
+  // fantasma arrastável. Importante: pega do canvas de trabalho acumulado
+  // (PT._workCanvas, já refletindo qualquer Apagar/Mover anterior) — ou, se
+  // ainda não existir, do próprio canvas visível (pdf-canvas) — e NUNCA do
+  // PDF original intocado (PT._rawCanvas). Antes, pegar sempre do original
+  // fazia o fantasma (e o carimbo final, calculado do mesmo jeito em
+  // _ptRebuildCanvas) mostrar o conteúdo de ANTES de qualquer edição —
+  // por isso mover um pedaço e tentar mover de novo o que ficou ali (ou o
+  // que apareceu por baixo) sempre "reconhecia" o lugar errado.
+  const srcCanvas=PT._workCanvas||document.getElementById('pdf-canvas')||PT._rawCanvas;
   const snapCv=document.createElement('canvas');
   snapCv.width=PT.move.w;snapCv.height=PT.move.h;
-  snapCv.getContext('2d').drawImage(PT._rawCanvas,x1,y1,PT.move.w,PT.move.h,0,0,PT.move.w,PT.move.h);
+  snapCv.getContext('2d').drawImage(srcCanvas,x1,y1,PT.move.w,PT.move.h,0,0,PT.move.w,PT.move.h);
   const ghost=_ptMoveGhostEl();
   ghost.style.backgroundImage=`url(${snapCv.toDataURL('image/png')})`;
   ghost.style.backgroundSize='100% 100%';
@@ -11502,7 +11532,7 @@ function _ptSetToolHook(t){
     closePdfSB();
     // Clear live state — renderPage() will also clear bgCanvas/rawCanvas
     PT.groups=[];PT.eraseRegions=[];PT.moveRegions=[];PT.selGrp=null;PT.hist=[];PT._lastPage=-1;
-    PT._bgCanvas=null;PT._rawCanvas=null;
+    PT._bgCanvas=null;PT._rawCanvas=null;PT._workCanvas=null;
     // Navigate
     await _orig(dir);
     // Re-extract for new page if in PDF text mode
