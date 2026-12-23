@@ -4214,15 +4214,35 @@ function hitTest(cp){
 }
 function hdlHit(cp,f){
   if(A.lockSize||f.locked)return null; // size locked or field locked — no resize
-  const pts=[['nw',f.x,f.y],['n',f.x+f.w/2,f.y],['ne',f.x+f.w,f.y],['e',f.x+f.w,f.y+f.h/2],
-    ['se',f.x+f.w,f.y+f.h],['s',f.x+f.w/2,f.y+f.h],['sw',f.x,f.y+f.h],['w',f.x,f.y+f.h/2]];
+  // Handles são desenhados GIRADOS junto com o campo (drawHandlesRotated),
+  // mas antes este teste de clique comparava sempre contra as posições SEM
+  // rotação — clicar numa alça visualmente girada não batia com nenhuma (ou
+  // batia com a errada), e o redimensionamento que vinha depois (omMove)
+  // tratava o arraste do mouse como se o campo não estivesse girado, saindo
+  // com tamanho/posição bem diferente do esperado. Agora o ponto clicado é
+  // levado pro referencial LOCAL do campo (desgirando em torno do centro)
+  // antes de comparar com as 8 posições — mesma ideia de drawHandlesRotated,
+  // só que de trás pra frente.
+  const ptX=cp.x/A.sc,ptY=cp.y/A.sc;
+  const rot=(f.rotation||0)*Math.PI/180;
+  const cx=f.x+f.w/2,cy=f.y+f.h/2;
+  let lx=ptX-cx,ly=ptY-cy;
+  if(rot){
+    const cos=Math.cos(rot),sin=Math.sin(rot);
+    const dx=lx,dy=ly;
+    lx=dx*cos+dy*sin;
+    ly=-dx*sin+dy*cos;
+  }
+  const hw=f.w/2,hh=f.h/2;
+  const pts=[['nw',-hw,-hh],['n',0,-hh],['ne',hw,-hh],['e',hw,0],
+    ['se',hw,hh],['s',0,hh],['sw',-hw,hh],['w',-hw,0]];
   // Tolerância de clique reduzida (era 16..20/sc) — acompanha a alça menor
   // (7px) de cima. A tolerância grande antiga fazia o clique "roubar" pra
   // alça mesmo mirando perto da borda do campo, atrapalhando ajuste fino
   // perto de outro campo. 10/sc com piso de 9 ainda garante que dá pra
   // mirar com o dedo no celular, só não é tão generosa a ponto de atrapalhar.
   const tol=Math.max(9,10/Math.max(A.sc,0.01));
-  for(const[n,hx,hy]of pts){if(Math.abs(cp.x/A.sc-hx)<tol&&Math.abs(cp.y/A.sc-hy)<tol)return n;}
+  for(const[n,hx,hy]of pts){if(Math.abs(lx-hx)<tol&&Math.abs(ly-hy)<tol)return n;}
   return null;
 }
 
@@ -4339,7 +4359,7 @@ function omDown(e){
       const f=A.fields.find(x=>x.id===hid);
       const h=hdlHit(cp,f);
       selF(hid);
-      if(h){A.drag={rsz:true,hdl:h,fid:hid,sx:cp.x,sy:cp.y,ox:f.x,oy:f.y,ow:f.w,oh:f.h};}
+      if(h){A.drag={rsz:true,hdl:h,fid:hid,sx:cp.x,sy:cp.y,ox:f.x,oy:f.y,ow:f.w,oh:f.h,rot:+(f.rotation||0)};}
       else if(!f.locked){A.drag={mv:true,fid:hid,sx:cp.x,sy:cp.y,ox:f.x,oy:f.y};}
       else{A.drag=null;}
       lockScroll(true);return;
@@ -4372,7 +4392,7 @@ function omDown(e){
         A.multiSel.forEach(id=>{const ff=A.fields.find(x=>x.id===id);if(ff)origins[id]={ox:ff.x,oy:ff.y};});
         A.drag={mvmulti:true,sx:cp.x,sy:cp.y,origins};
       } else if(h){
-        A.drag={rsz:true,hdl:h,fid:hid,sx:cp.x,sy:cp.y,ox:f.x,oy:f.y,ow:f.w,oh:f.h};
+        A.drag={rsz:true,hdl:h,fid:hid,sx:cp.x,sy:cp.y,ox:f.x,oy:f.y,ow:f.w,oh:f.h,rot:+(f.rotation||0)};
       } else if(!f.locked){
         A.drag={mv:true,fid:hid,sx:cp.x,sy:cp.y,ox:f.x,oy:f.y};
       } else {
@@ -4537,10 +4557,39 @@ function omMove(e){
   if(A.drag.rsz){
     const f=A.fields.find(x=>x.id===A.drag.fid);if(!f)return;
     const dx=(cp.x-A.drag.sx)/A.sc,dy=(cp.y-A.drag.sy)/A.sc,h=A.drag.hdl;
-    if(h.includes('e'))f.w=Math.max(8,A.drag.ow+dx);
-    if(h.includes('s'))f.h=Math.max(4,A.drag.oh+dy);
-    if(h.includes('w')){f.x=A.drag.ox+dx;f.w=Math.max(8,A.drag.ow-dx);}
-    if(h.includes('n')){f.y=A.drag.oy+dy;f.h=Math.max(4,A.drag.oh-dy);}
+    const rot=(A.drag.rot||0)*Math.PI/180;
+    const ow=A.drag.ow,oh=A.drag.oh;
+    if(!rot){
+      // Sem rotação: igual a sempre foi — dx/dy já estão alinhados com os
+      // eixos da caixa, então mexe direto em x/y/w/h.
+      if(h.includes('e'))f.w=Math.max(8,ow+dx);
+      if(h.includes('s'))f.h=Math.max(4,oh+dy);
+      if(h.includes('w')){f.x=A.drag.ox+dx;f.w=Math.max(8,ow-dx);}
+      if(h.includes('n')){f.y=A.drag.oy+dy;f.h=Math.max(4,oh-dy);}
+    } else {
+      // Com rotação: as alças (e a borda que elas controlam) giram junto com
+      // o campo, então dx/dy do mouse (em tela/PDF, sem rotação) precisam
+      // primeiro ser levados pro referencial LOCAL do campo (desgirar) antes
+      // de aplicar a mesma lógica de sempre — senão arrastar a alça "direita"
+      // de um campo girado mexia em x/y/w/h como se fosse a direita da TELA,
+      // não a direita da CAIXA, e o campo saía com tamanho/posição
+      // completamente diferente do que o arraste mostrava visualmente.
+      const cos=Math.cos(rot),sin=Math.sin(rot);
+      const ldx=dx*cos+dy*sin, ldy=-dx*sin+dy*cos; // delta do mouse no referencial local (desgirado)
+      let nlx0=-ow/2,nly0=-oh/2,nw=ow,nh=oh; // caixa local (relativa ao centro ANTIGO), antes do arraste
+      if(h.includes('e'))nw=Math.max(8,ow+ldx);
+      if(h.includes('s'))nh=Math.max(4,oh+ldy);
+      if(h.includes('w')){nlx0=-ow/2+ldx;nw=Math.max(8,ow-ldx);}
+      if(h.includes('n')){nly0=-oh/2+ldy;nh=Math.max(4,oh-ldy);}
+      // Centro novo, ainda no referencial local (deslocamento a partir do
+      // centro antigo) — depois gira esse deslocamento de volta pro mundo
+      // (mesma transformação usada pra desenhar o campo/alças).
+      const ncLocalX=nlx0+nw/2, ncLocalY=nly0+nh/2;
+      const worldDx=ncLocalX*cos-ncLocalY*sin, worldDy=ncLocalX*sin+ncLocalY*cos;
+      const oldCx=A.drag.ox+ow/2, oldCy=A.drag.oy+oh/2;
+      f.w=nw;f.h=nh;
+      f.x=(oldCx+worldDx)-nw/2;f.y=(oldCy+worldDy)-nh/2;
+    }
     updCoords(f);redraw();return;
   }
   if(A.drag.cr){A.drag.x1=cp.x;A.drag.y1=cp.y;redraw();}
