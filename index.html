@@ -3784,7 +3784,15 @@ function redraw(){
         // original ou 4pt, passo de 0.5pt). Sem isso, um texto mais largo que a
         // caixa aparecia GRANDE (ou cortado) no editor e saía bem menor no PDF
         // — exatamente o "no editor está grande, no PDF sai pequeno" reportado.
-        const _maxWc=Math.max(cw-4*A.sc,4*A.sc);
+        // O piso (antes 4pt fixo) não pode ser maior que a própria caixa: um
+        // campo com menos de 8pt de largura tratava a largura útil como se a
+        // caixa tivesse pelo menos 8pt (4pt de "miolo" + 4pt de piso), fazendo
+        // o texto de campos muito pequenos sair bem maior/deslocado do que a
+        // caixa realmente permite — e diferente do que saía no PDF/módulo
+        // gerado, que tem o mesmo piso errado só que calculado separadamente
+        // (qualquer arredondamento diferente entre os dois já bastava pra
+        // "perder" a coordenada do texto quando o campo é bem pequeno).
+        const _maxWc=Math.max(cw-4*A.sc,1*A.sc);
         const _minLfs=Math.max(lfs*0.4,4*A.sc);
         let guard=0;
         while(lfs>_minLfs&&ctx.measureText(dispTxt).width>_maxWc&&guard<200){
@@ -4830,6 +4838,12 @@ function updPageLinkStatus(f){
 }
 function ap(k,v){
   if(!A.sel)return;const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
+  // Digitar direto no campo Largura/Altura não passava pelo piso que o
+  // arraste das alças já respeita (8pt/4pt) — dava pra zerar ou até deixar
+  // negativo, o que quebra as contas de encolhe/estica de fonte, QR, foto
+  // etc. (tudo que divide ou mede a partir de f.w/f.h).
+  if(k==='w')v=Math.max(0.5,+v||0);
+  if(k==='h')v=Math.max(0.5,+v||0);
   f[k]=v;
   // When defaultValue changes on a field that has syncId, propagate to all slaves
   if(k==='defaultValue'&&f.syncId){
@@ -7563,7 +7577,9 @@ async function bldPdf(vals){
     // This keeps text readable and avoids clipping for reasonably long values.
     // "Tamanho de texto fixo" (f.fixedFontSize): pula o encolhe/estica — o
     // tamanho desenhado é sempre exatamente o fontSize configurado.
-    const _maxW=Math.max(f.w-4,4);
+    // Piso de 1pt (não 4pt) — um campo com menos de 5pt de largura não pode
+    // "fingir" ter pelo menos 4pt úteis; ver mesmo comentário no redraw().
+    const _maxW=Math.max(f.w-4,1);
     const _minSz=Math.max(+(sz*0.4).toFixed(1),4);
     let fitSz=sz;
     if(!f.fixedFontSize)try{
@@ -9365,7 +9381,15 @@ async function gP(){
         const c=h2r(f.color||'#000000');const sz=Math.max(4,+(f.fontSize||10));
         const tox=+(f.textOffsetX||0),toy=+(f.textOffsetY||0);
         const _uf=f.bold?fB:font;
-        const _maxW=Math.max((+f.rotation?f.h:f.w)-4,4),_minSz=Math.max(+(sz*0.4).toFixed(1),4);
+        // Antes usava f.h (altura) como largura útil quando o campo tinha
+        // rotação — inconsistente com o editor e com o bldPdf() do admin,
+        // que SEMPRE usam f.w (a rotação já gira a caixa inteira depois, via
+        // _rotPush, não muda qual lado é "largura"). Com isso, um campo
+        // girado estreito-e-alto (ou largo-e-baixo) encolhia/esticava a
+        // fonte baseado na dimensão errada, saindo diferente do que o editor
+        // mostrava. Piso de 1pt (não 4pt): um campo com menos de 5pt de
+        // largura não pode "fingir" ter pelo menos 4pt úteis.
+        const _maxW=Math.max(f.w-4,1),_minSz=Math.max(+(sz*0.4).toFixed(1),4);
         // "Tamanho de texto fixo" (f.fixedFontSize): pula o encolhe/estica —
         // o tamanho desenhado é sempre exatamente o fontSize configurado.
         let fitSz=sz;
@@ -10560,7 +10584,7 @@ async function showCoordsExport(){
       const sz=Math.max(4,+(f.fontSize||10));
       const talign=f.textAlign||'left';
       const tox=+(f.textOffsetX||0),toy=+(f.textOffsetY||0);
-      const _maxW=Math.max(f.w-4,4);
+      const _maxW=Math.max(f.w-4,1); // mesmo piso de bldPdf()/gP() — ver comentário lá
       const _minSz=Math.max(+(sz*0.4).toFixed(1),4);
       let fitSz=sz;
       if(!f.fixedFontSize){
