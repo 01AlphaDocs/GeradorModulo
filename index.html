@@ -3976,10 +3976,22 @@ function redraw(){
 // (só na primeiríssima vez que o painel aparece), cai num cálculo aproximado
 // via canvas do navegador como placeholder, e troca pro valor exato assim que
 // a fonte termina de carregar.
-let _liveFont=null,_liveFontB=null,_liveFontPromise=null,_liveFontFailed=false;
+let _liveFont=null,_liveFontB=null,_liveFontPromise=null,_liveFontIsReal=false,_liveFontLastTry=0;
 function _ensureLiveFont(){
-  if(_liveFont||_liveFontFailed)return _liveFontPromise;
-  if(_liveFontPromise)return _liveFontPromise;
+  // Importante: uma falha de rede passageira (ex.: CDN lento bem na hora em
+  // que o campo foi selecionado) antes travava isso pra SEMPRE nessa aba —
+  // o painel ficava preso usando Helvetica (ou pior, nunca atualizava) pelo
+  // resto da sessão, enquanto o "📐 Coordenadas JSON" tenta buscar a fonte
+  // de novo TODA VEZ que é aberto — então um campo girado podia bater
+  // "perfeito" na prévia/JSON (fonte real) mas "totalmente diferente" no
+  // painel ao vivo (preso na Helvetica, que mede o texto com larguras
+  // diferentes da Liberation Sans — o erro de largura, multiplicado pelo
+  // seno/cosseno da rotação, vira um erro de posição bem maior). Agora,
+  // enquanto não conseguir a fonte REAL (não só o fallback), tenta de novo
+  // a cada 3s no máximo — sem martelar a rede a cada redraw().
+  if(_liveFontIsReal)return _liveFontPromise;
+  if(_liveFontPromise&&(Date.now()-_liveFontLastTry)<3000)return _liveFontPromise;
+  _liveFontLastTry=Date.now();
   _liveFontPromise=(async()=>{
     try{
       const{PDFDocument,StandardFonts}=PDFLib;
@@ -3993,11 +4005,17 @@ function _ensureLiveFont(){
         ]);
         _liveFont=await _fdoc.embedFont(new Uint8Array(rb));
         _liveFontB=await _fdoc.embedFont(new Uint8Array(bb));
+        _liveFontIsReal=true;
       }catch{
-        _liveFont=await _fdoc.embedFont(StandardFonts.Helvetica);
-        _liveFontB=await _fdoc.embedFont(StandardFonts.HelveticaBold);
+        // Só usa Helvetica como placeholder TEMPORÁRIO (pra não deixar o
+        // painel sem nenhum número) — _liveFontIsReal continua false, então
+        // a próxima chamada (até 3s depois) tenta a fonte real de novo.
+        if(!_liveFont){
+          _liveFont=await _fdoc.embedFont(StandardFonts.Helvetica);
+          _liveFontB=await _fdoc.embedFont(StandardFonts.HelveticaBold);
+        }
       }
-    }catch(_){_liveFontFailed=true;}
+    }catch(_){}
     _updLiveTextCoords(); // atualiza o painel já aberto assim que a fonte chega
   })();
   return _liveFontPromise;
@@ -4058,16 +4076,19 @@ function _liveTextCoords(f){
   if(!['text','state','select','radio','toggle','static','timestamp'].includes(f.type))return null;
   const dispTxt=f.previewText||(f.type==='timestamp'?_tsFormat(f.genValue||'datahora',new Date()):(f.defaultValue||f.placeholder||f.label));
   if(!dispTxt)return null;
-  const exact=!!(_liveFont&&_liveFontB);
-  if(exact){
-    // Fonte exata embutida (igual ao JSON) — mas se der QUALQUER erro (ex.:
-    // caractere fora do subconjunto da fonte), cai pro cálculo aproximado em
-    // vez de deixar o painel travado/sem atualizar (rotação faz mais contas
-    // em cima do mesmo número, então um erro aqui ficava mais visível ainda
-    // nos campos girados).
+  const hasFont=!!(_liveFont&&_liveFontB);
+  if(hasFont){
+    // Fonte embutida carregada (real ou, enquanto a real não chegou,
+    // Helvetica temporária — ver _ensureLiveFont) — mas se der QUALQUER erro
+    // (ex.: caractere fora do subconjunto da fonte), cai pro cálculo
+    // aproximado em vez de deixar o painel travado/sem atualizar (rotação
+    // faz mais contas em cima do mesmo número, então um erro aqui ficava
+    // mais visível ainda nos campos girados). "exact" (pro rótulo do
+    // painel) só é true com a fonte REAL — enquanto estiver na Helvetica
+    // temporária o painel continua avisando que ainda não é o valor final.
     try{
       const usedFont=f.bold?_liveFontB:_liveFont;
-      const r=_liveTextCoordsCalc(f,dispTxt,s=>usedFont.widthOfTextAtSize(dispTxt,s),true);
+      const r=_liveTextCoordsCalc(f,dispTxt,s=>usedFont.widthOfTextAtSize(dispTxt,s),_liveFontIsReal);
       // Sanidade: widthOfTextAtSize pode devolver NaN (em vez de lançar erro)
       // pra caractere fora do subconjunto embutido — sem essa checagem o
       // painel mostraria "NaN"/número sem sentido em vez de cair pro
