@@ -4003,26 +4003,22 @@ function _ensureLiveFont(){
   return _liveFontPromise;
 }
 let _ltcCanvas=null;
-function _liveTextCoords(f){
-  if(!['text','state','select','radio','toggle','static','timestamp'].includes(f.type))return null;
-  const dispTxt=f.previewText||(f.type==='timestamp'?_tsFormat(f.genValue||'datahora',new Date()):(f.defaultValue||f.placeholder||f.label));
-  if(!dispTxt)return null;
+function _liveCanvasMeasure(f,dispTxt){
+  // Fallback via fonte do navegador (canvas) — nunca lança exceção, usado
+  // enquanto a fonte exata não carregou OU se a medição exata falhar por
+  // qualquer motivo (ex.: caractere fora do subconjunto embutido), pra o
+  // painel NUNCA ficar travado mostrando número de um campo antigo.
+  if(!_ltcCanvas)_ltcCanvas=document.createElement('canvas').getContext('2d');
+  const mc=_ltcCanvas;
+  const ff=(f.fontFamily||'Arial').split(',')[0].trim().replace(/['"]/g,'');
+  const fbold=f.bold?'bold ':'';
+  return s=>{mc.font=fbold+s+'px "'+ff+'", system-ui, sans-serif';return mc.measureText(dispTxt).width;};
+}
+function _liveTextCoordsCalc(f,dispTxt,measure,exact){
   const sz=Math.max(4,+(f.fontSize||10));
   const _maxW=Math.max(f.w-4,1);
   const _minSz=Math.max(+(sz*0.4).toFixed(1),4);
-  const exact=!!(_liveFont&&_liveFontB);
-  const usedFont=exact?(f.bold?_liveFontB:_liveFont):null;
-  let fitSz=sz,measure;
-  if(exact){
-    measure=s=>usedFont.widthOfTextAtSize(dispTxt,s);
-  }else{
-    _ensureLiveFont(); // dispara o carregamento da fonte exata em segundo plano
-    if(!_ltcCanvas)_ltcCanvas=document.createElement('canvas').getContext('2d');
-    const mc=_ltcCanvas;
-    const ff=(f.fontFamily||'Arial').split(',')[0].trim().replace(/['"]/g,'');
-    const fbold=f.bold?'bold ':'';
-    measure=s=>{mc.font=fbold+s+'px "'+ff+'", system-ui, sans-serif';return mc.measureText(dispTxt).width;};
-  }
+  let fitSz=sz;
   if(!f.fixedFontSize){
     let guard=0;
     while(fitSz>_minSz&&measure(fitSz)>_maxW&&guard<200){fitSz=+(fitSz-0.5).toFixed(1);guard++;}
@@ -4054,6 +4050,35 @@ function _liveTextCoords(f){
     ry=-sin*textX+cos*finalY+cy*(1-cos)-cx*sin;
   }
   return{x:Math.round(rx*100)/100,y:Math.round(ry*100)/100,fontSize:fitSz,exact};
+}
+function _liveTextCoords(f){
+  if(!['text','state','select','radio','toggle','static','timestamp'].includes(f.type))return null;
+  const dispTxt=f.previewText||(f.type==='timestamp'?_tsFormat(f.genValue||'datahora',new Date()):(f.defaultValue||f.placeholder||f.label));
+  if(!dispTxt)return null;
+  const exact=!!(_liveFont&&_liveFontB);
+  if(exact){
+    // Fonte exata embutida (igual ao JSON) — mas se der QUALQUER erro (ex.:
+    // caractere fora do subconjunto da fonte), cai pro cálculo aproximado em
+    // vez de deixar o painel travado/sem atualizar (rotação faz mais contas
+    // em cima do mesmo número, então um erro aqui ficava mais visível ainda
+    // nos campos girados).
+    try{
+      const usedFont=f.bold?_liveFontB:_liveFont;
+      const r=_liveTextCoordsCalc(f,dispTxt,s=>usedFont.widthOfTextAtSize(dispTxt,s),true);
+      // Sanidade: widthOfTextAtSize pode devolver NaN (em vez de lançar erro)
+      // pra caractere fora do subconjunto embutido — sem essa checagem o
+      // painel mostraria "NaN"/número sem sentido em vez de cair pro
+      // aproximado. Mais fácil de notar justo em campo girado (o NaN se
+      // espalha pelas contas de seno/cosseno).
+      if(Number.isFinite(r.x)&&Number.isFinite(r.y)&&Number.isFinite(r.fontSize))return r;
+    }catch(_){/* cai pro fallback abaixo */}
+  }else{
+    _ensureLiveFont(); // dispara o carregamento da fonte exata em segundo plano
+  }
+  try{
+    const r=_liveTextCoordsCalc(f,dispTxt,_liveCanvasMeasure(f,dispTxt),false);
+    return(Number.isFinite(r.x)&&Number.isFinite(r.y)&&Number.isFinite(r.fontSize))?r:null;
+  }catch(_){return null;}
 }
 function _updLiveTextCoords(){
   const row=document.getElementById('p-textcoords-row');if(!row)return;
