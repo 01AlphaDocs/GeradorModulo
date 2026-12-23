@@ -10409,22 +10409,109 @@ async function restoreSession(id){
 }
 
 // ── COORDINATES-ONLY EXPORT ──
-function showCoordsExport(){
-  const data=A.fields.map(f=>({
-    id:f.id,type:f.type,label:f.label,
-    x:Math.round(f.x*10)/10,
-    y:Math.round(f.y*10)/10,
-    w:Math.round(f.w*10)/10,
-    h:Math.round(f.h*10)/10,
-    fontSize:+(f.fontSize||10),
-    color:f.color||'#000000',
-    bold:!!f.bold,
-    italic:!!f.italic,
-    fontFamily:f.fontFamily||'',
-    textAlign:f.textAlign||'left',
-    rotation:f.rotation||0,
-    categoryId:f.categoryId||''
-  }));
+async function showCoordsExport(){
+  // Abre o modal já na hora (com um aviso de "calculando"), porque achar a
+  // posição exata do texto precisa carregar a fonte via PDFLib — não é mais
+  // instantâneo como antes.
+  document.getElementById('modal-exp').classList.add('open');
+  const headEarly=document.querySelector('#modal-exp .modal-head h2');if(headEarly)headEarly.textContent='📐 Coordenadas dos Campos';
+  const boxEarly=document.getElementById('exp-code');if(boxEarly)boxEarly.textContent='Calculando a posição exata do texto…';
+  const footEarly=document.querySelector('#modal-exp .modal-foot');
+  if(footEarly)footEarly.innerHTML='<button class="btn btn-sec" onclick="_restoreExpFoot()">← Módulo HTML</button>';
+
+  // Antes, x/y exportados eram sempre os da CAIXA do campo (f.x/f.y) — exatos
+  // pra caixa, mas não é onde o texto realmente cai dentro dela (depende do
+  // alinhamento, do encolhe/estica automático de fonte e do deslocamento de
+  // texto). Agora calcula também textX/textY: a posição real onde a primeira
+  // letra do texto é desenhada no PDF final, usando EXATAMENTE a mesma conta
+  // (mesma fonte, mesmo encolhe/estica, mesma baseline) que bldPdf()/gP() usam
+  // pra gerar o PDF de verdade — então essas coordenadas batem com o texto
+  // desenhado, não com a caixa.
+  let font=null,fontB=null;
+  try{
+    const{PDFDocument,StandardFonts}=PDFLib;
+    const _fdoc=await PDFDocument.create();
+    const _fk=typeof fontkit!=='undefined'?fontkit:(typeof window.fontkit!=='undefined'?window.fontkit:null);
+    if(_fk)_fdoc.registerFontkit(_fk);
+    try{
+      const[rb,bb]=await Promise.all([
+        fetch('https://cdn.jsdelivr.net/npm/@fontsource/liberation-sans@5.0.4/files/liberation-sans-latin-400-normal.woff').then(r=>r.ok?r.arrayBuffer():Promise.reject()),
+        fetch('https://cdn.jsdelivr.net/npm/@fontsource/liberation-sans@5.0.4/files/liberation-sans-latin-700-normal.woff').then(r=>r.ok?r.arrayBuffer():Promise.reject()),
+      ]);
+      font=await _fdoc.embedFont(new Uint8Array(rb));
+      fontB=await _fdoc.embedFont(new Uint8Array(bb));
+    }catch{
+      font=await _fdoc.embedFont(StandardFonts.Helvetica);
+      fontB=await _fdoc.embedFont(StandardFonts.HelveticaBold);
+    }
+  }catch(_){font=null;fontB=null;}
+
+  // Altura de cada página (precisa pra converter a baseline, que é de baixo
+  // pra cima como no PDF, igual _resolveTextY/bldPdf fazem).
+  let pgHByIndex=null;
+  try{
+    if(A.mode==='pdf'&&A.pdf){
+      const{PDFDocument}=PDFLib;
+      const _doc=await PDFDocument.load(A.pdf.slice(0),{ignoreEncryption:true});
+      pgHByIndex=_doc.getPages().map(p=>p.getSize().height);
+    }
+  }catch(_){pgHByIndex=null;}
+  const pgHFor=f=>(pgHByIndex&&pgHByIndex.length)?pgHByIndex[Math.min(f.pageIndex||0,pgHByIndex.length-1)]:(A.ph||1000);
+
+  const data=A.fields.map(f=>{
+    const base={
+      id:f.id,type:f.type,label:f.label,
+      x:Math.round(f.x*10)/10,
+      y:Math.round(f.y*10)/10,
+      w:Math.round(f.w*10)/10,
+      h:Math.round(f.h*10)/10,
+      fontSize:+(f.fontSize||10),
+      color:f.color||'#000000',
+      bold:!!f.bold,
+      italic:!!f.italic,
+      fontFamily:f.fontFamily||'',
+      textAlign:f.textAlign||'left',
+      rotation:f.rotation||0,
+      categoryId:f.categoryId||''
+    };
+    if(!font||!['text','state','select','radio','toggle','static','timestamp'].includes(f.type))return base;
+    try{
+      const v=(f.type==='static'?f.defaultValue
+        :f.type==='timestamp'?_tsFormat(f.genValue||'datahora',new Date())
+        :(f.defaultValue||f.placeholder||f.label))||'';
+      if(!v)return base;
+      const pgH=pgHFor(f);
+      const usedFont=f.bold?fontB:font;
+      const sz=Math.max(4,+(f.fontSize||10));
+      const talign=f.textAlign||'left';
+      const tox=+(f.textOffsetX||0),toy=+(f.textOffsetY||0);
+      const _maxW=Math.max(f.w-4,4);
+      const _minSz=Math.max(+(sz*0.4).toFixed(1),4);
+      let fitSz=sz;
+      if(!f.fixedFontSize){
+        while(fitSz>_minSz&&usedFont.widthOfTextAtSize(v,fitSz)>_maxW)fitSz=+(fitSz-0.5).toFixed(1);
+        const _wNow2=usedFont.widthOfTextAtSize(v,fitSz);
+        if(_wNow2>0&&_wNow2<_maxW*0.98){
+          const _ceil2=Math.max(fitSz,(f.h||fitSz)*0.92);
+          const _grow2=Math.min(_ceil2/fitSz,_maxW/_wNow2);
+          const _try=+(fitSz*_grow2).toFixed(1);
+          if(usedFont.widthOfTextAtSize(v,_try)<=_maxW)fitSz=_try;
+        }
+      }
+      const textY=_resolveTextY(f,pgH,fitSz);
+      const tw=usedFont.widthOfTextAtSize(v,fitSz);
+      let textX;
+      if(talign==='left')textX=f.x+2+tox;
+      else if(talign==='center')textX=f.x+f.w/2-tw/2+tox;
+      else textX=f.x+f.w-tw-2+tox;
+      textX=Math.max(f.x,textX);
+      base.textX=Math.round(textX*10)/10;
+      base.textY=Math.round(Math.max(1,textY+toy)*10)/10;
+      base.renderedFontSize=fitSz;
+      base.previewValue=v;
+    }catch(_){}
+    return base;
+  });
   // Include PDF text layer edits (font/color/bold/position) from PT engine
   const ptEdits=PT.groups.filter(g=>!g.deleted&&(g.edited||g.added)).map(g=>({
     type:'pdf_text_edit',
@@ -10441,19 +10528,22 @@ function showCoordsExport(){
     angleDeg:Math.round(g.angleDeg*10)/10,
     added:!!g.added
   }));
-  const exportObj=ptEdits.length?{fields:data,pdfTextEdits:ptEdits}:{fields:data};
+  const _meta={
+    x_y_w_h:'Caixa do campo, como desenhada no editor (origem no topo da página).',
+    textX_textY:'Posição real onde o texto é desenhado no PDF final — já considera alinhamento, deslocamento e o encolhe/estica automático da fonte. Coordenadas no padrão PDF (origem no CANTO INFERIOR ESQUERDO da página, Y crescendo pra cima), iguais às usadas por qualquer leitor de PDF.',
+    renderedFontSize:'Tamanho de fonte realmente desenhado (depois do encolhe/estica), pode ser diferente de fontSize.'
+  };
+  const exportObj=ptEdits.length?{_meta,fields:data,pdfTextEdits:ptEdits}:{_meta,fields:data};
   const json=JSON.stringify(exportObj,null,2);
   const box=document.getElementById('exp-code');if(box)box.textContent=json;
   A._coordsExportJson=json;
-  document.getElementById('modal-exp').classList.add('open');
-  // Swap footer buttons temporarily
+  // Swap footer buttons (agora que o JSON já está pronto)
   const foot=document.querySelector('#modal-exp .modal-foot');
   if(foot){
     foot.innerHTML='<button class="btn btn-sec" onclick="cpCoordsJson()">📋 Copiar JSON</button>'
       +'<button class="btn btn-acc" onclick="dlCoordsJson()">⬇ Baixar JSON</button>'
       +'<button class="btn btn-sec" onclick="_restoreExpFoot()">← Módulo HTML</button>';
   }
-  const head=document.querySelector('#modal-exp .modal-head h2');if(head)head.textContent='📐 Coordenadas dos Campos';
 }
 function cpCoordsJson(){if(A._coordsExportJson)navigator.clipboard.writeText(A._coordsExportJson).then(()=>alert('Copiado!'));}
 function dlCoordsJson(){
