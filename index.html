@@ -490,8 +490,17 @@ button{font-family:inherit}
 }
 #pdf-era-hint{background:rgba(240,96,106,.14);border:1px solid rgba(240,96,106,.4);color:var(--red)}
 #pdf-add-hint{background:rgba(61,220,151,.14);border:1px solid rgba(61,220,151,.4);color:var(--grn)}
-#pdf-move-hint{background:rgba(109,140,255,.14);border:1px solid rgba(109,140,255,.4);color:#4d6bf0}
-#pdf-era-hint.vis,#pdf-add-hint.vis,#pdf-move-hint.vis{display:block}
+#pdf-move-hint{
+  background:rgba(109,140,255,.14);border:1px solid rgba(109,140,255,.4);color:#4d6bf0;
+  display:none;align-items:center;gap:10px;white-space:nowrap
+}
+#pdf-era-hint.vis,#pdf-add-hint.vis{display:block}
+#pdf-move-hint.vis{display:flex}
+#pdf-move-cancel{
+  pointer-events:auto;cursor:pointer;background:rgba(109,140,255,.22);border:1px solid rgba(109,140,255,.5);
+  color:#4d6bf0;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:600;font-family:inherit
+}
+#pdf-move-cancel:hover{background:rgba(109,140,255,.32)}
 
 #pdf-toast{
   position:fixed;bottom:56px;left:50%;transform:translateX(-50%) translateY(6px);
@@ -2169,7 +2178,10 @@ button{font-family:inherit}
 <div id="pdf-move-ghost"></div>
 <div id="pdf-era-hint">⬜ Apagar área — arraste para selecionar · Esc para sair</div>
 <div id="pdf-add-hint">𝐓+ Clique onde quer inserir o texto · Esc para sair</div>
-<div id="pdf-move-hint">✋ Arraste pra selecionar a área · depois clique onde ela deve ficar · Esc para sair</div>
+<div id="pdf-move-hint">
+  <span id="pdf-move-hint-txt">✋ Arraste pra selecionar a área que quer mover</span>
+  <button id="pdf-move-cancel" onclick="_ptCancelMove()" title="Cancelar (Esc)" style="display:none">✕ Cancelar</button>
+</div>
 <div id="pdf-toast"></div>
 <div class="ld-bg" id="ld"><div class="spinner"></div><span id="ld-msg" style="color:var(--txt2);font-size:12px"></span></div>
 
@@ -11222,6 +11234,25 @@ function _ptApplyErase(){
 // "Apagar área"); o pedaço capturado (fundo + tinta) é carimbado no destino.
 const _ptMoveRectEl=()=>document.getElementById('pdf-move-rect');
 const _ptMoveGhostEl=()=>document.getElementById('pdf-move-ghost');
+// Atualiza o texto/botão da faixa de dica conforme a fase atual (idle,
+// selecionando a área de origem, ou posicionando o destino) — e mostra um
+// botão "✕ Cancelar" sempre que houver algo em andamento, já que no celular
+// não existe tecla Esc.
+function _ptMoveHintUpdate(){
+  const txt=document.getElementById('pdf-move-hint-txt');
+  const cancel=document.getElementById('pdf-move-cancel');
+  if(!txt||!cancel)return;
+  if(PT.move.phase==='placing'){
+    txt.textContent='✋ Arraste o pedaço e solte onde ele deve ficar';
+    cancel.style.display='';
+  }else if(PT.move.phase==='selecting'){
+    txt.textContent='✋ Arraste até cobrir a área que quer mover';
+    cancel.style.display='';
+  }else{
+    txt.textContent='✋ Arraste pra selecionar a área que quer mover';
+    cancel.style.display='none';
+  }
+}
 
 document.getElementById('overlay-canvas').addEventListener('mousedown',e=>{
   if(A.tool!=='pdfmove')return;
@@ -11229,7 +11260,7 @@ document.getElementById('overlay-canvas').addEventListener('mousedown',e=>{
   if(PT.move.phase==='idle'){
     PT.move.phase='selecting';
     PT.move.sx=e.clientX;PT.move.sy=e.clientY;PT.move.ex=e.clientX;PT.move.ey=e.clientY;
-    _ptUpdMoveRect();_ptMoveRectEl().style.display='block';
+    _ptUpdMoveRect();_ptMoveRectEl().style.display='block';_ptMoveHintUpdate();
   } else if(PT.move.phase==='placing'){
     _ptCommitMove(e.clientX,e.clientY);
   }
@@ -11241,23 +11272,35 @@ document.addEventListener('mousemove',e=>{
 document.addEventListener('mouseup',()=>{
   if(PT.move.phase==='selecting')_ptFinishMoveSelection();
 });
+// No toque, a fase "selecting" já era um arraste de verdade (toca, arrasta,
+// solta) — mas a fase "placing" ANTES exigia um SEGUNDO toque qualquer pra
+// confirmar, sem nenhuma prévia (o touchmove só roda com o dedo em contato,
+// então entre um toque e outro o fantasma ficava parado, e o próprio toque
+// seguinte já aplicava o carimbo na hora — sem chance de mirar direito antes
+// de soltar). Agora vira um arraste contínuo igual ao de seleção: tocar já
+// move o fantasma pro dedo (sem aplicar nada), arrastar reposiciona, e só
+// soltar o dedo confirma onde ele ficou.
 document.getElementById('overlay-canvas').addEventListener('touchstart',e=>{
   if(A.tool!=='pdfmove')return;e.preventDefault();
   const t=e.touches[0];
   if(PT.move.phase==='idle'){
     PT.move.phase='selecting';
     PT.move.sx=t.clientX;PT.move.sy=t.clientY;PT.move.ex=t.clientX;PT.move.ey=t.clientY;
-    _ptUpdMoveRect();_ptMoveRectEl().style.display='block';
+    _ptUpdMoveRect();_ptMoveRectEl().style.display='block';_ptMoveHintUpdate();
   } else if(PT.move.phase==='placing'){
-    _ptCommitMove(t.clientX,t.clientY);
+    _ptUpdMoveGhost(t.clientX,t.clientY,true);
   }
 },{passive:false});
 document.addEventListener('touchmove',e=>{
   if(PT.move.phase==='selecting'){const t=e.touches[0];PT.move.ex=t.clientX;PT.move.ey=t.clientY;_ptUpdMoveRect();}
-  else if(PT.move.phase==='placing'){const t=e.touches[0];_ptUpdMoveGhost(t.clientX,t.clientY);}
+  else if(PT.move.phase==='placing'){const t=e.touches[0];_ptUpdMoveGhost(t.clientX,t.clientY,true);}
 },{passive:false});
-document.addEventListener('touchend',()=>{
+document.addEventListener('touchend',e=>{
   if(PT.move.phase==='selecting')_ptFinishMoveSelection();
+  else if(PT.move.phase==='placing'){
+    const t=e.changedTouches&&e.changedTouches[0];
+    if(t)_ptCommitMove(t.clientX,t.clientY);
+  }
 });
 
 function _ptUpdMoveRect(){
@@ -11275,11 +11318,16 @@ function _ptFinishMoveSelection(){
   const cc=document.getElementById('cc');
   const r=cc.getBoundingClientRect();
   const dpr=PT._dpr;
-  const x1=(Math.min(PT.move.sx,PT.move.ex)-r.left)*dpr;
-  const y1=(Math.min(PT.move.sy,PT.move.ey)-r.top)*dpr;
-  const x2=(Math.max(PT.move.sx,PT.move.ex)-r.left)*dpr;
-  const y2=(Math.max(PT.move.sy,PT.move.ey)-r.top)*dpr;
-  if(x2-x1<6||y2-y1<6){PT.move.phase='idle';return;}
+  const rawW=PT._rawCanvas?PT._rawCanvas.width:Infinity;
+  const rawH=PT._rawCanvas?PT._rawCanvas.height:Infinity;
+  // Clampa a seleção dentro da página — antes, arrastar um pouco pra fora da
+  // borda (fácil de acontecer no celular, onde o dedo cobre a régua) incluía
+  // uma faixa "fora da página" no recorte, ou quebrava o cálculo do carimbo.
+  const x1=Math.max(0,Math.min(rawW,(Math.min(PT.move.sx,PT.move.ex)-r.left)*dpr));
+  const y1=Math.max(0,Math.min(rawH,(Math.min(PT.move.sy,PT.move.ey)-r.top)*dpr));
+  const x2=Math.max(0,Math.min(rawW,(Math.max(PT.move.sx,PT.move.ex)-r.left)*dpr));
+  const y2=Math.max(0,Math.min(rawH,(Math.max(PT.move.sy,PT.move.ey)-r.top)*dpr));
+  if(x2-x1<6||y2-y1<6){PT.move.phase='idle';_ptMoveHintUpdate();return;}
   PT.move.x1=x1;PT.move.y1=y1;PT.move.w=x2-x1;PT.move.h=y2-y1;
   // Snapshot do pedaço (fundo+tinta) num canvas à parte, só pra mostrar o
   // fantasma arrastável — o carimbo final em si usa PT._rawCanvas direto.
@@ -11297,15 +11345,21 @@ function _ptFinishMoveSelection(){
   PT.move.phase='placing';
   ghost.style.display='block';
   ghost.style.left=PT.move.gx+'px';ghost.style.top=PT.move.gy+'px';
-  ptToast('Clique onde este pedaço deve ficar · Esc para cancelar');
+  _ptMoveHintUpdate();
+  ptToast('Arraste e solte onde esse pedaço deve ficar');
 }
 
-function _ptUpdMoveGhost(clientX,clientY){
+function _ptUpdMoveGhost(clientX,clientY,liftForFinger){
   const ghost=_ptMoveGhostEl();
   const dpr=PT._dpr;
   const wCss=PT.move.w/dpr,hCss=PT.move.h/dpr;
+  // No toque, o próprio dedo tapa o fantasma bem na hora de mirar o destino
+  // — "sobe" o desenho um pouco acima do dedo só visualmente, sem mudar o
+  // ponto que realmente é usado pra soltar (esse continua sendo clientX/Y,
+  // onde o dedo está de verdade).
+  const lift=liftForFinger?Math.min(90,hCss*0.9+40):0;
   ghost.style.left=(clientX-wCss/2)+'px';
-  ghost.style.top=(clientY-hCss/2)+'px';
+  ghost.style.top=(clientY-hCss/2-lift)+'px';
 }
 
 // Confirma o destino (clique na fase "placing"): calcula o deslocamento
@@ -11314,9 +11368,16 @@ function _ptCommitMove(clientX,clientY){
   const cc=document.getElementById('cc');
   const r=cc.getBoundingClientRect();
   const dpr=PT._dpr;
+  const rawW=PT._rawCanvas?PT._rawCanvas.width:Infinity;
+  const rawH=PT._rawCanvas?PT._rawCanvas.height:Infinity;
   const wCss=PT.move.w/dpr,hCss=PT.move.h/dpr;
   const destLeftCss=clientX-wCss/2,destTopCss=clientY-hCss/2;
-  const destX1=(destLeftCss-r.left)*dpr,destY1=(destTopCss-r.top)*dpr;
+  let destX1=(destLeftCss-r.left)*dpr,destY1=(destTopCss-r.top)*dpr;
+  // Clampa o destino pra dentro da página — sem isso dava pra soltar o
+  // pedaço quase todo fora da área visível (perto da borda, ou arrastando
+  // rápido demais no celular) e ele "sumia".
+  destX1=Math.max(0,Math.min(rawW-PT.move.w,destX1));
+  destY1=Math.max(0,Math.min(rawH-PT.move.h,destY1));
   const dx=Math.round(destX1-PT.move.x1),dy=Math.round(destY1-PT.move.y1);
   pushPdfHist();
   PT.moveRegions.push({
@@ -11335,6 +11396,7 @@ function _ptCancelMove(){
   PT.move.phase='idle';
   const rc=_ptMoveRectEl();if(rc)rc.style.display='none';
   const gh=_ptMoveGhostEl();if(gh){gh.style.display='none';gh.style.backgroundImage='';}
+  _ptMoveHintUpdate();
 }
 
 // ── UNDO ──
@@ -11384,6 +11446,7 @@ function _ptSetToolHook(t){
     document.getElementById('pdf-era-hint').classList.toggle('vis', t==='pdfera');
     document.getElementById('pdf-add-hint').classList.toggle('vis', t==='pdfadd');
     document.getElementById('pdf-move-hint').classList.toggle('vis', t==='pdfmove');
+    if(t==='pdfmove')_ptMoveHintUpdate();
     document.getElementById('overlay-canvas').className=t==='pdfera'?'pdftxt-era':t==='pdfadd'?'pdftxt-add':t==='pdfmove'?'pdftxt-move':'';
     const needsInit=A.mode==='pdf'&&A.page&&(!PT._bgCanvas||PT._lastPage!==A.curPage);
     if(needsInit){showLd('Extraindo texto do PDF...');_ptInitPage().then(()=>hideLd());}
