@@ -4722,7 +4722,11 @@ function selF(id){
 }
 
 function updCoords(f){
-  ['x','y','w','h'].forEach(k=>{const el=document.getElementById('p-'+k);if(el)el.value=Math.round(f[k]*10)/10;});
+  // 2 casas (0.01) — com 1 casa, um arraste/ajuste bem fino (ex.: seta do
+  // teclado, ou um micro-arraste de mouse) podia mudar f.x/f.y em menos de
+  // 0.1 e o campinho numérico mostrava o valor antigo, dando a impressão de
+  // que a edição "não pegou".
+  ['x','y','w','h'].forEach(k=>{const el=document.getElementById('p-'+k);if(el)el.value=Math.round((f[k]||0)*100)/100;});
 }
 function updPV(){
   const t=document.getElementById('p-type').value;
@@ -10524,13 +10528,18 @@ async function showCoordsExport(){
   }catch(_){pgHByIndex=null;}
   const pgHFor=f=>(pgHByIndex&&pgHByIndex.length)?pgHByIndex[Math.min(f.pageIndex||0,pgHByIndex.length-1)]:(A.ph||1000);
 
+  // Arredonda pra 2 casas (0.01pt) em vez de 1 (0.1pt) — um ajuste fino de
+  // 0.01 feito no editor (seta/teclado, campo numérico, ou um arraste muito
+  // pequeno) ficava invisível no JSON exportado, arredondado pra 0.1 e dando
+  // a impressão de que o export "não reconhecia" a edição.
+  const _r2=n=>Math.round((+n||0)*100)/100;
   const data=A.fields.map(f=>{
     const base={
       id:f.id,type:f.type,label:f.label,
-      x:Math.round(f.x*10)/10,
-      y:Math.round(f.y*10)/10,
-      w:Math.round(f.w*10)/10,
-      h:Math.round(f.h*10)/10,
+      x:_r2(f.x),
+      y:_r2(f.y),
+      w:_r2(f.w),
+      h:_r2(f.h),
       fontSize:+(f.fontSize||10),
       color:f.color||'#000000',
       bold:!!f.bold,
@@ -10571,8 +10580,8 @@ async function showCoordsExport(){
       else if(talign==='center')textX=f.x+f.w/2-tw/2+tox;
       else textX=f.x+f.w-tw-2+tox;
       textX=Math.max(f.x,textX);
-      base.textX=Math.round(textX*10)/10;
-      base.textY=Math.round(Math.max(1,textY+toy)*10)/10;
+      base.textX=_r2(textX);
+      base.textY=_r2(Math.max(1,textY+toy));
       base.renderedFontSize=fitSz;
       base.previewValue=v;
     }catch(_){}
@@ -10583,15 +10592,15 @@ async function showCoordsExport(){
     type:'pdf_text_edit',
     id:'ptg_'+g.id,
     text:g.newStr!==null?g.newStr:g.str,
-    bx:Math.round(g.bx*10)/10,
-    by:Math.round(g.by*10)/10,
-    w:Math.round(g.w*10)/10,
+    bx:_r2(g.bx),
+    by:_r2(g.by),
+    w:_r2(g.w),
     fontSize:+(g.newFontSize!==null?g.newFontSize:g.fontSize),
     color:g.newColor||g.color,
     bold:g.newBold!==null?g.newBold:g.bold,
     italic:g.newItalic!==null?g.newItalic:g.italic,
     fontFamily:(g.newFont||g.fontName||'Arial').split(',')[0],
-    angleDeg:Math.round(g.angleDeg*10)/10,
+    angleDeg:_r2(g.angleDeg),
     added:!!g.added
   }));
   const _meta={
