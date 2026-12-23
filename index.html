@@ -1503,6 +1503,14 @@ button{font-family:inherit}
             <div class="prop-row"><label>Largura</label><input type="number" id="p-w" step="0.5" oninput="ap('w',+this.value);redraw()" onfocus="this.select()"></div>
             <div class="prop-row"><label>Altura</label><input type="number" id="p-h" step="0.5" oninput="ap('h',+this.value);redraw()" onfocus="this.select()"></div>
           </div>
+          <!-- Coordenada real do texto, ao vivo — pra não precisar baixar o
+               JSON de Coordenadas e procurar o campo um por um só pra ver
+               onde a letra cai. Atualiza sozinho a cada redraw() (arrastar,
+               redimensionar, digitar, mudar alinhamento/fonte/rotação...). -->
+          <div class="prop-row" id="p-textcoords-row" style="display:none;margin-top:6px;padding:7px 9px;border-radius:7px;background:var(--surf2);border:1px dashed var(--line2)">
+            <label style="font-size:10px;color:var(--txt2);display:flex;align-items:center;gap:4px" title="Posição aproximada (fonte do navegador) onde a primeira letra do texto cai na página — mesmo cálculo de encolhe/estica e rotação do PDF final. Pra valor exato (fonte embutida de verdade), use 📐 Coordenadas JSON.">📍 Texto na página (aprox.)</label>
+            <div id="p-textcoords" style="font-size:12px;font-family:monospace;color:var(--acc2);margin-top:2px">X: — · Y: —</div>
+          </div>
           <!-- Nudge controls -->
           <div style="margin-top:10px;border-top:1px solid var(--p3);padding-top:9px">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px">
@@ -3948,6 +3956,83 @@ function redraw(){
     }
     ctx.setLineDash([]);ctx.restore();
   }
+  // redraw() roda depois de QUALQUER mudança no campo selecionado (arraste,
+  // redimensionar, digitar, mudar alinhamento/fonte/rotação...), então é o
+  // único lugar que garante o painel "📍 Texto na página" sempre atualizado,
+  // sem precisar abrir o modal de Coordenadas JSON pra ver campo por campo.
+  _updLiveTextCoords();
+}
+// ── COORDENADA REAL DO TEXTO, AO VIVO (painel lateral) ──
+// Aproximação rápida (fonte do navegador via canvas, não a fonte embutida de
+// verdade do pdf-lib) do mesmo cálculo que bldPdf()/gP() fazem pra posicionar
+// a letra: mesmo encolhe/estica por largura (_maxW com piso de 1pt — ver
+// comentário em bldPdf()), mesmo _resolveTextY, e mesma rotação em torno do
+// centro da caixa (ver _rotPush/showCoordsExport). Não é byte-a-byte igual ao
+// JSON exportado (a fonte real do navegador mede os caracteres um pouco
+// diferente da Liberation Sans embutida no PDF), mas fica perto o bastante
+// pra acompanhar ao vivo sem precisar baixar nada — o rótulo já avisa que é
+// aproximado, e quem precisar do valor exato final continua tendo o
+// "📐 Coordenadas JSON".
+let _ltcCanvas=null;
+function _liveTextCoords(f){
+  if(!['text','state','select','radio','toggle','static','timestamp'].includes(f.type))return null;
+  const dispTxt=f.previewText||(f.type==='timestamp'?_tsFormat(f.genValue||'datahora',new Date()):(f.defaultValue||f.placeholder||f.label));
+  if(!dispTxt)return null;
+  if(!_ltcCanvas)_ltcCanvas=document.createElement('canvas').getContext('2d');
+  const mc=_ltcCanvas;
+  const sz=Math.max(4,+(f.fontSize||10));
+  const ff=(f.fontFamily||'Arial').split(',')[0].trim().replace(/['"]/g,'');
+  const fbold=f.bold?'bold ':'';
+  const _maxW=Math.max(f.w-4,1);
+  const _minSz=Math.max(+(sz*0.4).toFixed(1),4);
+  let fitSz=sz;
+  mc.font=fbold+fitSz+'px "'+ff+'", system-ui, sans-serif';
+  if(!f.fixedFontSize){
+    let guard=0;
+    while(fitSz>_minSz&&mc.measureText(dispTxt).width>_maxW&&guard<200){
+      fitSz=+(fitSz-0.5).toFixed(1);
+      mc.font=fbold+fitSz+'px "'+ff+'", system-ui, sans-serif';
+      guard++;
+    }
+    const _wNow=mc.measureText(dispTxt).width;
+    if(_wNow>0&&_wNow<_maxW*0.98){
+      const _ceil=Math.max(fitSz,(f.h||fitSz)*0.92);
+      const _grow=Math.min(_ceil/fitSz,_maxW/_wNow);
+      const _try=+(fitSz*_grow).toFixed(1);
+      mc.font=fbold+_try+'px "'+ff+'", system-ui, sans-serif';
+      if(mc.measureText(dispTxt).width<=_maxW)fitSz=_try;
+      else mc.font=fbold+fitSz+'px "'+ff+'", system-ui, sans-serif';
+    }
+  }
+  const tw=mc.measureText(dispTxt).width;
+  const talign=f.textAlign||'left';
+  const tox=+(f.textOffsetX||0),toy=+(f.textOffsetY||0);
+  let textX;
+  if(talign==='left')textX=f.x+2+tox;
+  else if(talign==='center')textX=f.x+f.w/2-tw/2+tox;
+  else textX=f.x+f.w-tw-2+tox;
+  textX=Math.max(f.x,textX);
+  const pgH=A.ph||1000;
+  const textY=_resolveTextY(f,pgH,fitSz);
+  const finalY=Math.max(1,textY+toy);
+  const rot=+(f.rotation||0);
+  let rx=textX,ry=finalY;
+  if(rot){
+    const rad=rot*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
+    const cx=f.x+f.w/2,cy=pgH-f.y-f.h/2;
+    rx=cos*textX+sin*finalY+cx*(1-cos)+cy*sin;
+    ry=-sin*textX+cos*finalY+cy*(1-cos)-cx*sin;
+  }
+  return{x:Math.round(rx*100)/100,y:Math.round(ry*100)/100};
+}
+function _updLiveTextCoords(){
+  const row=document.getElementById('p-textcoords-row');if(!row)return;
+  const f=A.sel?A.fields.find(x=>x.id===A.sel):null;
+  const r=f?_liveTextCoords(f):null;
+  if(!r){row.style.display='none';return;}
+  row.style.display='';
+  const el=document.getElementById('p-textcoords');
+  if(el)el.textContent='X: '+r.x+' · Y: '+r.y;
 }
 
 // ── PILL DE CONFIRMAÇÃO: apagar campos por área ──
