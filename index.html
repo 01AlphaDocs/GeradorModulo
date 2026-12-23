@@ -44,12 +44,15 @@ body{
   color:var(--txt);
   font-family:var(--ui);
   height:100vh;
+  height:-webkit-fill-available;
+  height:100dvh;
   overflow:hidden;
   font-size:13px;
   line-height:1.5;
   -webkit-font-smoothing:antialiased;
   touch-action:manipulation
 }
+html{height:-webkit-fill-available}
 button{font-family:inherit}
 /* Evita o zoom automático do navegador ao focar um campo de texto no mobile
    (iOS/Android zoomam quando o font-size do input é menor que 16px) e também
@@ -65,7 +68,7 @@ button{font-family:inherit}
 ::-webkit-scrollbar-thumb:hover{background:var(--surf3)}
 *{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 
-.screen{display:none;height:100vh;overflow:hidden;flex-direction:column}
+.screen{display:none;height:100vh;height:-webkit-fill-available;height:100dvh;overflow:hidden;flex-direction:column}
 .screen.active{display:flex}
 
 /* ── LOGIN ── */
@@ -238,7 +241,8 @@ button{font-family:inherit}
      certa via JS toda vez que o menu abre. */
   position:fixed;min-width:200px;z-index:9999;
   background:var(--surf3);border:1px solid var(--line2);border-radius:var(--r-md);
-  padding:6px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px
+  padding:6px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;
+  overflow-y:auto
 }
 .ed-more-menu button{
   text-align:left;background:transparent;border:none;color:var(--txt);
@@ -478,13 +482,16 @@ button{font-family:inherit}
 .ptb.psel{border-color:var(--acc)!important;background:rgba(109,140,255,.14)!important;box-shadow:0 0 0 2px rgba(109,140,255,.2)}
 
 #pdf-era-rect{position:fixed;border:1.5px dashed var(--red);background:rgba(240,96,106,.08);pointer-events:none;display:none;z-index:40;border-radius:3px}
-#pdf-era-hint,#pdf-add-hint{
+#pdf-move-rect{position:fixed;border:1.5px dashed #6d8cff;background:rgba(109,140,255,.10);pointer-events:none;display:none;z-index:40;border-radius:3px}
+#pdf-move-ghost{position:fixed;border:1.5px solid #6d8cff;pointer-events:none;display:none;z-index:41;border-radius:3px;opacity:.85;box-shadow:0 6px 18px rgba(109,140,255,.35)}
+#pdf-era-hint,#pdf-add-hint,#pdf-move-hint{
   position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border-radius:999px;padding:7px 16px;
   font-size:12px;z-index:50;pointer-events:none;display:none;white-space:nowrap;backdrop-filter:blur(8px);box-shadow:var(--shadow)
 }
 #pdf-era-hint{background:rgba(240,96,106,.14);border:1px solid rgba(240,96,106,.4);color:var(--red)}
 #pdf-add-hint{background:rgba(61,220,151,.14);border:1px solid rgba(61,220,151,.4);color:var(--grn)}
-#pdf-era-hint.vis,#pdf-add-hint.vis{display:block}
+#pdf-move-hint{background:rgba(109,140,255,.14);border:1px solid rgba(109,140,255,.4);color:#4d6bf0}
+#pdf-era-hint.vis,#pdf-add-hint.vis,#pdf-move-hint.vis{display:block}
 
 #pdf-toast{
   position:fixed;bottom:56px;left:50%;transform:translateX(-50%) translateY(6px);
@@ -525,6 +532,7 @@ button{font-family:inherit}
 
 #overlay-canvas.pdftxt-era{cursor:crosshair}
 #overlay-canvas.pdftxt-add{cursor:crosshair}
+#overlay-canvas.pdftxt-move{cursor:crosshair}
 
 /* Session cards */
 .sess-card{
@@ -623,7 +631,14 @@ button{font-family:inherit}
 @media(max-width:700px){
   .ed-topbar{padding:0 8px;gap:6px}
   .ed-title{display:none}
-  .ed-actions .btn-sec:not(#btn-img2pdf){display:none}
+  /* Antes escondia todos os botões secundários daqui (Usar campos de outro
+     modelo, Melhorar fundo, Prévia, Salvar, PDF) em telas estreitas, e só o
+     "⚡ Módulo" sobrava visível — por isso novas funções adicionadas aqui
+     nunca apareciam no celular. A barra de cima já rola na horizontal
+     (overflow-x:auto, linha ~178), então só deixa os botões mais compactos
+     em vez de escondidos: continuam todos visíveis, alcançáveis arrastando
+     a barra pro lado. */
+  .ed-actions .btn-sec{padding:6px 9px;font-size:11px;gap:4px}
   .ed-toolbar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:6px 6px;scrollbar-width:none}
   .ed-toolbar::-webkit-scrollbar{display:none}
   .ed-toolbar .tool-btn[title]::after{display:none}
@@ -668,7 +683,12 @@ button{font-family:inherit}
 .ed-toolbar{
   width:80px;height:auto;flex-direction:column;flex-wrap:nowrap;align-items:stretch;
   padding:10px 8px;gap:0;background:var(--surf);border-right:1px solid var(--line);border-bottom:none;
-  overflow-y:auto;overflow-x:hidden;flex-shrink:0
+  overflow-y:auto;overflow-x:hidden;flex-shrink:0;min-height:0;
+  /* iOS: rolagem por inércia de verdade dentro da régua de ferramentas, sem
+     "puxar" a página toda (overscroll-behavior), e respiro no fim pra não
+     ficar colado na barra de gestos/home indicator do iPhone. */
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding-bottom:max(10px,env(safe-area-inset-bottom))
 }
 .ed-toolbar.collapsed{width:0;padding:0;border:none;overflow:hidden}
 .dock-grp{flex-direction:column;align-items:stretch;gap:3px;padding:0 0 8px;margin-bottom:8px;border-right:none;border-bottom:1px solid var(--line)}
@@ -702,6 +722,43 @@ button{font-family:inherit}
 @media(max-width:700px){
   .ed-toolbar{width:46px}
   .ed-toolbar .tool-btn{height:34px;min-height:34px}
+}
+/* Em telas baixas (celular em pé, iPhone incluso) a régua de ferramentas de
+   1 coluna só (27 botões empilhados) passa facilmente de 1000px de altura —
+   bem mais que a tela visível — e ficava cortada embaixo mesmo com rolagem,
+   porque no iOS a rolagem por inércia dentro de uma faixa fina de flexbox é
+   pouco perceptível/confiável. Em 2 colunas a altura total cai quase pela
+   metade, então a régua inteira passa a caber (ou sobra bem pouco pra rolar)
+   em qualquer iPhone, do SE ao Pro Max, retrato ou paisagem.
+   max-height cobre o celular deitado também (onde a largura passa de 700px
+   mas a altura é baixa). */
+@media(max-height:760px){
+  .ed-toolbar{width:84px}
+  .dock-row{grid-template-columns:1fr 1fr;gap:3px}
+  .ed-toolbar .tool-btn{height:32px;min-height:32px}
+  .ed-toolbar .tool-btn .ti{font-size:14px}
+  .dock-grp{padding:0 0 5px;margin-bottom:5px}
+}
+@media(max-height:760px) and (max-width:700px){
+  .ed-toolbar{width:72px}
+}
+/* Altura muito curta (ex.: iPhone pequeno em paisagem, ou barra do navegador
+   ainda visível comendo parte da tela): 3 colunas, régua ainda mais baixa. */
+@media(max-height:430px){
+  .dock-row{grid-template-columns:1fr 1fr 1fr}
+  .ed-toolbar .tool-btn{height:28px;min-height:28px}
+  .ed-toolbar .tool-btn .ti{font-size:13px}
+  .dock-grp{padding:0 0 4px;margin-bottom:4px}
+}
+/* Celular deitado (landscape): a altura some quase toda — aqui é onde mais
+   sobra largura e falta altura, então vale apertar ainda mais forte, em
+   4 colunas, pra régua inteira caber sem precisar rolar. */
+@media(max-height:430px) and (orientation:landscape){
+  .ed-toolbar{width:108px;padding:4px 6px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+  .dock-row{grid-template-columns:1fr 1fr 1fr 1fr;gap:2px}
+  .ed-toolbar .tool-btn{height:24px;min-height:24px}
+  .ed-toolbar .tool-btn .ti{font-size:12px}
+  .dock-grp{padding:0 0 2px;margin-bottom:2px}
 }
 
 /* ── Estilo do texto: botões B / I ── */
@@ -832,6 +889,7 @@ button{font-family:inherit}
       <button class="btn-lockx locked" id="btn-lockx" onclick="toggleLockX()" title="Travar/destravar rolagem horizontal">🔒 X</button>
     </div>
     <div class="ed-actions">
+      <button class="btn btn-sec" onclick="showApplyTemplateModal()" title="Compartilhar/reaproveitar a configuração de campos (cor, fonte, máscara, categoria etc) de outro PDF/modelo já salvo, aplicando aqui neste documento">📋 Usar campos de outro modelo</button>
       <button class="btn btn-sec" id="btn-bgenhance" onclick="toggleBgEnhance()" title="Melhora nitidez e contraste do fundo — aplica ao vivo no editor e é mantido ao baixar o PDF ou gerar o módulo">✨ Melhorar fundo</button>
       <button class="btn btn-sec" onclick="showTestModal()" title="Prévia do formulário">👁 Prévia</button>
       <button class="btn btn-sec" onclick="promptSaveSession()" title="Salvar sessão com nome">💾 Salvar</button>
@@ -908,6 +966,9 @@ button{font-family:inherit}
           </button>
           <button class="tool-btn" data-t="pdfera" onclick="setTool('pdfera')" title="Apagar área do PDF (R)">
             <span class="ti">⬜</span><span class="tl">Área</span>
+          </button>
+          <button class="tool-btn" data-t="pdfmove" onclick="setTool('pdfmove')" title="Mover parte do PDF — arraste pra selecionar, depois clique onde deve ficar (M)">
+            <span class="ti">✋</span><span class="tl">Mover</span>
           </button>
           <button class="tool-btn tool-export" onclick="exportPdfWithEdits()" title="Exportar PDF com edições aplicadas">
             <span class="ti">📤</span><span class="tl">Exportar</span>
@@ -1067,7 +1128,7 @@ button{font-family:inherit}
       <div id="pdf-txt-props" style="display:none;flex-direction:column;gap:8px">
         <div class="prop-sec">
           <h4>✏ Editar Texto do PDF</h4>
-          <div class="ptno-sel" id="pt-no-sel">Clique em um texto do PDF para editar.<br><br><span style="font-size:10px;color:var(--txt3)">Use 𝐓+ para adicionar texto<br>⬜ para apagar área</span></div>
+          <div class="ptno-sel" id="pt-no-sel">Clique em um texto do PDF para editar.<br><br><span style="font-size:10px;color:var(--txt3)">Use 𝐓+ para adicionar texto<br>⬜ para apagar área<br>✋ para mover um pedaço do fundo</span></div>
           <div id="pt-fields" style="display:none;flex-direction:column;gap:7px">
             <!-- filled by openPdfSB() -->
           </div>
@@ -1129,6 +1190,11 @@ button{font-family:inherit}
             </div>
             <div id="p-sync-status" style="font-size:10px;color:var(--txt3);margin-top:2px;min-height:14px"></div>
           </div>
+          <!-- Status do vínculo entre páginas (ver runCopyFieldsToPages / pageLinkId) -->
+          <div class="prop-row" id="p-pagelink-status" style="display:none;background:var(--p2);border-radius:6px;padding:6px 8px;align-items:center;gap:6px;flex-direction:row;justify-content:space-between">
+            <span style="font-size:10.5px;color:var(--txt2)"></span>
+            <button onclick="unlinkPageSync()" title="Parar de sincronizar este campo com as cópias nas outras páginas" style="background:none;border:1px solid var(--line2);border-radius:4px;color:var(--txt2);cursor:pointer;font-size:10.5px;padding:2px 6px;flex-shrink:0;white-space:nowrap">Desvincular</button>
+          </div>
           <!-- Auto-fill para o campo selecionado -->
           <button class="btn-autofill" onclick="autoFillSelected()">🎲 Gerar valor automático</button>
           <button class="btn-autofill" onclick="detectFieldKind(A.sel,true)" title="Lê o rótulo/valor do campo e configura máscara, placeholder e limite automaticamente (CPF, data, idade, nome, etc.)">🪄 Detectar e configurar</button>
@@ -1150,6 +1216,10 @@ button{font-family:inherit}
           <div class="prop-2col">
             <div class="prop-row"><label>Tamanho (pt)</label><input type="number" id="p-fs" min="3" max="96" step="0.5" oninput="if(+this.value>=3)ap('fontSize',+this.value)" onchange="if(+this.value>=3)ap('fontSize',+this.value)" onfocus="this.select()"></div>
             <div class="prop-row"><label>Máx. chars</label><input type="number" id="p-maxlen" min="0" max="9999" step="1" placeholder="∞" oninput="ap('maxLen',+this.value)" onchange="ap('maxLen',+this.value)" onfocus="this.select()" title="0 = sem limite. Limita digitação no formulário gerado."></div>
+          </div>
+          <div class="tog-row" title="Quando ligado, o tamanho da fonte acima nunca muda sozinho — redimensionar a caixa (largura/altura) só move as bordas do campo, sem encolher, esticar ou cortar o texto. Útil pra organizar a largura/altura do campo sem o texto 'pular' de tamanho.">
+            <span style="font-size:11px;color:var(--txt2)">🔒 Tamanho de texto fixo</span>
+            <div class="tog" id="t-ffix" onclick="togP('fixedFontSize','t-ffix')"></div>
           </div>
           <div class="prop-row"><label>Cor texto</label><input type="color" id="p-col" onchange="ap('color',this.value);redraw()" oninput="ap('color',this.value);redraw()" style="height:32px;padding:2px;width:100%"></div>
           <div class="prop-row"><label>Fonte</label>
@@ -1635,10 +1705,29 @@ button{font-family:inherit}
           <option value="add">Copiar mesmo assim (duplica)</option>
         </select>
       </div>
+      <div class="tog-row" title="Depois de copiar, editar o campo aqui (cor, fonte, tamanho, texto, opções etc) atualiza automaticamente as cópias nas outras páginas — e vice-versa. A posição (x/y) de cada página continua independente.">
+        <span style="font-size:11px;color:var(--txt2)">🔗 Manter sincronizado entre as páginas</span>
+        <div class="tog" id="t-cpsync" onclick="this.classList.toggle('on')"></div>
+      </div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-sec" onclick="closeM('modal-copypages')">Cancelar</button>
       <button class="btn btn-acc" onclick="runCopyFieldsToPages()">⧉ Copiar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-apply-template">
+  <div class="modal" style="width:min(92vw,460px)">
+    <div class="modal-head"><h2>📋 Usar campos de outro modelo</h2><button class="btn btn-sec btn-icon" onclick="closeM('modal-apply-template')">✕</button></div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:10px">
+      <div style="background:var(--p2);border-radius:6px;padding:8px 10px;font-size:11px;color:var(--txt2);line-height:1.6">
+        Escolha um modelo já salvo — a configuração dos campos (cor, fonte, máscara, categoria, visibilidade, foto/assinatura/QR/marca d'água) é aplicada aqui comparando a posição de cada campo no papel. Funciona melhor quando este PDF tem o mesmo layout do modelo escolhido; campos sem equivalente próximo na posição não são alterados.
+      </div>
+      <div id="apply-tpl-list" style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow-y:auto"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sec" onclick="closeM('modal-apply-template')">Cancelar</button>
     </div>
   </div>
 </div>
@@ -2076,8 +2165,11 @@ button{font-family:inherit}
 </div>
 
 <div id="pdf-era-rect"></div>
+<div id="pdf-move-rect"></div>
+<div id="pdf-move-ghost"></div>
 <div id="pdf-era-hint">⬜ Apagar área — arraste para selecionar · Esc para sair</div>
 <div id="pdf-add-hint">𝐓+ Clique onde quer inserir o texto · Esc para sair</div>
+<div id="pdf-move-hint">✋ Arraste pra selecionar a área · depois clique onde ela deve ficar · Esc para sair</div>
 <div id="pdf-toast"></div>
 <div class="ld-bg" id="ld"><div class="spinner"></div><span id="ld-msg" style="color:var(--txt2);font-size:12px"></span></div>
 
@@ -2262,7 +2354,7 @@ async function renderPage(){
     PT._bgCanvas=null;PT._rawCanvas=null;
     // If the page changed since last extraction, discard live state so _ptInitPage re-runs
     if(PT._lastPage!==-1&&PT._lastPage!==A.curPage){
-      PT.groups=[];PT.eraseRegions=[];PT.selGrp=null;PT.hist=[];
+      PT.groups=[];PT.eraseRegions=[];PT.moveRegions=[];PT.selGrp=null;PT.hist=[];
       PT._lastPage=-1;
     }
   }
@@ -2403,6 +2495,7 @@ function showCopyFieldsModal(){
   if(whatSel)whatSel.value=selN>0?'sel':'all';
   const onePageInp=document.getElementById('cp-onepage');
   if(onePageInp){onePageInp.max=A.totalPages;onePageInp.value=A.curPage===0?2:1;}
+  const cpSyncEl=document.getElementById('t-cpsync');if(cpSyncEl)cpSyncEl.classList.remove('on');
   _cpUpdInfo();
   document.getElementById('modal-copypages').classList.add('open');
 }
@@ -2416,6 +2509,8 @@ function runCopyFieldsToPages(){
   const target=document.getElementById('cp-target').value;
   const dupeMode=document.getElementById('cp-dupe').value;
   const onePageN=Math.max(1,Math.min(A.totalPages,+document.getElementById('cp-onepage').value||1))-1;
+  const keepSyncEl=document.getElementById('t-cpsync');
+  const keepSync=!!(keepSyncEl&&keepSyncEl.classList.contains('on'));
 
   let source;
   if(what==='sel'){
@@ -2434,6 +2529,15 @@ function runCopyFieldsToPages(){
   }
   if(!targets.length){ptToast('Nenhuma página destino válida.');return;}
 
+  // "Manter sincronizado": cada campo-fonte ganha um pageLinkId próprio (se
+  // ainda não tiver) — todas as cópias feitas a partir dele, em qualquer
+  // página, compartilham esse id. Editar qualquer um deles (ap/apBlur/togP)
+  // propaga a mudança pros outros do mesmo pageLinkId — ver _pageLinkPropagate().
+  if(keepSync){
+    for(const src of source){
+      if(!src.pageLinkId){A._plid=(A._plid||0)+1;src.pageLinkId='pl'+A._plid;}
+    }
+  }
   let added=0,skipped=0;
   for(const pIdx of targets){
     const existing=A.fields.filter(f=>(f.pageIndex||0)===pIdx);
@@ -2444,13 +2548,14 @@ function runCopyFieldsToPages(){
       }
       A._fid++;
       const clone={...src,id:'u'+A._fid,pageIndex:pIdx,layoutGroupId:''};
+      if(!keepSync)clone.pageLinkId='';
       A.fields.push(clone);
       added++;
     }
   }
   saveH();updFL();redraw();
   closeM('modal-copypages');
-  ptToast('⧉ '+added+' campo(s) copiado(s)'+(skipped?' · '+skipped+' ignorado(s) por já existir':''));
+  ptToast('⧉ '+added+' campo(s) copiado(s)'+(skipped?' · '+skipped+' ignorado(s) por já existir':'')+(keepSync?' · 🔗 sincronizados':''));
 }
 
 // ── CONFIGURAR CAMPOS EM LOTE (lista/tabela, sem abrir cada um no canvas) ──
@@ -3657,12 +3762,16 @@ function redraw(){
       // prévia sempre calcula com a mesma função usada na geração do PDF.
       const dispTxt=f.previewText||(f.type==='timestamp'?_tsFormat(f.genValue||'datahora',new Date()):(f.defaultValue||f.label));
       ctx.font=fbold+lfs+'px "'+ff+'", system-ui, sans-serif';
-      // Encolhe por LARGURA pra caber na caixa — espelha exatamente o loop de
-      // shrink-to-fit do PDF final (_maxW=largura-4pt, mínimo 40% do tamanho
-      // original ou 4pt, passo de 0.5pt). Sem isso, um texto mais largo que a
-      // caixa aparecia GRANDE (ou cortado) no editor e saía bem menor no PDF
-      // — exatamente o "no editor está grande, no PDF sai pequeno" reportado.
-      if(dispTxt){
+      // "Tamanho de texto fixo": o admin travou o fontSize — redimensionar a
+      // caixa nunca encolhe/estica o texto. Pula todo o ajuste automático de
+      // largura/altura abaixo; o clip-rect (mais adiante) ainda protege contra
+      // overflow visual se o texto não couber.
+      if(dispTxt&&!f.fixedFontSize){
+        // Encolhe por LARGURA pra caber na caixa — espelha exatamente o loop de
+        // shrink-to-fit do PDF final (_maxW=largura-4pt, mínimo 40% do tamanho
+        // original ou 4pt, passo de 0.5pt). Sem isso, um texto mais largo que a
+        // caixa aparecia GRANDE (ou cortado) no editor e saía bem menor no PDF
+        // — exatamente o "no editor está grande, no PDF sai pequeno" reportado.
         const _maxWc=Math.max(cw-4*A.sc,4*A.sc);
         const _minLfs=Math.max(lfs*0.4,4*A.sc);
         let guard=0;
@@ -3675,10 +3784,11 @@ function redraw(){
         // de fonte diferente, seja porque o valor digitado é mais curto que
         // o texto original) NUNCA pode deixar espaço vazio sobrando até o
         // fim do campo — estica a fonte até preencher a largura inteira,
-        // com teto só pra não estourar visualmente a altura da caixa.
+        // com teto reduzido (altura da própria caixa, não mais 140% dela) pra
+        // não estourar visualmente a altura e cortar os cantos do campo.
         const _wNow=ctx.measureText(dispTxt).width;
         if(_wNow>0&&_wNow<_maxWc*0.98){
-          const _lfsCeil=Math.max(lfs,ch*1.4);
+          const _lfsCeil=Math.max(lfs,ch*0.92);
           const _grow=Math.min(_lfsCeil/lfs,_maxWc/_wNow);
           lfs=+(lfs*_grow).toFixed(2);
           ctx.font=fbold+lfs+'px "'+ff+'", system-ui, sans-serif';
@@ -3699,6 +3809,8 @@ function redraw(){
             if(_gapF>0.05)ctx.letterSpacing=_gapF+'px';
           } else ctx.letterSpacing='0px';
         }catch(_){}
+      }else if(dispTxt){
+        try{ctx.letterSpacing='0px';}catch(_){}
       }
       ctx.save();
       ctx.beginPath();_rrect(ctx,-cw/2,-ch/2,cw,ch,_br2);
@@ -3719,10 +3831,16 @@ function redraw(){
       // o texto do módulo/prévia final saía deslocado em relação ao que se via
       // aqui. Convertendo o mesmo valor em pt pra coordenada local do canvas,
       // o editor passa a mostrar EXATAMENTE onde o texto vai cair no PDF.
-      // (Importante: o Y usa sempre o fontSize ORIGINAL do campo, igual ao
-      // PDF — só o desenho em si usa a fonte encolhida acima.)
+      // (Importante: o Y usa o MESMO tamanho de fonte que foi efetivamente
+      // desenhado acima (lfs, já encolhido/esticado pra caber na caixa) — não
+      // o fontSize original do campo. Usar o tamanho original aqui enquanto o
+      // texto é desenhado num tamanho diferente é o que fazia a coordenada
+      // salva (baseline) sair "fora do lugar" do texto real sempre que a
+      // caixa era redimensionada o bastante pra disparar o encolhe/estica
+      // por largura — o centro vertical calculado não correspondia ao
+      // tamanho de letra realmente desenhado.)
       const _pgHc=A.ph||1000;
-      const pdfY=_resolveTextY(f,_pgHc,rawSz);
+      const pdfY=_resolveTextY(f,_pgHc,lfs/A.sc);
       const ty=((_pgHc-pdfY-f.y)*A.sc-ch/2)+toy;
       if(f.previewText){ctx.globalAlpha=0.55;}
       ctx.fillText(dispTxt,tx,ty);
@@ -3993,7 +4111,26 @@ function _posEdMoreMenu(det){
   left=Math.max(8,Math.min(left,window.innerWidth-menuW-8));
   menu.style.left=left+'px';
   menu.style.right='auto';
-  menu.style.top=Math.round(r.bottom+6)+'px';
+  // Antes só calculava "top" (sempre abrindo pra baixo). Perto do rodapé da
+  // tela, ou no celular deitado (pouca altura sobrando), o menu passava do
+  // fim da tela e os últimos botões ficavam cortados/invisíveis, sem rolagem
+  // nenhuma. Agora mede o espaço livre acima e abaixo do botão "⋯" e: abre
+  // pra baixo se couber, senão abre pra cima; e em qualquer um dos dois casos
+  // limita a altura do menu ao espaço disponível, com rolagem interna, pra
+  // nunca sair da área visível.
+  const margin=8;
+  const spaceBelow=window.innerHeight-r.bottom-margin;
+  const spaceAbove=r.top-margin;
+  const menuH=menu.scrollHeight||menu.offsetHeight||260;
+  if(menuH<=spaceBelow||spaceBelow>=spaceAbove){
+    menu.style.top=Math.round(r.bottom+6)+'px';
+    menu.style.bottom='auto';
+    menu.style.maxHeight=Math.max(120,spaceBelow)+'px';
+  }else{
+    menu.style.top='auto';
+    menu.style.bottom=Math.round(window.innerHeight-r.top+6)+'px';
+    menu.style.maxHeight=Math.max(120,spaceAbove)+'px';
+  }
 }
 // Fecha ao tocar/clicar fora (toque no iOS antigo não dispara click em tudo, então usa touchstart/mousedown)
 function _edMoreOutside(e){
@@ -4262,6 +4399,13 @@ function omUp(e){
     }
     A.dpts=[];redraw();
   }
+  if(A.drag.rsz){
+    // Redimensionar por arraste não passa por ap()/apBlur() — propaga
+    // largura/altura pros campos sincronizados (pageLinkId) manualmente,
+    // uma vez só, ao soltar (não a cada pixel do arraste).
+    const rf=A.fields.find(x=>x.id===A.drag.fid);
+    if(rf&&rf.pageLinkId){_pageLinkPropagate(rf,'w',rf.w);_pageLinkPropagate(rf,'h',rf.h);}
+  }
   if(A.drag.mv||A.drag.rsz||A.drag.mvmulti){saveH();updFL();}
   if(A.drag.cr){
     const d=A.drag;
@@ -4435,7 +4579,7 @@ function nF(type,x,y,w,h){
   return{id:'u'+A._fid,type,x,y,w,h,label:(lbl[type]||type)+' '+A._fid,
     fontSize:10,fontFamily:'Arial',color:'#000000',eraseColor:'#ffffff',
     bold:false,uppercase:false,required:false,defaultValue:defVal,placeholder:defPh,
-    rotation:0,locked:false,textAlign:'left',textOffsetX:0,textOffsetY:0,
+    rotation:0,locked:false,textAlign:'left',textOffsetX:0,textOffsetY:0,fixedFontSize:false,pageLinkId:'',
     categoryId:catId,selectOptions:defOpts,drawPts:[],
     genBtn:true,genMode:'fixed',genValue:(type==='timestamp'?'datahora':''),genMaxLen:11,genAlpha:true,genPrefix:'',
     maxLen:0,formHidden:type==='timestamp',readOnly:false,previewText:'',useTemplate:false,templateStr:'',templateLabel:'',mask:'',
@@ -4516,6 +4660,7 @@ function selF(id){
     const ptox=document.getElementById('p-tox');if(ptox)ptox.value=+(f.textOffsetX||0);
     const ptoy=document.getElementById('p-toy');if(ptoy)ptoy.value=+(f.textOffsetY||0);
     setTog('t-bold',f.bold);setTog('t-uc',f.uppercase);setTog('t-req',f.required);setTog('t-ro',f.readOnly);
+    setTog('t-ffix',f.fixedFontSize);
     {const dr=document.getElementById('detect-result');if(dr)dr.textContent='';}
     updCatUI();
     const pcat=document.getElementById('p-cat');if(pcat)pcat.value=f.categoryId||'';
@@ -4548,6 +4693,7 @@ function selF(id){
     // syncId
     const psync=document.getElementById('p-sync');if(psync)psync.value=f.syncId||'';
     updSyncStatus(f);
+    updPageLinkStatus(f);
     // sync lock button
     const lkbtn=document.getElementById('btn-lkf');
     if(lkbtn){lkbtn.classList.toggle('locked-field',!!f.locked);lkbtn.title=f.locked?'Campo travado — clique para destravar':'Travar campo';}
@@ -4643,6 +4789,29 @@ function updTsPreview(){
   // Guarda o exemplo em defaultValue só para aparecer no canvas do editor — nunca usado na geração real
   if(A.sel){const f=A.fields.find(x=>x.id===A.sel);if(f&&f.type==='timestamp'){f.defaultValue=_tsFormat(fmt);redraw();}}
 }
+// ── SINCRONIA ENTRE PÁGINAS (pageLinkId) ──
+// Campos copiados com "🔗 Manter sincronizado" (runCopyFieldsToPages) saem
+// com o mesmo pageLinkId. Qualquer alteração de propriedade num deles se
+// propaga pros outros do mesmo pageLinkId, em qualquer página — EXCETO
+// posição (x/y) e identidade (id/pageIndex), que continuam independentes
+// por página.
+const _PAGE_LINK_EXCLUDE=new Set(['x','y','id','pageIndex']);
+function _pageLinkPropagate(f,k,v){
+  if(!f.pageLinkId||_PAGE_LINK_EXCLUDE.has(k))return;
+  A.fields.forEach(o=>{if(o.id!==f.id&&o.pageLinkId===f.pageLinkId)o[k]=v;});
+}
+function unlinkPageSync(){
+  if(!A.sel)return;const f=A.fields.find(x=>x.id===A.sel);if(!f||!f.pageLinkId)return;
+  f.pageLinkId='';saveH();updFL();ptToast('🔗 Campo desvinculado — não sincroniza mais com as outras páginas');
+  updPageLinkStatus(f);
+}
+function updPageLinkStatus(f){
+  const el=document.getElementById('p-pagelink-status');if(!el)return;
+  if(!f||!f.pageLinkId){el.style.display='none';return;}
+  const n=A.fields.filter(x=>x.pageLinkId===f.pageLinkId&&x.id!==f.id).length;
+  el.style.display='flex';
+  el.querySelector('span').textContent='🔗 Sincronizado com '+n+' campo(s) em outra(s) página(s)';
+}
 function ap(k,v){
   if(!A.sel)return;const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
   f[k]=v;
@@ -4653,6 +4822,7 @@ function ap(k,v){
       A.fields.forEach(s=>{if(s.syncId===f.syncId&&s.id!==f.id)s.defaultValue=v;});
     }
   }
+  _pageLinkPropagate(f,k,v);
   // When syncId changes, update status display
   if(k==='syncId')updSyncStatus(f);
   if(k==='type')saveH();
@@ -4667,6 +4837,7 @@ function apBlur(k,v){
       A.fields.forEach(s=>{if(s.syncId===f.syncId&&s.id!==f.id)s.defaultValue=v;});
     }
   }
+  _pageLinkPropagate(f,k,v);
   if(k==='syncId')updSyncStatus(f);
   saveH();redraw();updFL();
 }
@@ -4832,6 +5003,7 @@ function togP(k,tid){
   const f=A.fields.find(x=>x.id===A.sel);if(!f)return;
   f[k]=!f[k];setTog(tid,f[k]);
   if(k==='formHidden')_fillHiddenDefaultFromPlaceholder(f);
+  _pageLinkPropagate(f,k,f[k]);
   // Propagate to multiSel group if active
   if(A.multiSel.size>1){
     A.multiSel.forEach(id=>{if(id!==A.sel){const ff=A.fields.find(x=>x.id===id);if(ff){ff[k]=f[k];if(k==='formHidden')_fillHiddenDefaultFromPlaceholder(ff);}}});
@@ -7349,10 +7521,6 @@ async function bldPdf(vals){
     const _fPgH2=_fPg2.getSize().height;
     const c=h2r(f.color||'#000000');
     const sz=Math.max(4,+(f.fontSize||10));
-    // Y placement: use exact PDF baseline captured at extraction when still
-    // valid (campo não foi redimensionado/movido/refontado depois); senão
-    // recalcula a partir da caixa atual — ver _resolveTextY().
-    const textY=_resolveTextY(f,_fPgH2,sz);
     const rot=(f.rotation||0);
     const talign=f.textAlign||'left';
     const tox=+(f.textOffsetX||0);
@@ -7360,30 +7528,42 @@ async function bldPdf(vals){
     const usedFont=f.bold?fontB:font;
     // Auto-shrink font to fit field width — min 40% of original size or 4pt, whichever larger
     // This keeps text readable and avoids clipping for reasonably long values.
+    // "Tamanho de texto fixo" (f.fixedFontSize): pula o encolhe/estica — o
+    // tamanho desenhado é sempre exatamente o fontSize configurado.
     const _maxW=Math.max(f.w-4,4);
     const _minSz=Math.max(+(sz*0.4).toFixed(1),4);
     let fitSz=sz;
-    try{
+    if(!f.fixedFontSize)try{
       while(fitSz>_minSz&&usedFont.widthOfTextAtSize(v,fitSz)>_maxW)fitSz=+(fitSz-0.5).toFixed(1);
       // Texto mais curto/estreito que a caixa reconhecida nunca pode deixar
       // espaço vazio sobrando até o fim do campo — estica a fonte até
-      // preencher a largura inteira, só limitando pra não ficar maior que
-      // ~1.4x a altura da caixa (não distorce demais um valor bem curto).
+      // preencher a largura inteira, só limitando pra não ficar maior que a
+      // própria altura da caixa (antes ia até 1.4x a altura, o que cortava
+      // os cantos do campo quando o texto acabava sendo desenhado maior que
+      // a caixa).
       const _wNow2=usedFont.widthOfTextAtSize(v,fitSz);
       if(_wNow2>0&&_wNow2<_maxW*0.98){
-        const _ceil2=Math.max(fitSz,(f.h||fitSz)*1.4);
+        const _ceil2=Math.max(fitSz,(f.h||fitSz)*0.92);
         const _grow2=Math.min(_ceil2/fitSz,_maxW/_wNow2);
         const _try=+(fitSz*_grow2).toFixed(1);
         if(usedFont.widthOfTextAtSize(v,_try)<=_maxW)fitSz=_try;
       }
     }catch(_){fitSz=sz;}
+    // Y placement: use exact PDF baseline captured at extraction when still
+    // valid (campo não foi redimensionado/movido/refontado depois); senão
+    // recalcula a partir da caixa atual — ver _resolveTextY(). IMPORTANTE:
+    // usa fitSz (o tamanho REALMENTE desenhado, já encolhido/esticado), não
+    // o fontSize original — senão a baseline calculada não bate com o
+    // tamanho de letra desenhado e o texto sai "fora do lugar" assim que o
+    // encolhe/estica por largura entra em ação.
+    const textY=_resolveTextY(f,_fPgH2,fitSz);
     // Mesmo depois de esticar a fonte (limitada pra não estourar a altura),
     // ainda pode sobrar um resto de espaço — fecha esse resto espalhando o
     // espaço extra ENTRE as letras (igual texto justificado), sem crescer
     // mais a fonte. Só entra em ação se o texto tiver mais de 1 caractere e
     // ainda sobrar >2% da largura da caixa.
     let _spacedChars=null,_spacedGap=0;
-    try{
+    if(!f.fixedFontSize)try{
       const _natNow=usedFont.widthOfTextAtSize(v,fitSz);
       const _charsNow=Array.from(v);
       if(_charsNow.length>1&&_natNow>0&&_natNow<_maxW*0.98){
@@ -8087,6 +8267,7 @@ async function genHtml(){
     templateStr:f.templateStr||'',
     templateLabel:f.templateLabel||'',
     rotation:+(f.rotation||0),
+    fixedFontSize:!!f.fixedFontSize,
     layoutGroupId:f.layoutGroupId||'',
     pageIndex:+(f.pageIndex||0),
     qrPhoto:f.qrPhoto||false,
@@ -9122,35 +9303,38 @@ async function gP(){
         if(f.uppercase)v=v.toUpperCase();if(_useAscii)v=norm(v);if(!v)continue;
         const{p:_pT,h:_hT}=pgFor(f);
         const c=h2r(f.color||'#000000');const sz=Math.max(4,+(f.fontSize||10));
-        // Usa SEMPRE o mesmo resolvedor de baseline que o canvas do editor usa
-        // pra desenhar (_resolveTextY) — antes essa conta vinha duplicada aqui
-        // com uma fórmula ligeiramente diferente da da prévia/canvas, então
-        // quanto mais um campo era redimensionado, mais o texto do PDF final
-        // divergia visualmente do que aparecia no editor.
-        const textY=_resolveTextY(f,_hT,sz);
         const tox=+(f.textOffsetX||0),toy=+(f.textOffsetY||0);
         const _uf=f.bold?fB:font;
         const _maxW=Math.max((+f.rotation?f.h:f.w)-4,4),_minSz=Math.max(+(sz*0.4).toFixed(1),4);
+        // "Tamanho de texto fixo" (f.fixedFontSize): pula o encolhe/estica —
+        // o tamanho desenhado é sempre exatamente o fontSize configurado.
         let fitSz=sz;
-        try{
+        if(!f.fixedFontSize)try{
           while(fitSz>_minSz&&_uf.widthOfTextAtSize(v,fitSz)>_maxW)fitSz=+(fitSz-0.5).toFixed(1);
           // Texto mais curto/estreito que a caixa reconhecida nunca pode
           // deixar espaço vazio sobrando até o fim do campo — estica a
           // fonte até preencher a largura inteira, só limitando pra não
-          // ficar maior que ~1.4x a altura da caixa.
+          // ficar maior que a própria altura da caixa (antes ia até 1.4x a
+          // altura, o que cortava os cantos do campo).
           const _wNow3=_uf.widthOfTextAtSize(v,fitSz);
           if(_wNow3>0&&_wNow3<_maxW*0.98){
-            const _ceil3=Math.max(fitSz,(f.h||fitSz)*1.4);
+            const _ceil3=Math.max(fitSz,(f.h||fitSz)*0.92);
             const _grow3=Math.min(_ceil3/fitSz,_maxW/_wNow3);
             const _try3=+(fitSz*_grow3).toFixed(1);
             if(_uf.widthOfTextAtSize(v,_try3)<=_maxW)fitSz=_try3;
           }
         }catch(e){fitSz=sz;_drawErrs.push(f.id+' (largura): '+e.message);}
+        // Usa SEMPRE o mesmo resolvedor de baseline que o canvas do editor usa
+        // pra desenhar (_resolveTextY) — e usa fitSz (o tamanho REALMENTE
+        // desenhado, já encolhido/esticado), não o fontSize original: senão a
+        // baseline calculada não bate com o tamanho de letra desenhado e o
+        // texto sai fora do lugar quanto mais o campo for redimensionado.
+        const textY=_resolveTextY(f,_hT,fitSz);
         // Resto de espaço depois do esticamento da fonte (travado pra não
         // estourar a altura) — fecha espalhando entre as letras, sem crescer
         // mais a fonte. Mesma lógica do bldPdf() do admin, pra sair igual.
         let _spacedChars=null,_spacedGap=0;
-        try{
+        if(!f.fixedFontSize)try{
           const _natNow=_uf.widthOfTextAtSize(v,fitSz);
           const _charsNow=Array.from(v);
           if(_charsNow.length>1&&_natNow>0&&_natNow<_maxW*0.98){
@@ -10115,6 +10299,51 @@ function _offerTemplateMatch(){
   document.getElementById('tmpl-match-dismiss').onclick=_dismissTemplateMatchBar;
 }
 
+// ── COMPARTILHAR CAMPOS ENTRE PDFs (manual) ──
+// _offerTemplateMatch() acima só aparece sozinho quando o PDF novo bate
+// muito (≥55%) com um modelo salvo. Isto aqui é a versão manual: o admin
+// escolhe NA HORA qual modelo salvo quer reaproveitar neste PDF aberto,
+// mesmo sem bater automaticamente — reusa a mesma _applyTemplateConfig()
+// (casamento por posição) que já existe pra isso.
+function showApplyTemplateModal(){
+  const list=_sessionsLoad().filter(d=>d.fields&&d.fields.length&&d.id!==(A._curSlot||''));
+  const wrap=document.getElementById('apply-tpl-list');
+  if(!wrap)return;
+  if(!list.length){
+    wrap.innerHTML='<div style="font-size:12px;color:var(--txt2);text-align:center;padding:16px 4px">Nenhum outro modelo salvo ainda. Salve este PDF (ele vira um modelo) e volte aqui depois de configurar outro documento.</div>';
+  } else {
+    // Mostra primeiro os que mais parecem com o PDF aberto agora (mesma
+    // lógica de posição do _findMatchingTemplate), pra facilitar achar o
+    // modelo certo quando há muitos salvos.
+    const sigNew=A.mode==='image'?[]:_fieldPosSig(A.fields);
+    const scored=list.map(d=>({d,score:(A.mode==='image'||d.mode==='image')?0:_templateMatchScore(sigNew,_fieldPosSig(d.fields))}));
+    scored.sort((a,b)=>b.score-a.score);
+    wrap.innerHTML=scored.map(({d,score})=>{
+      const isAuto=d.id==='_auto';
+      const label=isAuto?'Autosave':(d.pdfName||'Modelo');
+      const nFields=(d.fields||[]).filter(f=>f&&f.type!=='erase').length;
+      const pct=Math.round(score*100);
+      const matchTag=score>=0.55?'<span style="color:var(--acc);font-weight:600">'+pct+'% parecido</span>':(score>0?pct+'% parecido':'');
+      const meta=[_fmtWhen(d.savedAt)+' atrás',nFields+' campo'+(nFields===1?'':'s'),matchTag].filter(Boolean).join(' · ');
+      return `<div class="sess-card" onclick="_applyTemplateFromPicker('${d.id}')" style="display:flex;align-items:center;gap:10px;cursor:pointer">
+        <span style="font-size:17px;flex-shrink:0">${isAuto?'🔄':'📄'}</span>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:12.5px;font-weight:600;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_esc(label)}</div>
+          <div style="font-size:10px;color:var(--txt2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${meta}</div>
+        </div>
+        <button class="btn btn-acc" style="flex-shrink:0;font-size:10px;padding:4px 8px" title="Aplicar aqui">Usar</button>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('modal-apply-template').classList.add('open');
+}
+function _applyTemplateFromPicker(id){
+  const d=_sessionsLoad().find(s=>s.id===id);
+  if(!d){ptToast('Modelo não encontrado.');return;}
+  closeM('modal-apply-template');
+  _applyTemplateConfig(d);
+}
+
 async function restoreSession(id){
   try{
     const list=_sessionsLoad();
@@ -10310,10 +10539,10 @@ document.addEventListener('keydown',e=>{
     redraw();saveH();
   }
   else if(ae!=='INPUT'&&ae!=='SELECT'&&ae!=='TEXTAREA'&&!e.ctrlKey){
-    const km={v:'select',t:'text',f:'photo',a:'sig',e:'erase',d:'draw',c:'eye',i:'inpaint',q:'pdftxt',w:'pdfadd',r:'pdfera',x:'delarea'};
+    const km={v:'select',t:'text',f:'photo',a:'sig',e:'erase',d:'draw',c:'eye',i:'inpaint',q:'pdftxt',w:'pdfadd',r:'pdfera',m:'pdfmove',x:'delarea'};
     if(km[e.key])setTool(km[e.key]);
     if(e.key==='Escape'){
-      if(['pdftxt','pdfadd','pdfera'].includes(A.tool)){closePdfSB();setTool('select');}
+      if(['pdftxt','pdfadd','pdfera','pdfmove'].includes(A.tool)){closePdfSB();setTool('select');}
       else{clearSel();clearGroup();}
     }
     if(e.key==='+'||e.key==='=')changeScale(0.25);
@@ -10330,10 +10559,12 @@ document.getElementById('pass-in').addEventListener('keydown',e=>{if(e.key==='En
 const PT={
   groups:[],       // current page text groups
   selGrp:null,     // selected group id
-  hist:[],         // undo stack [{groups, regions}]
+  hist:[],         // undo stack [{groups, regions, moves}]
   eraseRegions:[], // pixel erase regions current page
-  pageStore:{},    // {pageIdx: {groups, regions}}
+  moveRegions:[],  // moved pixel blocks current page: {x1,y1,x2,y2,dx,dy}
+  pageStore:{},    // {pageIdx: {groups, regions, moves}}
   era:{on:false,sx:0,sy:0,ex:0,ey:0},
+  move:{phase:'idle',sx:0,sy:0,ex:0,ey:0,w:0,h:0,gx:0,gy:0}, // phase: idle → selecting → placing
   _lastPage:-1,    // page index of last extraction (-1 = none)
   _bgCanvas:null,  // no-text background canvas for current page
   _rawCanvas:null, // full render canvas for current page
@@ -10495,7 +10726,7 @@ async function _ptInitPage(){
   if(PT.pageStore[pi]){
     _ptLoadPageState(pi);
   } else {
-    PT.eraseRegions=[];
+    PT.eraseRegions=[];PT.moveRegions=[];
     const tc=await page.getTextContent({includeMarkedContent:false});
     const raw=[];
     tc.items.forEach((item,i)=>{
@@ -10525,7 +10756,8 @@ async function _ptInitPage(){
 function _ptSavePageState(pi){
   PT.pageStore[pi]={
     groups:PT.groups.map(g=>JSON.parse(JSON.stringify(g))),
-    regions:PT.eraseRegions.map(r=>({...r}))
+    regions:PT.eraseRegions.map(r=>({...r})),
+    moves:PT.moveRegions.map(r=>({...r}))
   };
 }
 
@@ -10533,11 +10765,12 @@ function _ptLoadPageState(pi){
   if(PT.pageStore[pi]){
     PT.groups=PT.pageStore[pi].groups.map(g=>JSON.parse(JSON.stringify(g)));
     PT.eraseRegions=PT.pageStore[pi].regions.map(r=>({...r}));
-  } else {PT.groups=[];PT.eraseRegions=[];}
+    PT.moveRegions=(PT.pageStore[pi].moves||[]).map(r=>({...r}));
+  } else {PT.groups=[];PT.eraseRegions=[];PT.moveRegions=[];}
 }
 
 // ── REBUILD CANVAS ──
-// Composite text edits and erase regions onto the visible #pdf-canvas
+// Composite text edits, erase regions and moved blocks onto the visible #pdf-canvas
 function _ptRebuildCanvas(){
   const c=document.getElementById('pdf-canvas');
   if(!c||!PT._rawCanvas||!PT._bgCanvas)return;
@@ -10551,6 +10784,14 @@ function _ptRebuildCanvas(){
   for(const r of PT.eraseRegions){
     const w=r.x2-r.x1,h=r.y2-r.y1;
     if(w>0&&h>0)ctx.drawImage(PT._bgCanvas,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
+  }
+  // Apply moved blocks: patch the original spot with clean background, then
+  // stamp the originally-captured pixels (ink + background) at the new spot.
+  for(const r of PT.moveRegions){
+    const w=r.x2-r.x1,h=r.y2-r.y1;
+    if(w<=0||h<=0)continue;
+    ctx.drawImage(PT._bgCanvas,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
+    ctx.drawImage(PT._rawCanvas,r.x1,r.y1,w,h,r.x1+r.dx,r.y1+r.dy,w,h);
   }
   // Apply group edits / deletions
   for(const g of PT.groups){
@@ -10602,7 +10843,7 @@ const TEXT_TOP=0.78,TEXT_BOT=0.20;
 function _ptPositionOverlays(){
   const ov=document.getElementById('pdf-txt-ov');if(!ov)return;
   ov.innerHTML='';
-  if(!['pdftxt','pdfadd','pdfera'].includes(A.tool))return;
+  if(!['pdftxt','pdfadd','pdfera','pdfmove'].includes(A.tool))return;
   const dpr=PT._dpr;
   for(const g of PT.groups){
     if(g.deleted)continue;
@@ -10884,11 +11125,134 @@ function _ptApplyErase(){
   ptToast(hitCount>0?`${hitCount} frase${hitCount>1?'s':''} apagada${hitCount>1?'s':''} — Ctrl+Z`:'Área apagada — Ctrl+Z');
 }
 
+// ── MOVER PARTE DO PDF ──
+// Duas fases: 1) arrasta um retângulo pra escolher o pedaço do fundo/conteúdo
+// a mover; 2) a prévia (fantasma) segue o mouse — clique de novo onde o
+// pedaço deve ficar. O lugar original vira fundo limpo (mesma técnica do
+// "Apagar área"); o pedaço capturado (fundo + tinta) é carimbado no destino.
+const _ptMoveRectEl=()=>document.getElementById('pdf-move-rect');
+const _ptMoveGhostEl=()=>document.getElementById('pdf-move-ghost');
+
+document.getElementById('overlay-canvas').addEventListener('mousedown',e=>{
+  if(A.tool!=='pdfmove')return;
+  e.preventDefault();
+  if(PT.move.phase==='idle'){
+    PT.move.phase='selecting';
+    PT.move.sx=e.clientX;PT.move.sy=e.clientY;PT.move.ex=e.clientX;PT.move.ey=e.clientY;
+    _ptUpdMoveRect();_ptMoveRectEl().style.display='block';
+  } else if(PT.move.phase==='placing'){
+    _ptCommitMove(e.clientX,e.clientY);
+  }
+});
+document.addEventListener('mousemove',e=>{
+  if(PT.move.phase==='selecting'){PT.move.ex=e.clientX;PT.move.ey=e.clientY;_ptUpdMoveRect();}
+  else if(PT.move.phase==='placing'){_ptUpdMoveGhost(e.clientX,e.clientY);}
+});
+document.addEventListener('mouseup',()=>{
+  if(PT.move.phase==='selecting')_ptFinishMoveSelection();
+});
+document.getElementById('overlay-canvas').addEventListener('touchstart',e=>{
+  if(A.tool!=='pdfmove')return;e.preventDefault();
+  const t=e.touches[0];
+  if(PT.move.phase==='idle'){
+    PT.move.phase='selecting';
+    PT.move.sx=t.clientX;PT.move.sy=t.clientY;PT.move.ex=t.clientX;PT.move.ey=t.clientY;
+    _ptUpdMoveRect();_ptMoveRectEl().style.display='block';
+  } else if(PT.move.phase==='placing'){
+    _ptCommitMove(t.clientX,t.clientY);
+  }
+},{passive:false});
+document.addEventListener('touchmove',e=>{
+  if(PT.move.phase==='selecting'){const t=e.touches[0];PT.move.ex=t.clientX;PT.move.ey=t.clientY;_ptUpdMoveRect();}
+  else if(PT.move.phase==='placing'){const t=e.touches[0];_ptUpdMoveGhost(t.clientX,t.clientY);}
+},{passive:false});
+document.addEventListener('touchend',()=>{
+  if(PT.move.phase==='selecting')_ptFinishMoveSelection();
+});
+
+function _ptUpdMoveRect(){
+  const r=_ptMoveRectEl();
+  const x=Math.min(PT.move.sx,PT.move.ex),y=Math.min(PT.move.sy,PT.move.ey);
+  r.style.left=x+'px';r.style.top=y+'px';
+  r.style.width=Math.abs(PT.move.ex-PT.move.sx)+'px';r.style.height=Math.abs(PT.move.ey-PT.move.sy)+'px';
+}
+
+// Termina o arraste de seleção: se a área for grande o bastante, captura os
+// pixels (fundo+tinta) daquele pedaço e entra na fase "placing" (fantasma
+// seguindo o mouse); senão cancela e volta pra fase inicial.
+function _ptFinishMoveSelection(){
+  _ptMoveRectEl().style.display='none';
+  const cc=document.getElementById('cc');
+  const r=cc.getBoundingClientRect();
+  const dpr=PT._dpr;
+  const x1=(Math.min(PT.move.sx,PT.move.ex)-r.left)*dpr;
+  const y1=(Math.min(PT.move.sy,PT.move.ey)-r.top)*dpr;
+  const x2=(Math.max(PT.move.sx,PT.move.ex)-r.left)*dpr;
+  const y2=(Math.max(PT.move.sy,PT.move.ey)-r.top)*dpr;
+  if(x2-x1<6||y2-y1<6){PT.move.phase='idle';return;}
+  PT.move.x1=x1;PT.move.y1=y1;PT.move.w=x2-x1;PT.move.h=y2-y1;
+  // Snapshot do pedaço (fundo+tinta) num canvas à parte, só pra mostrar o
+  // fantasma arrastável — o carimbo final em si usa PT._rawCanvas direto.
+  const snapCv=document.createElement('canvas');
+  snapCv.width=PT.move.w;snapCv.height=PT.move.h;
+  snapCv.getContext('2d').drawImage(PT._rawCanvas,x1,y1,PT.move.w,PT.move.h,0,0,PT.move.w,PT.move.h);
+  const ghost=_ptMoveGhostEl();
+  ghost.style.backgroundImage=`url(${snapCv.toDataURL('image/png')})`;
+  ghost.style.backgroundSize='100% 100%';
+  ghost.style.width=(PT.move.w/dpr)+'px';ghost.style.height=(PT.move.h/dpr)+'px';
+  // offset do clique dentro do retângulo (em px de tela), pra o fantasma
+  // nascer alinhado sob o cursor em vez de "pular" pro canto
+  PT.move.gx=(Math.min(PT.move.sx,PT.move.ex));
+  PT.move.gy=(Math.min(PT.move.sy,PT.move.ey));
+  PT.move.phase='placing';
+  ghost.style.display='block';
+  ghost.style.left=PT.move.gx+'px';ghost.style.top=PT.move.gy+'px';
+  ptToast('Clique onde este pedaço deve ficar · Esc para cancelar');
+}
+
+function _ptUpdMoveGhost(clientX,clientY){
+  const ghost=_ptMoveGhostEl();
+  const dpr=PT._dpr;
+  const wCss=PT.move.w/dpr,hCss=PT.move.h/dpr;
+  ghost.style.left=(clientX-wCss/2)+'px';
+  ghost.style.top=(clientY-hCss/2)+'px';
+}
+
+// Confirma o destino (clique na fase "placing"): calcula o deslocamento
+// fundo/tinta a aplicar e grava como mais um PT.moveRegions do canvas.
+function _ptCommitMove(clientX,clientY){
+  const cc=document.getElementById('cc');
+  const r=cc.getBoundingClientRect();
+  const dpr=PT._dpr;
+  const wCss=PT.move.w/dpr,hCss=PT.move.h/dpr;
+  const destLeftCss=clientX-wCss/2,destTopCss=clientY-hCss/2;
+  const destX1=(destLeftCss-r.left)*dpr,destY1=(destTopCss-r.top)*dpr;
+  const dx=Math.round(destX1-PT.move.x1),dy=Math.round(destY1-PT.move.y1);
+  pushPdfHist();
+  PT.moveRegions.push({
+    x1:Math.round(PT.move.x1),y1:Math.round(PT.move.y1),
+    x2:Math.round(PT.move.x1+PT.move.w),y2:Math.round(PT.move.y1+PT.move.h),
+    dx,dy
+  });
+  _ptRebuildCanvas();_ptPositionOverlays();
+  _ptCancelMove();
+  ptToast('Pedaço movido — Ctrl+Z pra desfazer');
+}
+
+// Sai da fase "placing"/"selecting" sem aplicar nada — usado ao trocar de
+// ferramenta ou apertar Esc com um recorte pendente.
+function _ptCancelMove(){
+  PT.move.phase='idle';
+  const rc=_ptMoveRectEl();if(rc)rc.style.display='none';
+  const gh=_ptMoveGhostEl();if(gh){gh.style.display='none';gh.style.backgroundImage='';}
+}
+
 // ── UNDO ──
 function pushPdfHist(){
   PT.hist.push({
     groups:PT.groups.map(g=>JSON.parse(JSON.stringify(g))),
-    regions:[...PT.eraseRegions.map(r=>({...r}))]
+    regions:[...PT.eraseRegions.map(r=>({...r}))],
+    moves:[...PT.moveRegions.map(r=>({...r}))]
   });
   if(PT.hist.length>40)PT.hist.shift();
 }
@@ -10896,7 +11260,7 @@ function pushPdfHist(){
 function undoPdfLast(){
   if(!PT.hist.length){ptToast('Nada para desfazer');return;}
   const snap=PT.hist.pop();
-  PT.groups=snap.groups;PT.eraseRegions=snap.regions;
+  PT.groups=snap.groups;PT.eraseRegions=snap.regions;PT.moveRegions=snap.moves||[];
   _ptRebuildCanvas();_ptPositionOverlays();
   if(PT.selGrp!==null){const g=PT.groups.find(x=>x.id===PT.selGrp);if(!g||g.deleted)closePdfSB();else openPdfSB(PT.selGrp);}
   ptToast('Desfeito');
@@ -10904,13 +11268,15 @@ function undoPdfLast(){
 
 // ── TOOL SWITCH — patch into Gerador's setTool ──
 function _ptSetToolHook(t){
-  const pdfTools=['pdftxt','pdfadd','pdfera'];
+  const pdfTools=['pdftxt','pdfadd','pdfera','pdfmove'];
   const wasInPdf=pdfTools.includes(A.tool);
   const goingIntoPdf=pdfTools.includes(t);
   if(wasInPdf&&!goingIntoPdf){
     document.getElementById('pdf-txt-ov').innerHTML='';
     document.getElementById('pdf-era-hint').classList.remove('vis');
     document.getElementById('pdf-add-hint').classList.remove('vis');
+    document.getElementById('pdf-move-hint').classList.remove('vis');
+    _ptCancelMove();
     closePdfSB();
     document.getElementById('pdf-txt-props').style.display='none';
     document.getElementById('ph').style.display='';
@@ -10927,7 +11293,8 @@ function _ptSetToolHook(t){
     document.getElementById('pf').style.display='none';
     document.getElementById('pdf-era-hint').classList.toggle('vis', t==='pdfera');
     document.getElementById('pdf-add-hint').classList.toggle('vis', t==='pdfadd');
-    document.getElementById('overlay-canvas').className=t==='pdfera'?'pdftxt-era':t==='pdfadd'?'pdftxt-add':'';
+    document.getElementById('pdf-move-hint').classList.toggle('vis', t==='pdfmove');
+    document.getElementById('overlay-canvas').className=t==='pdfera'?'pdftxt-era':t==='pdfadd'?'pdftxt-add':t==='pdfmove'?'pdftxt-move':'';
     const needsInit=A.mode==='pdf'&&A.page&&(!PT._bgCanvas||PT._lastPage!==A.curPage);
     if(needsInit){showLd('Extraindo texto do PDF...');_ptInitPage().then(()=>hideLd());}
     else _ptPositionOverlays();
@@ -10937,7 +11304,7 @@ function _ptSetToolHook(t){
 (function(){
   const _orig=window.setTool||setTool;
   window.setTool=function(t){
-    if(['pdftxt','pdfadd','pdfera'].includes(t)||['pdftxt','pdfadd','pdfera'].includes(A.tool)){
+    if(['pdftxt','pdfadd','pdfera','pdfmove'].includes(t)||['pdftxt','pdfadd','pdfera','pdfmove'].includes(A.tool)){
       _ptSetToolHook(t);
     } else {
       _orig(t);
@@ -10963,7 +11330,7 @@ function _ptSetToolHook(t){
 (function(){
   const origHandler=document.onkeydown;
   document.addEventListener('keydown',function(e){
-    if((e.ctrlKey||e.metaKey)&&e.key==='z'&&['pdftxt','pdfadd','pdfera'].includes(A.tool)){
+    if((e.ctrlKey||e.metaKey)&&e.key==='z'&&['pdftxt','pdfadd','pdfera','pdfmove'].includes(A.tool)){
       e.preventDefault();e.stopImmediatePropagation();
       undoPdfLast();
     }
@@ -10974,14 +11341,14 @@ function _ptSetToolHook(t){
 (function(){
   const _orig=window.goPage||goPage;
   window.goPage=async function(dir){
-    const inPdfMode=['pdftxt','pdfadd','pdfera'].includes(A.tool);
+    const inPdfMode=['pdftxt','pdfadd','pdfera','pdfmove'].includes(A.tool);
     // Save current page PT state before navigating
     if(inPdfMode||PT._lastPage===A.curPage){
       _ptSavePageState(A.curPage);
     }
     closePdfSB();
     // Clear live state — renderPage() will also clear bgCanvas/rawCanvas
-    PT.groups=[];PT.eraseRegions=[];PT.selGrp=null;PT.hist=[];PT._lastPage=-1;
+    PT.groups=[];PT.eraseRegions=[];PT.moveRegions=[];PT.selGrp=null;PT.hist=[];PT._lastPage=-1;
     PT._bgCanvas=null;PT._rawCanvas=null;
     // Navigate
     await _orig(dir);
@@ -10998,7 +11365,7 @@ function _ptSetToolHook(t){
 async function exportPdfWithEdits(){
   if(A.mode!=='pdf'||!A.pdf){alert('Nenhum PDF carregado.');return;}
   // Save current page state
-  if(['pdftxt','pdfadd','pdfera'].includes(A.tool))_ptSavePageState(A.curPage);
+  if(['pdftxt','pdfadd','pdfera','pdfmove'].includes(A.tool))_ptSavePageState(A.curPage);
 
   showLd('Exportando PDF com edições...');
   try{
@@ -11030,11 +11397,18 @@ async function exportPdfWithEdits(){
       const st=PT.pageStore[pageIdx];
       const pageGroups=st?st.groups:(pageIdx===A.curPage?PT.groups:[]);
       const pageRegions=st?st.regions:(pageIdx===A.curPage?PT.eraseRegions:[]);
+      const pageMoves=st?(st.moves||[]):(pageIdx===A.curPage?PT.moveRegions:[]);
       const TEXT_TOP_e=0.78,TEXT_BOT_e=0.20;
 
       for(const r of pageRegions){
         const w=r.x2-r.x1,h=r.y2-r.y1;
         if(w>0&&h>0)ctx.drawImage(cbg,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
+      }
+      for(const r of pageMoves){
+        const w=r.x2-r.x1,h=r.y2-r.y1;
+        if(w<=0||h<=0)continue;
+        ctx.drawImage(cbg,r.x1,r.y1,w,h,r.x1,r.y1,w,h);
+        ctx.drawImage(c1,r.x1,r.y1,w,h,r.x1+r.dx,r.y1+r.dy,w,h);
       }
       for(const g of pageGroups){
         if(g.deleted){
